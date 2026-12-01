@@ -18,7 +18,6 @@ start = datetime.fromisoformat(res["started_at"].replace("Z", "+00:00")).timesta
 t0, t1 = start + res["warmup_s"], start + res["warmup_s"] + res["measured_s"]
 per = {}
 client = None
-extra_client = {}
 tot_cpu = tot_disk = 0.0
 peak_mem_sum = defaultdict(float)
 for name, xs in rows.items():
@@ -31,10 +30,6 @@ for name, xs in rows.items():
     peak = max(x[2] for x in w)
     for t, _, m, _ in w:
         peak_mem_sum[round(t)] += m
-    if name.endswith("-client"):
-        # client-side helpers (Aeron's client media driver) count with the client
-        extra_client[name] = {"cpu_cores": round(cores, 3), "mem_peak_mb": round(peak / 2**20)}
-        continue
     if name == "mdbench":
         # the busiest 10 s matters: a saturated client would make every system look slow
         busiest = max(((b[1] - a[1]) / 1e9 / (b[0] - a[0]) for a, b in zip(w, w[10:]) if b[0] > a[0]), default=cores)
@@ -52,6 +47,5 @@ res["resources"] = {
     "containers": per,
     # the benchmark client (generator, publishers, subscribers) on its own core
     "client": client,
-    "client_helpers": extra_client or None,
 }
 json.dump(res, open(sys.argv[3], "w"), indent=1)
