@@ -3,7 +3,8 @@
 How do durable message brokers cope with a real market? This benchmark replays **18 minutes of
 Binance USD-M futures around the 10 October 2025 liquidation cascade** — quotes, L2 order-book
 updates and trades for the 50 most traded symbols, all at once, one topic per channel — against
-eight brokers, each running as a 3-node cluster that acknowledges a message once 2 nodes hold it.
+eight brokers, each running as a 3-node cluster that acknowledges a message once 2 nodes hold it,
+and QuestDB, the tick database, as a single node (its open-source edition has no replication).
 It measures what a trading system feels: the time from the moment the exchange would have sent a
 message to the moment a subscriber has it.
 
@@ -32,9 +33,9 @@ configuration, how the client keeps out of the way, and the limitations.
 
 ## The systems
 
-Every system replicates each message to 3 nodes, acknowledges once 2 hold it, and does not
+Every broker replicates each message to 3 nodes, acknowledges once 2 hold it, and does not
 fsync before acknowledging (durability rests on replication, as Kafka's defaults do). All
-broker containers of a system share the same 3 CPU cores; the benchmark client has its own core.
+containers of a system share the same 3 CPU cores; the benchmark client has its own core.
 
 | System | Version | Replication as configured | Go client |
 |---|---|---|---|
@@ -46,6 +47,7 @@ broker containers of a system share the same 3 CPU cores; the benchmark client h
 | RabbitMQ Streams | 4.2 | 3 replicas, majority confirms | rabbitmq-stream-go-client |
 | Apache Iggy | 0.10.0 | VSR, RF 3, durability `replicated` | iggy Go SDK |
 | Valkey Streams | 9.0 | primary + 2 replicas, `WAIT 1` per batch, AOF every second | valkey-go |
+| QuestDB | 10.2.0 | **one node, one copy** (replication is Enterprise-only); WAL, no fsync. Not a broker: subscribers poll with SQL | go-questdb-client (ILP/HTTP), pgx |
 
 Why these, and why not RocketMQ, Solace, Aeron, AutoMQ, WarpStream and others:
 [`docs/ALTERNATIVES.md`](docs/ALTERNATIVES.md).
