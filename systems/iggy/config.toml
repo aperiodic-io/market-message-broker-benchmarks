@@ -1,5 +1,8 @@
 # Apache Iggy 0.10 server config (core/server/config.toml of server-0.10.0) with a 3-node
-# VSR cluster on the benchmark network; HTTP, QUIC and WebSocket off; shards not pinned, memory pool 1 GiB
+# VSR cluster on the benchmark network; HTTP, QUIC and WebSocket off; shards not pinned. Memory
+# budgets sized for a 3 GB node (the defaults assume a large machine and were OOM-killed at
+# 3 GB): memory pool 512 MiB, WAL 128 MiB per partition (the minimum), transfer and repair caches
+# 256 MiB, client request queue 64 MiB
 # (the three nodes share CPUs 0-2).
 # Licensed to the Apache Software Foundation (ASF) under one
 # or more contributor license agreements.  See the NOTICE file
@@ -472,7 +475,7 @@ enabled = true
 # Buffers are allocated on demand; allocations beyond this budget use memory outside the pool.
 # Note: This number has to be multiplication of 4096 (default linux page size).
 # Minimum size is 512 MiB due to internal implementation details.
-size = "1 GiB"
+size = "512 MiB"
 
 # Maximum number of buffers in each bucket (u32).
 # There are 28 buckets in the memory pool. Each bucket can hold up to this number of buffers
@@ -1054,13 +1057,13 @@ change_log_activity_capacity = 16384
 # its commit point. Once it holds more than this budget, it stops and catches up
 # by state transfer instead. This bound is per partition, with the shared
 # allocation cap below limiting concurrent walks across all shards.
-wal_bytes_max = "256 MiB"
+wal_bytes_max = "131080 KiB"
 
 # Node-wide allocation cap shared by unproven repair walks and snapshot repair
 # tails. Exhausted walks fall back to state transfer; exhausted tails require
 # a fresh snapshot. Normal prepare queues and transfer buffers have separate limits.
 # Must be > 0.
-repair_memory_bytes_max = "1 GiB"
+repair_memory_bytes_max = "256 MiB"
 
 # Bounded wait for more prepares before a persisted partition's WAL writer
 # starts its durability barrier, in microseconds. 0 disables it. Max 10000.
@@ -1177,7 +1180,7 @@ evicted_ring_bytes_max = "64 MiB"
 # every miss re-reads and re-hashes a whole segment to serve one 256 KiB chunk.
 # Running under the budget costs re-reads, not failures.
 # Must be > 0 and <= "64 GiB".
-transfer_served_cache_bytes_max = "2176 MiB"
+transfer_served_cache_bytes_max = "256 MiB"
 
 # Alloc ceiling for ONE received state-transfer artifact, per shard. The
 # receiver holds it resident through verify, walk and staging write, and up to
@@ -1195,7 +1198,7 @@ transfer_served_cache_bytes_max = "2176 MiB"
 # this above the floor for headroom also DIVIDES the serving concurrency
 # derived from transfer_served_cache_bytes_max above, so raise that in step.
 # Must be > 0 and <= "64 GiB".
-transfer_artifact_bytes_max = "1088 MiB"
+transfer_artifact_bytes_max = "128 MiB"
 
 # Message bus configuration.
 # Tunables for the inter-shard / inter-replica internal bus that ships
@@ -1263,7 +1266,7 @@ client_write_stall_timeout = "30 s"
 # error 58, unless the queue is empty, so one request of any legal size always
 # fits. The default holds the 256 requests one connection runs at once at
 # 1 MiB each. Must be > 0.
-client_request_queue_bytes_max = "256 MiB"
+client_request_queue_bytes_max = "64 MiB"
 
 # Interval between outbound reconnect attempts to peers with peer_id > self_id.
 # Also bounds each dial, so a peer that drops SYNs cannot stall the sweep.
