@@ -62,10 +62,19 @@ def client_cell(res):
     return f"{b:.2f}" + (" ⚠ saturated" if b >= 0.97 else "")
 
 
+def phases(r):
+    """Median of the per-minute p99s over the calm minutes and over the cascade minutes (those
+    scheduling more than twice the quietest measured minute)."""
+    m = r["minutes"][r["warmup_s"] // 60:]
+    hot = 2 * min(x["sent"] for x in m)
+    med = lambda xs: sorted(xs)[len(xs) // 2] if xs else None
+    return med([x["p99_ms"] for x in m if x["sent"] <= hot]), med([x["p99_ms"] for x in m if x["sent"] > hot])
+
+
 def table(rs):
     out = []
-    out.append("| System | e2e p50 (ms) | e2e p99 | e2e p99.9 | e2e max | p99 in the peak minute | publish ack p99 | delivered | broker CPU (cores of 3) | client CPU, busiest 10 s (of 1) |")
-    out.append("|---|---:|---:|---:|---:|---:|---:|---|---:|---:|")
+    out.append("| System | e2e p50 (ms) | e2e p99 | e2e p99.9 | e2e max | p99, calm minutes | p99, cascade minutes | publish ack p99 | delivered | broker CPU (cores of 3) | client CPU, busiest 10 s (of 1) |")
+    out.append("|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|")
     for r in sorted(rs, key=lambda r: (not ok(r), r["e2e"]["p99_ms"] or 1e9)):
         res = r.get("resources", {})
         c = r["consumer"]
@@ -86,10 +95,11 @@ def table(rs):
                 parts.append(f"{r['failed']:,} publishes failed")
             delivered = ", ".join(parts)
         ack = r["ack"]["p99_ms"] if r["ack"]["count"] else None
-        out.append("| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
+        calm, cascade = phases(r)
+        out.append("| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
             NAMES.get(r["label"], NAMES.get(r["system"], r["label"])),
             fmt_ms(r["e2e"]["p50_ms"]), fmt_ms(r["e2e"]["p99_ms"]), fmt_ms(r["e2e"]["p999_ms"]), fmt_ms(r["e2e"]["max_ms"]),
-            fmt_ms(r["e2e_peak_minute"]["p99_ms"]), fmt_ms(ack), delivered,
+            fmt_ms(calm), fmt_ms(cascade), fmt_ms(ack), delivered,
             f"{res['broker_cpu_cores']:.2f}" if res and r["system"] != "null" else "–", client_cell(res)))
     return "\n".join(out)
 
