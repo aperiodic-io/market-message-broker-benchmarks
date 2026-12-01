@@ -1,0 +1,15 @@
+# QuestDB 10.2 (open source): ONE node. Replication is QuestDB Enterprise only, so every
+# message has a single copy. It gets the budget the other systems' three nodes share: CPUs
+# 0-2 and 9 GB. Tables are WAL tables; commits do not fsync (cairo.commit.mode=nosync, the
+# default). Clients: ILP over HTTP (port 9000) to write, PostgreSQL wire (8812) to read.
+services:
+  questdb:
+    image: questdb/questdb:10.2.0
+    hostname: questdb
+    container_name: questdb
+    cpuset: "0-2"
+    mem_limit: 9g
+    environment:
+      QDB_TELEMETRY_ENABLED: "false"
+networks:
+  default: {name: mdb, ipam: {config: [{subnet: 172.28.0.0/24}]}}

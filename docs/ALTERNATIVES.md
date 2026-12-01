@@ -2,8 +2,9 @@
 
 Market research behind the choice of systems, as of late 2026. The test bed is one 4-vCPU,
 15 GB Linux VM running Docker, so a candidate needs a free, self-hostable image and a usable Go
-client. Where the free edition allows it, each candidate runs as a 3-node cluster that
-acknowledges a write once 2 of the 3 nodes hold it.
+client. Every candidate whose free edition can replicate runs as a 3-node cluster that acknowledges a
+write once 2 of the 3 nodes hold it; QuestDB, whose open-source edition cannot, runs as one
+node with the same total resources.
 
 ## Benchmarked
 
@@ -16,6 +17,7 @@ acknowledges a write once 2 of the 3 nodes hold it.
 | **Apache Pulsar** | `apachepulsar/pulsar:4.2.4` | Apache-2.0 | BookKeeper ensemble 3, write quorum 3, **ack quorum 2**, journal fsync off | `github.com/apache/pulsar-client-go` | the only mainstream broker with an explicit 2-of-3 ack quorum; used for payments and billing in finance |
 | **RabbitMQ Streams** | `rabbitmq:4.2-management` | MPL-2.0 | stream replicated on 3 nodes, confirmed by a majority, no fsync | `github.com/rabbitmq/rabbitmq-stream-go-client` | huge installed base in banks and fintech; streams are its log |
 | **Apache Iggy** | `apache/iggy:0.10.0` | Apache-2.0 | VSR cluster, RF 3, durability `replicated` (quorum commit) | `github.com/apache/iggy/foreign/go` | Rust, io_uring, thread per core, built for trading-style latency. Replication is new (0.9, Sep 2026) |
+| **QuestDB** | `questdb/questdb:10.2.0` | Apache-2.0 | **one node, one copy**: replication is QuestDB Enterprise only. WAL tables, commit without fsync | ILP over HTTP (`github.com/questdb/go-questdb-client/v4`) to write, SQL over PostgreSQL wire (`pgx`) to read | the time-series database many trading firms keep ticks in; not a broker (subscribers poll with SQL), but often where a tick feed lands and is read from |
 | **Valkey Streams** | `valkey/valkey:9.0` | BSD-3 | primary + 2 replicas, `WAIT 1` per batch (2 copies in memory), AOF fsync every second | `github.com/valkey-io/valkey-go` | the Redis Streams pattern many crypto and quant shops use for fan-out; a latency floor |
 
 ## Assessed and left out
