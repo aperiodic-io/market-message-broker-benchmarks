@@ -1,5 +1,3 @@
-//go:build wip
-
 package drivers
 
 import (
@@ -206,7 +204,7 @@ func (d *questdbDriver) Consume(ctx context.Context, id int, h driver.Handler) e
 					q += " WHERE " + strings.Join(where, " AND ")
 				}
 				q += " ORDER BY ts, pseq LIMIT 20000"
-				rows, err := conn.Query(ctx, q, pgx.QueryExecModeSimpleProtocol)
+				rows, err := conn.Query(ctx, q, pgx.QueryExecModeExec)
 				if err != nil {
 					if errs++; errs <= 3 && ctx.Err() == nil {
 						log.Printf("questdb: %s: %v", table, err)

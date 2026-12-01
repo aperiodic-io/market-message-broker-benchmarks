@@ -7,7 +7,9 @@ require (
 	github.com/apache/iggy/foreign/go v0.10.0
 	github.com/apache/pulsar-client-go v0.21.0
 	github.com/aperiodic-io/precog-client/go v0.0.0-20261130204742-f34b9b822aa1
+	github.com/jackc/pgx/v5 v5.13.0
 	github.com/nats-io/nats.go v1.56.0
+	github.com/questdb/go-questdb-client/v4 v4.3.1
 	github.com/rabbitmq/rabbitmq-stream-go-client v1.10.0
 	github.com/sirupsen/logrus v1.10.2
 	github.com/twmb/franz-go v1.22.3
@@ -40,7 +42,6 @@ require (
 	github.com/hamba/avro/v2 v2.29.0 // indirect
 	github.com/jackc/pgpassfile v1.0.0 // indirect
 	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
-	github.com/jackc/pgx/v5 v5.13.0 // indirect
 	github.com/json-iterator/go v1.1.12 // indirect
 	github.com/klauspost/compress v1.20.3 // indirect
 	github.com/klauspost/cpuid/v2 v2.2.10 // indirect
@@ -58,7 +59,6 @@ require (
 	github.com/prometheus/client_model v0.6.1 // indirect
 	github.com/prometheus/common v0.55.0 // indirect
 	github.com/prometheus/procfs v0.15.1 // indirect
-	github.com/questdb/go-questdb-client/v4 v4.3.1 // indirect
 	github.com/spaolacci/murmur3 v1.1.0 // indirect
 	github.com/twmb/franz-go/pkg/kmsg v1.15.1 // indirect
 	github.com/x448/float16 v0.8.4 // indirect
