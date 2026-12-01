@@ -4,3 +4,4 @@
 /.cache/
 /results/raw/**/*.log
 /results/raw/**/*.prof
+/docs/img/replay-0.1x-*
