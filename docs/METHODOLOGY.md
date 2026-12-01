@@ -98,9 +98,9 @@ with the disk written behind. That is Kafka's default, and how most market-data 
 | Kafka | RF 3, `min.insync.replicas=2`, `acks=all`, no `log.flush.*` |
 | Redpanda | RF 3 (Raft majority), `write_caching_default=true` |
 | NATS JetStream | R3 file streams (Raft quorum), default `sync_interval` (2 min) |
-| Pulsar | ensemble 3, write quorum 3, ack quorum 2, bookie `journalSyncData=false` |
+| Pulsar | ensemble 3, write quorum 3, ack quorum 2, bookie `journalSyncData=false`; ledgers roll every 20k entries and bookie GC runs every minute so acknowledged data is reclaimed during the run (the first attempt filled the VM's disk), and the bookies' disk-full threshold is set by the space actually left |
 | RabbitMQ Streams | 3 replicas, publish confirmed by a majority; streams never fsync per message |
-| Iggy | VSR cluster, replication factor 3, durability `replicated` (quorum commit, no storage barrier) |
+| Iggy | VSR cluster, replication factor 3, durability `replicated` (quorum commit, no storage barrier); memory budgets sized for a 3 GB node (memory pool 512 MiB, WAL budget 128 MiB per partition, served-transfer and repair caches 256 MiB), because with its defaults two nodes were OOM-killed at 3 GB in the first attempt |
 | Valkey | primary + 2 replicas, `WAIT 1` after each pipelined batch (2 copies in memory), AOF `everysec` |
 | QuestDB | **one node, one copy** (open-source QuestDB has no replication); WAL tables, commit mode `nosync`. It gets the 3 cores and 9 GB the others' three nodes share |
 
