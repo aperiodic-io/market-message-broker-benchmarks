@@ -21,6 +21,8 @@ x-node: &node
     KAFKA_NUM_IO_THREADS: 4
     KAFKA_HEAP_OPTS: -Xms1g -Xmx1g
     KAFKA_LOG_DIRS: /var/lib/kafka/data
+    # enforce retention every 10 s (default 5 min): saturation runs write hundreds of MB/s
+    KAFKA_LOG_RETENTION_CHECK_INTERVAL_MS: 10000
 services:
   kafka-0: {<<: *node, hostname: kafka-0, container_name: kafka-0, environment: {<<: *env, KAFKA_NODE_ID: 1, KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-0:9092}}
   kafka-1: {<<: *node, hostname: kafka-1, container_name: kafka-1, environment: {<<: *env, KAFKA_NODE_ID: 2, KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-1:9092}}
