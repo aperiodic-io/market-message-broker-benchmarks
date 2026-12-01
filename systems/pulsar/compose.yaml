@@ -18,6 +18,13 @@ x-bookie-env: &bookie-env
   metadataServiceUri: metadata-store:zk:zookeeper:2181
   journalSyncData: "false"
   dbStorage_writeCacheMaxSizeMb: "128"
+  # reclaim acknowledged data quickly (the test VM's disk is small), and judge "disk full" by
+  # space actually left: BookKeeper measures against the device size, which here is far larger
+  # than the space the benchmark may use
+  gcWaitTime: "60000"
+  diskUsageThreshold: "0.999"
+  diskUsageWarnThreshold: "0.998"
+  diskUsageLwmThreshold: "0.997"
   dbStorage_readAheadCacheMaxSizeMb: "128"
 x-broker: &broker
   <<: *common
@@ -34,6 +41,9 @@ x-broker-env: &broker-env
   managedLedgerDefaultAckQuorum: "2"
   allowAutoTopicCreation: "false"
   brokerDeleteInactiveTopicsEnabled: "false"
+  # roll ledgers often so ledgers every subscription has acknowledged are deleted during the run
+  managedLedgerMaxEntriesPerLedger: "20000"
+  managedLedgerMinLedgerRolloverTimeMinutes: "0"
 services:
   zookeeper:
     <<: *common
