@@ -162,8 +162,8 @@ def dot_plot(rs, title, subtitle):
 def timeline(rs, title, subtitle):
     """Offered message rate (top), then one panel per system: p99 end-to-end latency per second."""
     rs = sorted(rs, key=lambda r: (not ok(r), r["e2e"]["p99_ms"] or 1e9))
-    left, right, w = 170, 30, 860
-    ph, gap, top = 46, 10, 70
+    left, right, w = 170, 46, 876
+    ph, gap, top = 54, 12, 70
     rate_h = 70
     n = len(rs)
     h = top + rate_h + 24 + n * (ph + gap) + 40
@@ -185,25 +185,25 @@ def timeline(rs, title, subtitle):
     b.append(f'<rect x="{xs(0):.1f}" y="{top}" width="{xs(wu) - xs(0):.1f}" height="{h - top - 40}" fill="#000" fill-opacity="0.035"/>')
     b.append(f'<text x="{xs(wu / 2):.1f}" y="{top - 6}" font-size="11" fill="{TEXT2}" text-anchor="middle">warm-up</text>')
     # latency panels share one log scale
-    vals = [s["p99_ms"] for r in rs for s in r["timeline"][:T] if s["p99_ms"] > 0]
-    lo = 10 ** math.floor(math.log10(max(0.05, min(vals))))
-    hi = 10 ** math.ceil(math.log10(max(vals)))
+    vals = sorted(s["p99_ms"] for r in rs for s in r["timeline"][:T] if s["p99_ms"] > 0)
+    lo = 10 ** math.floor(math.log10(max(0.05, vals[len(vals) // 200])))
+    hi = 10 ** math.ceil(math.log10(vals[min(len(vals) - 1, len(vals) * 995 // 1000)]))  # clipped above
     for i, r in enumerate(rs):
         pt = top + rate_h + 24 + i * (ph + gap)
         y = log_scale(lo, hi, pt + ph, pt)
         name = NAMES.get(r["label"], NAMES.get(r["system"], r["label"]))
         b.append(f'<text x="{left - 12}" y="{pt + ph / 2 + 4}" font-size="12.5" fill="{TEXT}" text-anchor="end">{esc(name)}</text>')
-        for t in (lo, math.sqrt(lo * hi) if hi / lo > 100 else None, hi):
-            if t:
-                b.append(f'<line x1="{left}" x2="{w - right}" y1="{y(t):.1f}" y2="{y(t):.1f}" stroke="{GRID}" stroke-width="1"/>')
-        b.append(f'<text x="{w - right + 2}" y="{pt + 9}" font-size="9.5" fill="{TEXT2}">{tick_label(hi)}</text>')
-        b.append(f'<text x="{w - right + 2}" y="{pt + ph}" font-size="9.5" fill="{TEXT2}">{tick_label(lo)}</text>')
+        t = lo
+        while t <= hi * 1.001:
+            b.append(f'<line x1="{left}" x2="{w - right}" y1="{y(t):.1f}" y2="{y(t):.1f}" stroke="{GRID}" stroke-width="1"/>')
+            b.append(f'<text x="{w - right + 3}" y="{y(t) + 3:.1f}" font-size="9" fill="{TEXT2}">{tick_label(t)}</text>')
+            t *= 10
         line = [(xs(s["t"]), y(s["p99_ms"])) for s in r["timeline"][:T] if s["p99_ms"] > 0]
         b.append('<polyline points="{}" fill="none" stroke="#f47230" stroke-width="1.2"/>'.format(" ".join(f"{a:.1f},{c:.1f}" for a, c in line)))
     ax = top + rate_h + 24 + n * (ph + gap) + 4
     for m in range(0, T // 60 + 1, 2):
         b.append(f'<text x="{xs(m * 60):.1f}" y="{ax + 12}" font-size="11" fill="{TEXT2}" text-anchor="middle">{m}</text>')
-    b.append(f'<text x="{w - right}" y="{ax + 30}" font-size="11" fill="{TEXT2}" text-anchor="end">minutes into the run · orange: p99 end-to-end latency of each second (log scale, same for every panel)</text>')
+    b.append(f'<text x="{w - right}" y="{ax + 30}" font-size="11" fill="{TEXT2}" text-anchor="end">minutes into the run · orange: p99 end-to-end latency of each second (log scale, same for every panel, clipped at the top)</text>')
     return svg_doc(w, h, "".join(b), title, subtitle)
 
 
@@ -248,7 +248,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--scenario", default="replay-1x")
     ap.add_argument("--title", default="End-to-end latency")
-    ap.add_argument("--subtitle", default="")
+    ap.add_argument("--subtitle", default="from scheduled send to subscriber, 15 measured minutes, both subscribers")
     ap.add_argument("files", nargs="+")
     a = ap.parse_args()
     rs = load(a.files)
@@ -257,7 +257,8 @@ def main():
     with open(os.path.join(img, f"{a.scenario}-latency.svg"), "w") as f:
         f.write(dot_plot([r for r in rs if r["system"] != "null"], a.title, a.subtitle))
     with open(os.path.join(img, f"{a.scenario}-timeline.svg"), "w") as f:
-        f.write(timeline([r for r in rs if r["system"] != "null"], a.title + " over the run", a.subtitle))
+        f.write(timeline([r for r in rs if r["system"] != "null"], a.title + " over the run",
+                         "p99 of each second at subscriber 0, against the scheduled message rate"))
     with open(os.path.join(img, f"{a.scenario}-rate.svg"), "w") as f:
         f.write(rate_chart(rs[0], "Messages per second in the replay",
                            "Binance USD-M futures, 50 symbols, 10 Oct 2025 21:02-21:20 UTC: quotes, L2 and trades"))

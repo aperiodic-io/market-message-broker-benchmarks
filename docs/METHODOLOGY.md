@@ -78,7 +78,8 @@ One topic per channel (`md.trades`, `md.quotes`, `md.l2`), each with **6 partiti
 symbol always maps to the same partition, which keeps its messages in order. (Systems
 without partitions map this onto their own unit: NATS and RabbitMQ get a stream per
 partition, Valkey a stream key per partition; Precog has no partitions and uses one stream
-per channel with one writer log per publisher, which keeps each symbol in order the same way.)
+per channel with one writer log per publisher, which keeps each symbol in order the same way;
+QuestDB uses one table per channel.)
 
 **4 publishers** (feed handlers), each owning a slice of the symbols and publishing all three
 channels for them over its own client connection(s). **2 subscribers**, each reading every
@@ -101,6 +102,7 @@ with the disk written behind. That is Kafka's default, and how most market-data 
 | RabbitMQ Streams | 3 replicas, publish confirmed by a majority; streams never fsync per message |
 | Iggy | VSR cluster, replication factor 3, durability `replicated` (quorum commit, no storage barrier) |
 | Valkey | primary + 2 replicas, `WAIT 1` after each pipelined batch (2 copies in memory), AOF `everysec` |
+| QuestDB | **one node, one copy** (open-source QuestDB has no replication); WAL tables, commit mode `nosync`. It gets the 3 cores and 9 GB the others' three nodes share |
 
 ### Clients
 
@@ -119,6 +121,7 @@ queued while the previous request is in flight:
 | RabbitMQ | rabbitmq-stream-go-client 1.10 | `Send` (dynamic batching), confirms | consumer per stream from the first offset |
 | Iggy | iggy/foreign/go 0.10 | per (publisher, partition) lane, everything queued as one `SendMessages` | long poll per partition |
 | Valkey | valkey-go 1.0 | pipelined `XADD`s + `WAIT 1`, one batch in flight per publisher | `XREAD BLOCK` over all keys |
+| QuestDB | go-questdb-client 4.3 (ILP over HTTP), pgx 5 | what arrives within 1 ms as one HTTP request per publisher, acked once committed to the WAL | per table, SQL queries for the rows past each publisher's last sequence number (no subscriptions in QuestDB) |
 
 `internal/drivers/*.go` has each in full; every choice above is commented there.
 
