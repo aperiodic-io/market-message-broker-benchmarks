@@ -18,6 +18,8 @@ type Config struct {
 	// Partitions per topic. Messages of a symbol always go to the same partition
 	// (symbol index % Partitions), which keeps each symbol's messages in order.
 	Partitions int
+	// Consumers is the number of independent subscribers (Consume ids 0..Consumers-1).
+	Consumers int
 	// Replicas is the replication factor (3) and AckReplicas the copies a publish waits for (2).
 	Replicas, AckReplicas int
 	// Options are driver-specific key=value settings (-opt).

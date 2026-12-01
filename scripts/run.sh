@@ -40,8 +40,8 @@ echo "== $label: starting $system" >&2
 [ -x "$dir/post-up.sh" ] && "$dir/post-up.sh"
 containers=$("${compose[@]}" ps --format '{{.Name}}' | sort | tr '\n' ' ')
 
-docker run -d --name mdbench --network mdb --cap-add SYS_NICE --cpuset-cpus "${BENCH_CPUS:-3}" --memory 4g \
-  -v "$root/bin/mdbench:/usr/local/bin/mdbench:ro" -v "$root/profiles:/profiles:ro" -v "$work:/out" \
+docker run -d --name mdbench --network mdb --cap-add SYS_NICE ${BENCH_GOGC:+-e GOGC=$BENCH_GOGC} --cpuset-cpus "${BENCH_CPUS:-3}" --memory 4g \
+  -v "$root/bin/${BENCH_BIN:-mdbench}:/usr/local/bin/mdbench:ro" -v "$root/profiles:/profiles:ro" -v "$work:/out" \
   -v "$root/.cache/messages:/cache" \
   "${BENCH_IMAGE:-public.ecr.aws/docker/library/debian:bookworm-slim}" \
   mdbench -system "${DRIVER:-$system}" -label "$label" -brokers "$BROKERS" -cache /cache \
