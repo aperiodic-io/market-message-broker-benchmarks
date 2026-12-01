@@ -33,7 +33,8 @@ The pipeline runs while the producer sends the whole day; medians of 3 runs.
 
 ¹ The Python Kafka producer's time: it sends about 600k trades/s.
 
-- **QuestDB is the fastest bulk loader** on two cores; its view keeps up with its ingest.
+- **QuestDB is the fastest bulk loader** on two cores; its view keeps up with its ingest. Tuned, it
+  also uses less CPU than Precog + brrrrr ("Tuning QuestDB" below).
 - **Precog + brrrrr** stores the day durably (fsync before every ack, dedup on) in 7.2 s, and has
   every bar out 3 s after QuestDB, on 14% less CPU.
 - **Redpanda + brrrrr** uses the least CPU: Redpanda does no dedup and gets 1 MiB lz4 batches.
@@ -60,7 +61,8 @@ bar is out (57 bars: three full minutes of 19 symbols), and the servers' CPU ove
 - ² QuestDB's view is updated as trades arrive; this is when a minute's first row appears in it
   (the previous minute is complete then), polled every 20 ms: 4 samples, one per minute.
 - ³ Without the latency probe; with it, 1.69. QuestDB idles at 0.06 cores. Its WAL apply and view
-  refresh on a steady trickle of commits are the cost, with the default configuration.
+  refresh on a steady trickle of commits are the cost, with the default configuration: tuned, it
+  uses 0.18 cores ("Tuning QuestDB" below).
 
 ### Redundant collectors (`ab`)
 
@@ -92,6 +94,38 @@ timestamp is identical, and two collectors' receive times are not.
 An uninterrupted run gives 4,623 bars holding 1,998,336 trades. brrrrr's output is exactly once
 across the kill (its checkpoints record the sinks' offsets, ADR-0007); Proton repeats the windows
 since its last checkpoint (445 duplicates in an earlier run). QuestDB has no separate engine to kill.
+
+### Tuning QuestDB (`questdb-variants.sh`)
+
+The tables above run QuestDB with its defaults. Its live cost is not its materialized view: with
+no view at all it uses the same 1.45 cores at 20,000 trades/s. Its worker pools spin (yield, then
+nap) up to 10,000 times before they sleep, and a commit every few milliseconds never lets them.
+Two changes fix most of it:
+
+- **`REFRESH IMMEDIATE PERIOD (LENGTH 1m)`**: the view writes a minute once it has closed, as brrrrr
+  emits a window, instead of rewriting the open minute on every commit.
+- **Workers that sleep when idle, and fewer of them**: `QDB_*_WORKER_YIELD/NAP/SLEEP_THRESHOLD`
+  of 1/2/3 for the shared, WAL-apply, view-refresh, ILP and HTTP pools; 2 shared, 1 WAL-apply and
+  1 view-refresh worker (the `lowspin` list in the script).
+
+Run on a later, slower host than the tables above, so Precog + brrrrr was run again beside it
+(`results/2026-12-01-questdb-tuning.jsonl`, `results/2026-12-01-precog-brrrrr-rerun.jsonl`):
+
+| | live: cores at 20k trades/s | live: bar out, p50 / p99 | a day at once: last bar | a day at once: CPU |
+| --- | ---: | ---: | ---: | ---: |
+| QuestDB, defaults (immediate view) | 1.47 | 291 / 349 ms | 16.1 s | 25.5 s |
+| QuestDB, period view | 1.39 | 113 / 138 ms | 15.0 s | 27.3 s |
+| QuestDB, `REFRESH EVERY 1m` (its shortest timer) | 1.44 | 15.9 s | | |
+| QuestDB, no view | 1.45 | | 12.1 s | 21.1 s |
+| QuestDB, immediate view + workers that sleep | 0.24 | 377 / 420 ms | 13.2 s | 17.7 s |
+| **QuestDB, period view + workers that sleep** | **0.18** | **110 / 133 ms** | **11.5 s** | **15.6 s** |
+| Precog + brrrrr | **0.17** | **110 / 111 ms** | 14.0-14.8 s | 17.5-18.2 s |
+
+- **Tuned, QuestDB matches Precog + brrrrr live and beats it on a day at once.** Its live cores
+  include the latency probe's queries (every 100 ms).
+- What tuning does not change: QuestDB's dedup still needs equal timestamps (the redundant
+  collectors' 2.000), its view is polled rather than pushed, and ILP over TCP has no acks.
+- Not measured: how the sleeping workers affect QuestDB's query latency and bursts.
 
 ### What is not measured
 
