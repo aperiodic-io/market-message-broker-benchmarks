@@ -134,7 +134,9 @@ how much it can take: the same messages (the replay's 38.2 million, looped with 
 numbers so every message stays unique), the same topics, publishers and two subscribers, but sent
 **as fast as the system takes them**. Each run has 1 minute of warm-up and 3 measured minutes.
 
-- **Back-pressure sets the pace.** At most 20,000 messages may be unacknowledged at once; the
+- **Back-pressure sets the pace.** At most 100,000 messages may be unacknowledged at once (enough
+  to reach every system's plateau: Precog gave 510k msg/s with 20,000, 623k with 100,000 and 674k
+  with 300,000, while latency tripled); the
   publishers send whenever there is room. A system's throughput is the rate at which it
   acknowledges (durably, in the same durability class as the replay) and delivers.
 - **Throughput** is acknowledged messages per second over the measured window, with the

@@ -17,7 +17,7 @@ case $scenario in
   replay-0.1x) args=(-scale 0.1) ;;  # under Solace Standard's 10k msg/s licence cap
   # as fast as each system takes it; the client gets 2 cores so that it is not the limit, and
   # the system the other 2
-  saturate) args=(-saturate -warmup 1 -minutes 3 -drain 60s); export BROKER_CPUS=0-1 BENCH_CPUS=2-3 ;;
+  saturate) args=(-saturate -warmup 1 -minutes 3 -drain 60s -in-flight 100000); export BROKER_CPUS=0-1 BENCH_CPUS=2-3 ;;
   *) echo "unknown scenario $scenario" >&2; exit 1 ;;
 esac
 mkdir -p "$root/results/$scenario"
