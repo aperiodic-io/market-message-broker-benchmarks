@@ -55,7 +55,12 @@ STACKS = ["precog+brrrrr", "redpanda+brrrrr", "redpanda+proton", "questdb"]
 QDB_TABLE = """create table trades (symbol symbol capacity 256, side symbol, exchange long, id varchar,
 price double, quantity double, amount double, time long, timestamp timestamp)
 timestamp(timestamp) partition by hour wal"""
-QDB_BARS = """create materialized view bars as (select timestamp, symbol, first(price) open,
+# QDB_VIEW picks the view's refresh: immediate (QuestDB's default: after every commit), period (only
+# minutes that have closed, `REFRESH IMMEDIATE PERIOD (LENGTH 1m)`), every1m (a timer; QuestDB's
+# shortest), or none (ingest alone)
+QDB_VIEW = os.environ.get("QDB_VIEW", "immediate")
+QDB_REFRESH = {"immediate": "", "period": "refresh immediate period (length 1m) ", "every1m": "refresh every 1m "}
+QDB_BARS = """create materialized view bars REFRESH as (select timestamp, symbol, first(price) open,
 max(price) high, min(price) low, last(price) close, sum(amount) volume, vwap(price, amount) vwap,
 count() trades from trades sample by 1m) partition by day"""
 
@@ -391,8 +396,10 @@ def qdb_scalar(sql):
 
 def questdb_up(dedup=False):
     docker_rm("mb-qdb")
+    # QDBCFG_<KEY>=v sets QuestDB's QDB_<KEY>=v: server settings to try
+    cfg = [f"-eQDB_{k[7:]}={v}" for k, v in os.environ.items() if k.startswith("QDBCFG_")]
     sh("docker", "run", "-d", "--name", "mb-qdb", "--network", "host", f"--cpuset-cpus={ENGINE_CORE},{BROKER_CORE}",
-       "--memory=8g", QUESTDB)
+       "--memory=8g", *cfg, QUESTDB)
     for _ in range(600):
         try:
             qdb("select 1")
@@ -400,7 +407,8 @@ def questdb_up(dedup=False):
         except (OSError, RuntimeError):
             time.sleep(0.1)
     qdb(QDB_TABLE + (" dedup upsert keys(timestamp, symbol, id)" if dedup else ""))
-    qdb(QDB_BARS)
+    if QDB_VIEW != "none":
+        qdb(QDB_BARS.replace("REFRESH ", QDB_REFRESH[QDB_VIEW]))
 
 
 def send_ilp(path, rate=None, limit=None, late_us=0, keep_ts=False):
@@ -578,7 +586,11 @@ def qdb_done(n, t0, limit=1800):
             raise RuntimeError("questdb: trades never all stored")
         time.sleep(0.1)
     stored = time.time()
+    if QDB_VIEW == "none":
+        return stored, stored
     want = qdb_scalar("select count() from trades")
+    if QDB_VIEW == "period":  # the last minute never closes
+        want = qdb_scalar("select count() from trades where timestamp < (select timestamp_floor('1m', max(timestamp)) from trades)")
     while qdb_scalar("select sum(trades) from bars") < want:
         if time.time() - t0 > limit:
             raise RuntimeError("questdb: view never caught up")
@@ -603,7 +615,11 @@ def catchup(name, data):
             last = wait_quiet(s.last_arrival)
             r = {"ingested_s": round(acked, 2), "bars_done_s": round(last - t0, 2)}
         stop.set()
-        res = {"scenario": "catchup", "stack": name, "trades": n, **r, **s.usage.report(), **s.summary()}
+        res = {"scenario": "catchup", "stack": name, "trades": n, **r, **s.usage.report(),
+               **(s.summary() if not (name == "questdb" and QDB_VIEW == "none") else {})}
+        if name == "questdb":
+            res["view"] = QDB_VIEW
+            res["config"] = {k: v for k, v in os.environ.items() if k.startswith("QDBCFG_")}
         res["cpu_us_per_trade"] = round(res["cpu_total_s"] / n * 1e6, 3)
         res["trades_per_s"] = round(n / r["bars_done_s"])
         return res
@@ -613,7 +629,10 @@ def catchup(name, data):
 
 
 def qdb_latency(stop, samples):
-    """When each new minute first shows in the view: its lateness after the minute began."""
+    """How long after a minute closes its bar is complete in the view. An immediate or timed view
+    holds a minute's row from its first trade on; the minute before it is complete once it shows
+    (WAL commits apply in order). A period view writes a minute once it has closed."""
+    closes = 60 if QDB_VIEW == "period" else 0
     seen = 0
     while not stop.is_set():
         ts = qdb_scalar("select max(timestamp) from bars")  # ISO string or 0
@@ -622,9 +641,9 @@ def qdb_latency(stop, samples):
             t = time.mktime(time.strptime(ts[:19], "%Y-%m-%dT%H:%M:%S")) - time.timezone
             if t > seen:
                 if seen:
-                    samples.append(now - t)
+                    samples.append(now - t - closes)
                 seen = t
-        time.sleep(0.02)
+        time.sleep(0.1)
 
 
 def live(name, data, rate, seconds):
@@ -652,7 +671,9 @@ def live(name, data, rate, seconds):
         pct = lambda p: round(lat[min(len(lat) - 1, int(p * len(lat)))] * 1000) if lat else None
         return {"scenario": "live", "stack": name, "rate": rate, "seconds": round(elapsed), "trades": n,
                 "latency_ms_p50": pct(0.5), "latency_ms_p99": pct(0.99), "latency_ms_max": pct(1.0),
-                "latency_samples": len(lat), "cores_used": round(usage["cpu_total_s"] / (elapsed + 65), 3), **usage}
+                "latency_samples": len(lat), "cores_used": round(usage["cpu_total_s"] / (elapsed + 65), 3), **usage,
+                **({"view": QDB_VIEW, "probe": os.environ.get("QDB_PROBE", "1") != "0",
+                    "config": {k: v for k, v in os.environ.items() if k.startswith("QDBCFG_")}} if name == "questdb" else {})}
     finally:
         stop.set()
         s.down()
