@@ -1,0 +1,19 @@
+# Apache Iggy 0.10: 3 nodes in one Viewstamped Replication cluster (config.toml). The driver
+# creates the topics with replication factor 3 and durability "replicated": a send returns
+# once a quorum (2 of 3) committed it, without a stable-storage barrier.
+x-node: &node
+  image: apache/iggy:0.10.0
+  cpuset: "0-2"
+  mem_limit: 3g
+  security_opt: ["seccomp=unconfined"]   # io_uring
+  volumes: ["./config.toml:/etc/iggy/config.toml:ro"]
+  environment:
+    IGGY_CONFIG_PATH: /etc/iggy/config.toml
+    IGGY_ROOT_USERNAME: iggy
+    IGGY_ROOT_PASSWORD: iggy
+services:
+  iggy-0: {<<: *node, hostname: iggy-0, container_name: iggy-0, command: ["--replica-id", "0"], networks: {default: {ipv4_address: 172.28.0.20}}}
+  iggy-1: {<<: *node, hostname: iggy-1, container_name: iggy-1, command: ["--replica-id", "1"], networks: {default: {ipv4_address: 172.28.0.21}}}
+  iggy-2: {<<: *node, hostname: iggy-2, container_name: iggy-2, command: ["--replica-id", "2"], networks: {default: {ipv4_address: 172.28.0.22}}}
+networks:
+  default: {name: mdb, ipam: {config: [{subnet: 172.28.0.0/24}]}}

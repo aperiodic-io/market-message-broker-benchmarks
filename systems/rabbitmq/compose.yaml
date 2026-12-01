@@ -1,0 +1,14 @@
+# RabbitMQ 4.2 Streams: 3 nodes. The driver declares every stream with the default initial
+# cluster size (all 3 nodes); a publish is confirmed once a majority of replicas has it.
+# Streams do not fsync per message (OS page cache plus replication).
+x-node: &node
+  image: rabbitmq:4.2-management
+  cpuset: "0-2"
+  mem_limit: 3g
+  entrypoint: ["bash", "-c", "echo -n mdbench-cookie > /var/lib/rabbitmq/.erlang.cookie && chmod 600 /var/lib/rabbitmq/.erlang.cookie && chown rabbitmq:rabbitmq /var/lib/rabbitmq/.erlang.cookie && exec docker-entrypoint.sh rabbitmq-server"]
+services:
+  rmq-0: {<<: *node, hostname: rmq-0, container_name: rmq-0, volumes: ["./rmq-0.conf:/etc/rabbitmq/rabbitmq.conf:ro", "./enabled_plugins:/etc/rabbitmq/enabled_plugins:ro"]}
+  rmq-1: {<<: *node, hostname: rmq-1, container_name: rmq-1, volumes: ["./rmq-1.conf:/etc/rabbitmq/rabbitmq.conf:ro", "./enabled_plugins:/etc/rabbitmq/enabled_plugins:ro"]}
+  rmq-2: {<<: *node, hostname: rmq-2, container_name: rmq-2, volumes: ["./rmq-2.conf:/etc/rabbitmq/rabbitmq.conf:ro", "./enabled_plugins:/etc/rabbitmq/enabled_plugins:ro"]}
+networks:
+  default: {name: mdb, ipam: {config: [{subnet: 172.28.0.0/24}]}}

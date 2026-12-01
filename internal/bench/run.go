@@ -1,0 +1,328 @@
+// Package bench runs the market-data workload against a driver and measures it.
+package bench
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"math"
+	"os"
+	"runtime"
+	"runtime/debug"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/HdrHistogram/hdrhistogram-go"
+
+	"github.com/aperiodic-io/market-message-broker-benchmarks/internal/driver"
+	"github.com/aperiodic-io/market-message-broker-benchmarks/internal/gen"
+)
+
+// Options configure a run.
+type Options struct {
+	System      string
+	Label       string
+	Profile     *gen.Profile
+	ProfilePath string
+	Minutes     int     // measured minutes to run (<= profile's); 0 = all
+	Offset      int     // skip this many minutes of the profile (warm-up first), for quick tests of later minutes
+	Warmup      int     // warm-up minutes (<= profile's); -1 = profile's
+	Scale       float64 // rate multiplier
+	Shards      int     // producer shards
+	Consumers   int     // independent subscribers, each reading everything
+	Seed        uint64
+	CacheDir    string        // pre-generate the messages here and replay them ("": generate while running)
+	Drain       time.Duration // how long to wait for consumers to catch up at the end
+	Driver      driver.Config
+}
+
+// Run runs the workload and returns its result.
+func Run(ctx context.Context, d driver.Driver, o Options) (*Result, error) {
+	p := *o.Profile
+	if o.Offset > 0 {
+		skipWarm := min(o.Offset, p.WarmupMinutes)
+		skipMeasured := min(o.Offset-skipWarm, p.Minutes-1)
+		p.Symbols = trimBars(p.Symbols, skipWarm+skipMeasured, len(p.Symbols[0].Bars))
+		p.StartMs += int64(skipWarm+skipMeasured) * 60_000
+		p.WarmupMinutes -= skipWarm
+		p.Minutes -= skipMeasured
+	}
+	// Trim the profile to the requested warm-up and minutes (the warm-up minutes are the ones
+	// just before the measured window).
+	warm := p.WarmupMinutes
+	if o.Warmup >= 0 && o.Warmup < warm {
+		cut := warm - o.Warmup
+		p.Symbols = trimBars(p.Symbols, cut, len(p.Symbols[0].Bars))
+		p.StartMs += int64(cut) * 60_000
+		warm = o.Warmup
+	}
+	mins := p.Minutes
+	if o.Minutes > 0 && o.Minutes < mins {
+		mins = o.Minutes
+	}
+	p.WarmupMinutes, p.Minutes = warm, mins
+	if err := p.Rebuild(); err != nil {
+		return nil, err
+	}
+	seconds := p.TotalMinutes() * 60
+	// Payloads are short-lived garbage. Collecting on a schedule makes the pacer late (mark
+	// assists), so collect only near a memory limit (the container has 4 GiB): measured with the
+	// null driver, this takes the harness's own p99.9 from ~6 ms to ~1.6 ms.
+	// The pacer sleeps in a system call on its own thread: the clients need another.
+	if runtime.GOMAXPROCS(0) < 4 {
+		runtime.GOMAXPROCS(4)
+	}
+	if os.Getenv("GOGC") == "" {
+		debug.SetGCPercent(-1)
+		debug.SetMemoryLimit(2560 << 20)
+	}
+
+	if err := d.Setup(ctx); err != nil {
+		return nil, fmt.Errorf("setup: %w", err)
+	}
+
+	// The messages come from the cache file (generated once per scenario, before the clock
+	// starts), or from a generator running ahead of the clock in 100 ms slices. Either way one
+	// pacer hands each message to its symbol's publisher at its intended time.
+	feed := make(chan []gen.Event, 20)
+	if o.CacheDir != "" {
+		path := cachePath(o.CacheDir, &p, o.Scale, o.Seed)
+		if err := ensureCache(path, &p, o.Scale, o.Seed); err != nil {
+			return nil, fmt.Errorf("message cache: %w", err)
+		}
+		go func() {
+			backgroundThread()
+			if err := replayCache(ctx, path, feed); err != nil {
+				log.Printf("replay: %v", err)
+			}
+		}()
+	} else {
+		g := gen.New(&p, 0, 1, o.Scale, o.Seed)
+		go func() {
+			backgroundThread()
+			defer close(feed)
+			for {
+				evs, ok := g.Next()
+				if !ok {
+					return
+				}
+				select {
+				case feed <- evs:
+				case <-ctx.Done():
+					return
+				}
+			}
+		}()
+	}
+
+	producers := make([]driver.Producer, o.Shards)
+	for i := range producers {
+		pr, err := d.NewProducer(ctx, i)
+		if err != nil {
+			return nil, fmt.Errorf("producer %d: %w", i, err)
+		}
+		producers[i] = pr
+	}
+
+	// Start a little in the future so every subscriber is ready.
+	start := time.Now().Add(3 * time.Second)
+	measureFrom := start.Add(time.Duration(warm) * time.Minute)
+	cctx, cancelConsumers := context.WithCancel(ctx)
+	defer cancelConsumers()
+	recs := make([]*recorder, o.Consumers)
+	for i := range recs {
+		recs[i] = newRecorder(len(p.Symbols), start, measureFrom, seconds, i == 0) // timeline: subscriber 0
+		if err := d.Consume(cctx, i, recs[i].handle); err != nil {
+			return nil, fmt.Errorf("consumer %d: %w", i, err)
+		}
+	}
+	log.Printf("%s: %d symbols, %d shards, %d consumers, %d+%d minutes, scale %.2f, starting",
+		o.System, len(p.Symbols), o.Shards, o.Consumers, warm, mins, o.Scale)
+
+	stats := make([]*shardStats, o.Shards)
+	for i := range stats {
+		stats[i] = newShardStats(seconds)
+	}
+	var wg sync.WaitGroup
+	var produced atomic.Int64
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		pace(ctx, producers, feed, stats, start, measureFrom, o.Driver.Partitions, &produced, &p)
+	}()
+	progress := time.NewTicker(30 * time.Second)
+	done := make(chan struct{})
+	go func() { wg.Wait(); close(done) }()
+loop:
+	for {
+		select {
+		case <-done:
+			break loop
+		case <-progress.C:
+			r0, _, _ := recs[0].snapshot()
+			el := time.Since(start).Seconds()
+			log.Printf("  t=%4.0fs produced=%d consumed[0]=%d lag=%d", el, produced.Load(), r0, produced.Load()-r0)
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+	progress.Stop()
+	end := time.Now()
+	for _, pr := range producers {
+		pr.Flush()
+	}
+
+	// Wait for the acks, then for the consumers to catch up (or stall).
+	deadline := time.Now().Add(o.Drain)
+	var acked, failed, sent int64
+	for {
+		acked, failed, sent = 0, 0, 0
+		for _, s := range stats {
+			s.mu.Lock()
+			acked, failed, sent = acked+s.acked, failed+s.failed, sent+s.sent
+			s.mu.Unlock()
+		}
+		if acked+failed >= sent || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	for {
+		caught := true
+		for _, r := range recs {
+			_, u, last := r.snapshot()
+			if u < acked && time.Since(last) < 20*time.Second {
+				caught = false
+			}
+		}
+		if caught || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	drained := time.Now()
+	for _, pr := range producers {
+		_ = pr.Close()
+	}
+	cancelConsumers()
+	return summarize(o, &p, start, measureFrom, end, drained, stats, recs), nil
+}
+
+func trimBars(syms []gen.Symbol, from, to int) []gen.Symbol {
+	out := make([]gen.Symbol, len(syms))
+	for i, s := range syms {
+		s.Bars = s.Bars[from:to]
+		out[i] = s
+	}
+	return out
+}
+
+// pace publishes every event at its intended time (open loop: a slow broker or client does
+// not slow the schedule; the time it costs shows up in the latencies, which are measured from
+// the intended time).
+func pace(ctx context.Context, producers []driver.Producer, feed <-chan []gen.Event, stats []*shardStats,
+	start, measureFrom time.Time, partitions int, produced *atomic.Int64, p *gen.Profile) {
+	pacerThread()
+	t0 := start.UnixNano()
+	mf := measureFrom.UnixNano()
+	shards := len(producers)
+	dirty := make([]bool, shards)
+	noAckTimes := make([]bool, shards)
+	for i, pr := range producers {
+		_, noAckTimes[i] = pr.(interface{ AckTimesUnreliable() })
+	}
+	keys := make([][]byte, len(p.Symbols))
+	for i, s := range p.Symbols {
+		keys[i] = []byte(s.Symbol)
+	}
+	flush := func() {
+		for i, d := range dirty {
+			if d {
+				producers[i].Flush()
+				dirty[i] = false
+			}
+		}
+	}
+	for evs := range feed {
+		for i := range evs {
+			e := &evs[i]
+			target := t0 + e.At
+			now := time.Now().UnixNano()
+			// Waking the pacer costs CPU on the client's core: gaps under 50 µs are not slept,
+			// and a message sent early is stamped with its actual send time (below), so
+			// sending early never flatters a system.
+			if target-now > 50_000 {
+				flush()
+				for d := target - time.Now().UnixNano(); d > 0; d = target - time.Now().UnixNano() {
+					preciseSleep(d)
+				}
+				now = time.Now().UnixNano()
+			}
+			stamp := min(target, now)
+			if ctx.Err() != nil {
+				return
+			}
+			shard := int(e.Sym) % shards
+			st := stats[shard]
+			gen.SetSendTime(e.Payload, stamp)
+			late := max(1, (now-target)/1e3)
+			st.mu.Lock()
+			st.sent++
+			st.bytes += int64(len(e.Payload))
+			if s := int(e.At / 1e9); s < len(st.perSec) {
+				st.perSec[s]++
+			}
+			if target >= mf {
+				_ = st.late.RecordValue(min(late, histMax))
+			}
+			st.mu.Unlock()
+			produced.Add(1)
+			recordAck := stamp >= mf && !noAckTimes[shard]
+			producers[shard].Send(driver.Message{Topic: int(e.Ch), Partition: int(e.Sym) % partitions, Key: keys[e.Sym], Value: e.Payload},
+				func(err error) {
+					ack := max(1, (time.Now().UnixNano()-stamp)/1e3)
+					st.mu.Lock()
+					if err != nil {
+						st.failed++
+						if st.firstErr == nil {
+							st.firstErr = err
+						}
+					} else {
+						st.acked++
+						if recordAck {
+							_ = st.ack.RecordValue(min(ack, histMax))
+						}
+					}
+					st.mu.Unlock()
+				})
+			dirty[shard] = true
+		}
+	}
+	flush()
+}
+
+// Percentiles in milliseconds.
+type Percentiles struct {
+	Count int64   `json:"count"`
+	P50   float64 `json:"p50_ms"`
+	P90   float64 `json:"p90_ms"`
+	P99   float64 `json:"p99_ms"`
+	P999  float64 `json:"p999_ms"`
+	P9999 float64 `json:"p9999_ms"`
+	Max   float64 `json:"max_ms"`
+	Mean  float64 `json:"mean_ms"`
+}
+
+func pct(h *hdrhistogram.Histogram) Percentiles {
+	if h == nil || h.TotalCount() == 0 {
+		return Percentiles{}
+	}
+	ms := func(v int64) float64 { return math.Round(float64(v)/1e3*1000) / 1000 }
+	return Percentiles{
+		Count: h.TotalCount(),
+		P50:   ms(h.ValueAtQuantile(50)), P90: ms(h.ValueAtQuantile(90)), P99: ms(h.ValueAtQuantile(99)),
+		P999: ms(h.ValueAtQuantile(99.9)), P9999: ms(h.ValueAtQuantile(99.99)), Max: ms(h.Max()),
+		Mean: math.Round(h.Mean()) / 1e3,
+	}
+}

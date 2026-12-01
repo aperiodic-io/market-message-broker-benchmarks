@@ -1,0 +1,13 @@
+# Valkey 9.0: a primary and two replicas (asynchronous replication). AOF on, fsync every
+# second. The driver waits (WAIT 1) for one replica after each pipelined batch, so an ack
+# means 2 copies in memory.
+x-node: &node
+  image: valkey/valkey:9.0
+  cpuset: "0-2"
+  mem_limit: 3g
+services:
+  valkey-0: {<<: *node, hostname: valkey-0, container_name: valkey-0, command: [valkey-server, --appendonly, "yes", --appendfsync, everysec, --save, "", --maxmemory, 2500mb, --protected-mode, "no", --io-threads, "2"]}
+  valkey-1: {<<: *node, hostname: valkey-1, container_name: valkey-1, command: [valkey-server, --appendonly, "yes", --appendfsync, everysec, --save, "", --maxmemory, 2500mb, --protected-mode, "no", --replicaof, valkey-0, "6379"]}
+  valkey-2: {<<: *node, hostname: valkey-2, container_name: valkey-2, command: [valkey-server, --appendonly, "yes", --appendfsync, everysec, --save, "", --maxmemory, 2500mb, --protected-mode, "no", --replicaof, valkey-0, "6379"]}
+networks:
+  default: {name: mdb, ipam: {config: [{subnet: 172.28.0.0/24}]}}

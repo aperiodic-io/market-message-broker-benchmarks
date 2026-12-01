@@ -1,0 +1,6 @@
+/bin/
+/calibrate/.cache/
+*.prof
+/.cache/
+/results/raw/**/*.log
+/results/raw/**/*.prof

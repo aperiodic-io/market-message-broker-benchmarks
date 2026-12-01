@@ -1,0 +1,1 @@
+BROKERS=nats-0:4222,nats-1:4222,nats-2:4222

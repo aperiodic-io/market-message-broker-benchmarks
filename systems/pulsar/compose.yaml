@@ -1,0 +1,60 @@
+# Apache Pulsar 4.2: 1 ZooKeeper (metadata only), 3 bookies, 3 brokers. The driver sets the
+# namespace's persistence to ensemble 3, write quorum 3, ack quorum 2: every entry is written
+# to 3 bookies and acked once 2 have it. journalSyncData=false acks before the journal fsync,
+# the same page-cache durability class as the other systems (Pulsar's default is to fsync).
+x-mem: &mem "-Xms512m -Xmx512m -XX:MaxDirectMemorySize=512m"
+x-common: &common
+  image: apachepulsar/pulsar:4.2.4
+  cpuset: "0-2"
+x-bookie: &bookie
+  <<: *common
+  mem_limit: 1600m
+  depends_on: {pulsar-init: {condition: service_completed_successfully}}
+  command: ["bash", "-c", "bin/apply-config-from-env.py conf/bookkeeper.conf && exec bin/pulsar bookie"]
+x-bookie-env: &bookie-env
+  PULSAR_MEM: *mem
+  clusterName: mdb
+  zkServers: zookeeper:2181
+  metadataServiceUri: metadata-store:zk:zookeeper:2181
+  journalSyncData: "false"
+  dbStorage_writeCacheMaxSizeMb: "128"
+  dbStorage_readAheadCacheMaxSizeMb: "128"
+x-broker: &broker
+  <<: *common
+  mem_limit: 1600m
+  depends_on: {pulsar-init: {condition: service_completed_successfully}}
+  command: ["bash", "-c", "bin/apply-config-from-env.py conf/broker.conf && exec bin/pulsar broker"]
+x-broker-env: &broker-env
+  PULSAR_MEM: *mem
+  clusterName: mdb
+  metadataStoreUrl: zk:zookeeper:2181
+  configurationMetadataStoreUrl: zk:zookeeper:2181
+  managedLedgerDefaultEnsembleSize: "3"
+  managedLedgerDefaultWriteQuorum: "3"
+  managedLedgerDefaultAckQuorum: "2"
+  allowAutoTopicCreation: "false"
+  brokerDeleteInactiveTopicsEnabled: "false"
+services:
+  zookeeper:
+    <<: *common
+    hostname: zookeeper
+    container_name: zookeeper
+    mem_limit: 768m
+    environment: {PULSAR_MEM: "-Xms256m -Xmx256m", metadataStoreUrl: "zk:zookeeper:2181"}
+    command: ["bash", "-c", "bin/apply-config-from-env.py conf/zookeeper.conf && bin/generate-zookeeper-config.sh conf/zookeeper.conf && exec bin/pulsar zookeeper"]
+    healthcheck: {test: ["CMD", "bin/pulsar-zookeeper-ruok.sh"], interval: 5s, timeout: 5s, retries: 30}
+  pulsar-init:
+    <<: *common
+    mem_limit: 768m
+    depends_on: {zookeeper: {condition: service_healthy}}
+    environment: {PULSAR_MEM: "-Xms256m -Xmx256m"}
+    command: ["bin/pulsar", "initialize-cluster-metadata", "--cluster", "mdb", "--zookeeper", "zookeeper:2181",
+      "--configuration-store", "zookeeper:2181", "--web-service-url", "http://broker-0:8080", "--broker-service-url", "pulsar://broker-0:6650"]
+  bookie-0: {<<: *bookie, hostname: bookie-0, container_name: bookie-0, environment: {<<: *bookie-env, advertisedAddress: bookie-0}}
+  bookie-1: {<<: *bookie, hostname: bookie-1, container_name: bookie-1, environment: {<<: *bookie-env, advertisedAddress: bookie-1}}
+  bookie-2: {<<: *bookie, hostname: bookie-2, container_name: bookie-2, environment: {<<: *bookie-env, advertisedAddress: bookie-2}}
+  broker-0: {<<: *broker, hostname: broker-0, container_name: broker-0, environment: {<<: *broker-env, advertisedAddress: broker-0}}
+  broker-1: {<<: *broker, hostname: broker-1, container_name: broker-1, environment: {<<: *broker-env, advertisedAddress: broker-1}}
+  broker-2: {<<: *broker, hostname: broker-2, container_name: broker-2, environment: {<<: *broker-env, advertisedAddress: broker-2}}
+networks:
+  default: {name: mdb, ipam: {config: [{subnet: 172.28.0.0/24}]}}

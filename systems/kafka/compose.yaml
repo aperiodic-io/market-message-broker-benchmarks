@@ -1,0 +1,29 @@
+# Apache Kafka 4.2 in KRaft mode: 3 nodes, each broker and controller. Topics are created by
+# the driver with replication factor 3 and min.insync.replicas 2; producers use acks=all.
+# Kafka acks from the page cache (log.flush.interval.messages unset: no fsync per write).
+x-node: &node
+  image: apache/kafka:4.2.0
+  cpuset: "0-2"
+  mem_limit: 3g
+  environment: &env
+    KAFKA_PROCESS_ROLES: broker,controller
+    KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-0:9093,2@kafka-1:9093,3@kafka-2:9093
+    KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+    KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+    KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+    KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+    CLUSTER_ID: bWRiZW5jaC1rYWZrYS0x
+    KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+    KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+    KAFKA_MIN_INSYNC_REPLICAS: 2
+    KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    KAFKA_NUM_NETWORK_THREADS: 3
+    KAFKA_NUM_IO_THREADS: 4
+    KAFKA_HEAP_OPTS: -Xms1g -Xmx1g
+    KAFKA_LOG_DIRS: /var/lib/kafka/data
+services:
+  kafka-0: {<<: *node, hostname: kafka-0, container_name: kafka-0, environment: {<<: *env, KAFKA_NODE_ID: 1, KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-0:9092}}
+  kafka-1: {<<: *node, hostname: kafka-1, container_name: kafka-1, environment: {<<: *env, KAFKA_NODE_ID: 2, KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-1:9092}}
+  kafka-2: {<<: *node, hostname: kafka-2, container_name: kafka-2, environment: {<<: *env, KAFKA_NODE_ID: 3, KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-2:9092}}
+networks:
+  default: {name: mdb, ipam: {config: [{subnet: 172.28.0.0/24}]}}

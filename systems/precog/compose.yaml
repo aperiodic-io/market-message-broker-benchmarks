@@ -1,0 +1,15 @@
+# Precog: 3 nodes, every stream on all 3, a batch acknowledged once 2 nodes hold it; write
+# caching (flush_delay_ms 100: fsync within 100 ms, as Kafka-style page-cache durability).
+x-node: &node
+  image: ghcr.io/aperiodic-io/precog@sha256:33cab9d4b3e92949ee1e8a9159525607eb1dcc958d4859e0fc960441097e4957
+  user: root
+  cpuset: "0-2"
+  mem_limit: 3g
+  volumes: ["${PRECOG_CONFIG:-./cluster.json}:/etc/precog/cluster.json:ro"]
+  command: ["serve", "--config", "/etc/precog/cluster.json", "--member-from-hostname"]
+services:
+  precog-0: {<<: *node, hostname: precog-0, container_name: precog-0, networks: {default: {ipv4_address: 172.28.0.10}}}
+  precog-1: {<<: *node, hostname: precog-1, container_name: precog-1, networks: {default: {ipv4_address: 172.28.0.11}}}
+  precog-2: {<<: *node, hostname: precog-2, container_name: precog-2, networks: {default: {ipv4_address: 172.28.0.12}}}
+networks:
+  default: {name: mdb, ipam: {config: [{subnet: 172.28.0.0/24}]}}
