@@ -103,6 +103,7 @@ with the disk written behind. That is Kafka's default, and how most market-data 
 | Iggy | VSR cluster, replication factor 3, durability `replicated` (quorum commit, no storage barrier); memory budgets sized for a 3 GB node (memory pool 512 MiB, WAL budget 128 MiB per partition, served-transfer and repair caches 256 MiB), because with its defaults two nodes were OOM-killed at 3 GB in the first attempt |
 | Valkey | primary + 2 replicas, `WAIT 1` after each pipelined batch (2 copies in memory), AOF `everysec` |
 | QuestDB | **one node, one copy** (open-source QuestDB has no replication); WAL tables, commit mode `nosync`. It gets the 3 cores and 9 GB the others' three nodes share |
+| Solace PubSub+ Standard (0.1× scenario) | HA group: primary and backup both spool guaranteed messages (acked once both have them), a monitor arbitrates; 3.5 + 3.5 + 2 GB. The free edition caps ingress at 10,000 msg/s, hence the 0.1× scenario. Its open-files start-up check is waived with Solace's `POST_IGNORE_NOFILE_ULIMIT_CHECK` (the VM caps open files at 20,000; ~20 connections are used) |
 
 ### Clients
 
@@ -121,6 +122,7 @@ queued while the previous request is in flight:
 | RabbitMQ | rabbitmq-stream-go-client 1.10 | `Send` (dynamic batching), confirms | consumer per stream from the first offset |
 | Iggy | iggy/foreign/go 0.10 | per (publisher, partition) lane, everything queued as one `SendMessages` | long poll per partition |
 | Valkey | valkey-go 1.0 | pipelined `XADD`s + `WAIT 1`, one batch in flight per publisher | `XREAD BLOCK` over all keys |
+| Solace | solace.dev/go/messaging 1.10 (CGo; its own binary, run on Ubuntu 24.04 for glibc) | persistent publisher, publish receipts, back-pressure buffer of 4096 | a durable exclusive queue per subscriber, subscribed to `md/>`, auto-acknowledged. Runs with Go's default garbage collector: the API frees C memory in finalizers |
 | QuestDB | go-questdb-client 4.3 (ILP over HTTP), pgx 5 | what arrives within 1 ms as one HTTP request per publisher, acked once committed to the WAL | per table, SQL queries for the rows past each publisher's last sequence number (no subscriptions in QuestDB) |
 
 `internal/drivers/*.go` has each in full; every choice above is commented there.
