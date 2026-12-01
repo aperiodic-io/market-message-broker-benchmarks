@@ -1,0 +1,126 @@
+syntax = "proto3";
+
+package live.producers.v1;
+
+message TradeRecord {
+  int64 time = 1;
+  string id = 2;
+  int64 exchange = 3;
+  string symbol = 4;
+  double price = 5;
+  int64 local_timestamp = 6;
+  string side = 7;
+  double quantity = 8;
+  double amount = 9;
+}
+
+message LiquidationRecord {
+  int64 time_us = 1;
+  int64 exchange = 2;
+  string symbol = 3;
+  double price = 4;
+  int64 local_timestamp_us = 5;
+  string side = 6;
+  double quantity = 7;
+  double amount = 8;
+  string id = 9;
+}
+
+message OpenInterestRecord {
+  int64 time_us = 1;
+  string symbol = 2;
+  int64 exchange = 3;
+  int64 local_timestamp_us = 4;
+  double open_interest = 5;
+}
+
+message QuoteRecord {
+  int64 time = 1;
+  int64 exchange = 2;
+  string symbol = 3;
+  double bid_price = 4;
+  double bid_amount = 5;
+  double ask_price = 6;
+  double ask_amount = 7;
+  int64 local_timestamp = 8;
+}
+
+message MarkPriceRecord {
+  int64 time_us = 1;
+  int64 exchange = 2;
+  string symbol = 3;
+  double mark_price = 4;
+  int64 local_timestamp_us = 5;
+}
+
+message IndexPriceRecord {
+  int64 time_us = 1;
+  int64 exchange = 2;
+  string symbol = 3;
+  double index_price = 4;
+  int64 local_timestamp_us = 5;
+}
+
+message FundingRateRecord {
+  int64 time_us = 1;
+  int64 exchange = 2;
+  string symbol = 3;
+  double funding_rate = 4;
+  int64 local_timestamp_us = 5;
+}
+
+message GlobalLongShortAccountRatioRecord {
+  int64 time_us = 1;
+  int64 exchange = 2;
+  string symbol = 3;
+  double long_short_ratio = 4;
+  double long_account = 5;
+  double short_account = 6;
+  int64 local_timestamp_us = 7;
+}
+
+message TopLongShortAccountRatioRecord {
+  int64 time_us = 1;
+  int64 exchange = 2;
+  string symbol = 3;
+  double long_short_ratio = 4;
+  double long_account = 5;
+  double short_account = 6;
+  int64 local_timestamp_us = 7;
+}
+
+message TopLongShortPositionRatioRecord {
+  int64 time_us = 1;
+  int64 exchange = 2;
+  string symbol = 3;
+  double long_short_ratio = 4;
+  double long_position = 5;
+  double short_position = 6;
+  int64 local_timestamp_us = 7;
+}
+
+message OrderBookRecord {
+  int64 time = 1;
+  int64 exchange = 2;
+  string symbol = 3;
+  bool is_snapshot = 4;
+  int64 local_timestamp = 7;
+  repeated double bid_price = 9;
+  repeated double bid_amount = 10;
+  repeated double ask_price = 11;
+  repeated double ask_amount = 12;
+  // The venue's book version after this message (Binance u, OKX seqId), 0 where the venue has
+  // none (Hyperliquid). Two producer replicas publish each topic; consumers order a book's
+  // messages by it. The dedup key carries it too, for the broker.
+  int64 venue_sequence = 13;
+}
+message BookSnapshot25Record {
+  int64 time_us = 1;
+  int64 exchange = 2;
+  string symbol = 3;
+  int64 local_timestamp_us = 4;
+  repeated double bid_price = 5;
+  repeated double bid_amount = 6;
+  repeated double ask_price = 7;
+  repeated double ask_amount = 8;
+}

@@ -1,0 +1,13 @@
+[package]
+name = "precog-replay"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+precog-client = { git = "https://github.com/aperiodic-io/precog-client", rev = "4651be60180948e02ea48e711cebba82f6320e12" }
+tokio = { version = "1", features = ["rt", "macros", "time"] }
+
+[profile.release]
+debug = 1
