@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Run the benchmark against one system.
+#
+#   scripts/run.sh <system> [mdbench flags...]
+#
+# Brings up systems/<system>/compose.yaml (all broker containers share CPUs 0-2), runs mdbench
+# in a container on CPU 3 on the same network, samples every container's CPU, memory and disk
+# writes from its cgroup, writes results/<label>.json, and tears the system down.
+# Environment: LABEL (default: the system), KEEP=1 leaves the system running,
+# BENCH_CPUS (default 3), BROKER_CPUS (default 0-2; also edit the compose files).
+set -euo pipefail
+system=$1; shift
+root=$(cd "$(dirname "$0")/.." && pwd)
+dir="$root/systems/$system"
+label=${LABEL:-$system}
+[ -f "$dir/compose.yaml" ] || { echo "no such system: $system" >&2; exit 1; }
+# shellcheck disable=SC1091
+source "$dir/env"
+mkdir -p "$root/results/raw/$(dirname "$label")" "$root/results/$(dirname "$label")"
+work=$(mktemp -d)
+project=mdb
+compose=(docker compose -p "$project" -f "$dir/compose.yaml")
+
+down() { "${compose[@]}" down -v --remove-orphans >/dev/null 2>&1 || true; }
+cleanup() {
+  [ -n "${sampler:-}" ] && kill "$sampler" 2>/dev/null || true
+  docker rm -f mdbench >/dev/null 2>&1 || true
+  [ -n "${KEEP:-}" ] || down
+  rm -rf "$work"
+}
+trap cleanup EXIT
+
+"$root/scripts/build.sh" >/dev/null
+mkdir -p "$root/.cache/messages"
+docker rm -f mdbench >/dev/null 2>&1 || true
+down
+docker network rm mdb >/dev/null 2>&1 || true
+echo "== $label: starting $system" >&2
+"${compose[@]}" up -d >/dev/null
+[ -x "$dir/post-up.sh" ] && "$dir/post-up.sh"
+containers=$("${compose[@]}" ps --format '{{.Name}}' | sort | tr '\n' ' ')
+
+docker run -d --name mdbench --network mdb --cap-add SYS_NICE --cpuset-cpus "${BENCH_CPUS:-3}" --memory 4g \
+  -v "$root/bin/mdbench:/usr/local/bin/mdbench:ro" -v "$root/profiles:/profiles:ro" -v "$work:/out" \
+  -v "$root/.cache/messages:/cache" \
+  "${BENCH_IMAGE:-public.ecr.aws/docker/library/debian:bookworm-slim}" \
+  mdbench -system "${DRIVER:-$system}" -label "$label" -brokers "$BROKERS" -cache /cache \
+  -profile "/profiles/${PROFILE:-binance-usdm-2025-10-10.json}" -out /out/result.json ${OPTS:-} "$@" >/dev/null
+python3 "$root/scripts/sample.py" "$work/resources.csv" $containers mdbench &
+sampler=$!
+docker logs -f mdbench &
+code=$(docker wait mdbench)
+docker rm mdbench >/dev/null
+[ "$code" = 0 ] || { echo "mdbench failed ($code)" >&2; exit 1; }
+kill "$sampler"; sampler=
+"${compose[@]}" logs --no-color > "$root/results/raw/$label.log" 2>&1 || true
+python3 "$root/scripts/merge_resources.py" "$work/result.json" "$work/resources.csv" "$root/results/$label.json"
+cp "$work/resources.csv" "$root/results/raw/$label.resources.csv"
+[ -f "$work/cpu.prof" ] && cp "$work/cpu.prof" "$root/results/raw/$label.cpu.prof"
+echo "== $label: wrote results/$label.json" >&2

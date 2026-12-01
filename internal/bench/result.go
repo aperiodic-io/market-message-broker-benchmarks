@@ -1,0 +1,179 @@
+package bench
+
+import (
+	"math"
+	"time"
+
+	"github.com/HdrHistogram/hdrhistogram-go"
+
+	"github.com/aperiodic-io/market-message-broker-benchmarks/internal/gen"
+)
+
+// Result is one run, as written to results/<system>.json.
+type Result struct {
+	System      string            `json:"system"`
+	Label       string            `json:"label"`
+	Profile     string            `json:"profile"`
+	StartedAt   time.Time         `json:"started_at"`
+	Symbols     int               `json:"symbols"`
+	Partitions  int               `json:"partitions"`
+	Shards      int               `json:"producer_shards"`
+	Consumers   int               `json:"consumers"`
+	Scale       float64           `json:"scale"`
+	WarmupSec   int               `json:"warmup_s"`
+	MeasuredSec int               `json:"measured_s"`
+	DrainSec    float64           `json:"drain_s"`
+	Options     map[string]string `json:"options,omitempty"`
+
+	Sent       int64   `json:"sent"`
+	SentBytes  int64   `json:"sent_bytes"`
+	Acked      int64   `json:"acked"`
+	Failed     int64   `json:"failed"`
+	FirstError string  `json:"first_error,omitempty"`
+	AvgRate    float64 `json:"avg_msgs_per_s"`
+	PeakRate   int64   `json:"peak_msgs_per_s"` // busiest second, as scheduled
+	AvgMBps    float64 `json:"avg_mb_per_s"`
+
+	// End to end: intended send time -> consumer received, over the measured window, all
+	// consumers merged.
+	E2E        Percentiles            `json:"e2e"`
+	E2EChannel map[string]Percentiles `json:"e2e_by_channel"`
+	// Busiest measured minute (by scheduled messages): end to end of consumer 0 in it.
+	PeakMinute    int         `json:"peak_minute"`
+	E2EPeakMinute Percentiles `json:"e2e_peak_minute"`
+	// Intended send time -> broker ack.
+	Ack Percentiles `json:"ack"`
+	// Intended send time -> handed to the client library (the harness's own lateness, and
+	// any back-pressure the client applies).
+	SendLateness Percentiles `json:"send_lateness"`
+
+	Consumer []ConsumerResult `json:"consumer"`
+	Timeline []Second         `json:"timeline"`
+	Minutes  []Minute         `json:"minutes"`
+
+	// Filled in by scripts/run.sh from the containers' cgroups.
+	Resources map[string]any `json:"resources,omitempty"`
+}
+
+// ConsumerResult is what one subscriber saw over the whole run.
+type ConsumerResult struct {
+	Received   int64 `json:"received"`
+	Unique     int64 `json:"unique"`
+	Missing    int64 `json:"missing"` // acked but never received
+	Duplicates int64 `json:"duplicates"`
+	Reordered  int64 `json:"reordered"` // arrived after a later message of its symbol and channel
+	Malformed  int64 `json:"malformed"`
+}
+
+// Second is one second of the run: scheduled sends, consumer 0's receives and latency.
+type Second struct {
+	T        int     `json:"t"`
+	Sent     int64   `json:"sent"`
+	Received int64   `json:"recv"`
+	P50      float64 `json:"p50_ms"`
+	P99      float64 `json:"p99_ms"`
+	Max      float64 `json:"max_ms"`
+}
+
+// Minute is one minute of the run by intended send time.
+type Minute struct {
+	M    int     `json:"m"`
+	Sent int64   `json:"sent"`
+	P50  float64 `json:"p50_ms"`
+	P99  float64 `json:"p99_ms"`
+	P999 float64 `json:"p999_ms"`
+	Max  float64 `json:"max_ms"`
+}
+
+func summarize(o Options, p *gen.Profile, start, measureFrom, end, drained time.Time,
+	stats []*shardStats, recs []*recorder) *Result {
+	seconds := p.TotalMinutes() * 60
+	r := &Result{
+		System: o.System, Label: o.Label, Profile: p.Name, StartedAt: start.UTC(),
+		Symbols: len(p.Symbols), Partitions: o.Driver.Partitions, Shards: o.Shards, Consumers: o.Consumers,
+		Scale: o.Scale, WarmupSec: p.WarmupMinutes * 60, MeasuredSec: p.Minutes * 60,
+		DrainSec: math.Round(drained.Sub(end).Seconds()*10) / 10, Options: o.Driver.Options,
+		E2EChannel: map[string]Percentiles{},
+	}
+	ack, late := newHist(), newHist()
+	perSec := make([]int64, seconds)
+	for _, s := range stats {
+		s.mu.Lock()
+		r.Sent += s.sent
+		r.SentBytes += s.bytes
+		r.Acked += s.acked
+		r.Failed += s.failed
+		if s.firstErr != nil && r.FirstError == "" {
+			r.FirstError = s.firstErr.Error()
+		}
+		ack.Merge(s.ack)
+		late.Merge(s.late)
+		for i := range perSec {
+			perSec[i] += s.perSec[i]
+		}
+		s.mu.Unlock()
+	}
+	r.Ack, r.SendLateness = pct(ack), pct(late)
+	var measured int64
+	for i, n := range perSec {
+		if i >= r.WarmupSec {
+			measured += n
+		}
+		r.PeakRate = max(r.PeakRate, n)
+	}
+	r.AvgRate = math.Round(float64(measured) / float64(r.MeasuredSec))
+	r.AvgMBps = math.Round(float64(r.SentBytes)/float64(seconds)/1e6*100) / 100
+
+	all := newHist()
+	var chans [gen.NumChannels]*hdrhistogram.Histogram
+	for i := range chans {
+		chans[i] = newHist()
+	}
+	for _, rec := range recs {
+		rec.mu.Lock()
+		all.Merge(rec.all)
+		for i := range chans {
+			chans[i].Merge(rec.perChannel[i])
+		}
+		r.Consumer = append(r.Consumer, ConsumerResult{
+			Received: rec.received, Unique: rec.unique, Missing: max(0, r.Acked-rec.unique),
+			Duplicates: rec.duplicates, Reordered: rec.reordered, Malformed: rec.malformed,
+		})
+		rec.mu.Unlock()
+	}
+	r.E2E = pct(all)
+	for i := range chans {
+		r.E2EChannel[gen.Channel(i).String()] = pct(chans[i])
+	}
+
+	rec := recs[0]
+	rec.mu.Lock()
+	defer rec.mu.Unlock()
+	rec.rollSecond()
+	for s := 0; s < seconds+int(r.DrainSec)+1 && s < len(rec.perSecond); s++ {
+		sec := Second{T: s}
+		if s < len(perSec) {
+			sec.Sent = perSec[s]
+		}
+		ss := rec.perSecond[s]
+		sec.Received, sec.P50, sec.P99, sec.Max = ss.count, ss.p50, ss.p99, ss.max
+		r.Timeline = append(r.Timeline, sec)
+	}
+	best := int64(-1)
+	for m := 0; m < p.TotalMinutes(); m++ {
+		var n int64
+		for s := m * 60; s < (m+1)*60; s++ {
+			n += perSec[s]
+		}
+		mi := Minute{M: m, Sent: n}
+		if h := rec.perMinute[m]; h != nil {
+			ps := pct(h)
+			mi.P50, mi.P99, mi.P999, mi.Max = ps.P50, ps.P99, ps.P999, ps.Max
+			if m >= p.WarmupMinutes && n > best {
+				best, r.PeakMinute, r.E2EPeakMinute = n, m, ps
+			}
+		}
+		r.Minutes = append(r.Minutes, mi)
+	}
+	return r
+}

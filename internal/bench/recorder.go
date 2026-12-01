@@ -1,0 +1,160 @@
+package bench
+
+import (
+	"sync"
+	"time"
+
+	"github.com/HdrHistogram/hdrhistogram-go"
+
+	"github.com/aperiodic-io/market-message-broker-benchmarks/internal/gen"
+)
+
+const (
+	histMin = 1     // µs
+	histMax = 600e6 // 10 minutes in µs
+	histSig = 3     // significant digits
+)
+
+func newHist() *hdrhistogram.Histogram { return hdrhistogram.New(histMin, histMax, histSig) }
+
+// recorder is what one consumer saw: end-to-end latencies, and every (symbol, channel,
+// sequence) once, so loss, duplicates and reordering are exact.
+type recorder struct {
+	mu           sync.Mutex
+	measureFrom  int64 // unix ns: messages intended before this are warm-up
+	start        int64
+	all          *hdrhistogram.Histogram
+	perChannel   [gen.NumChannels]*hdrhistogram.Histogram
+	perSecond    []secondStats           // index: second of the run (by receive time)
+	cur          *hdrhistogram.Histogram // the current second's latencies
+	curSec       int
+	perMinute    []*hdrhistogram.Histogram // by intended send time
+	seen         [][]uint64                // [sym*NumChannels+ch] bitset of sequences
+	maxSeq       []uint64
+	received     int64
+	unique       int64
+	duplicates   int64
+	reordered    int64
+	malformed    int64
+	bytes        int64
+	lastReceive  time.Time
+	keepTimeline bool
+}
+
+// secondStats summarises one second (a full histogram per second would hold ~250 KB each).
+type secondStats struct {
+	count         int64
+	p50, p99, max float64
+}
+
+func newRecorder(symbols int, start, measureFrom time.Time, seconds int, timeline bool) *recorder {
+	r := &recorder{
+		measureFrom:  measureFrom.UnixNano(),
+		start:        start.UnixNano(),
+		all:          newHist(),
+		seen:         make([][]uint64, symbols*int(gen.NumChannels)),
+		maxSeq:       make([]uint64, symbols*int(gen.NumChannels)),
+		perSecond:    make([]secondStats, seconds+600),
+		curSec:       -1,
+		perMinute:    make([]*hdrhistogram.Histogram, seconds/60+2),
+		keepTimeline: timeline,
+	}
+	for i := range r.perChannel {
+		r.perChannel[i] = newHist()
+	}
+	return r
+}
+
+func (r *recorder) handle(v []byte) {
+	now := time.Now()
+	sent, seq, sym, ch, ok := gen.ParseHeader(v)
+	if !ok {
+		return // the drivers' readiness probes ("warmup")
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.received++
+	r.bytes += int64(len(v))
+	r.lastReceive = now
+	k := int(sym)*int(gen.NumChannels) + int(ch)
+	if !ok || ch >= gen.NumChannels || k < 0 || k >= len(r.seen) || seq == 0 {
+		r.malformed++
+		return
+	}
+	word, bit := seq/64, uint64(1)<<(seq%64)
+	bs := r.seen[k]
+	for uint64(len(bs)) <= word {
+		bs = append(bs, make([]uint64, len(bs)+64)...)
+	}
+	r.seen[k] = bs
+	if bs[word]&bit != 0 {
+		r.duplicates++
+		return
+	}
+	bs[word] |= bit
+	r.unique++
+	if seq < r.maxSeq[k] {
+		r.reordered++
+	} else {
+		r.maxSeq[k] = seq
+	}
+	lat := max(1, (now.UnixNano()-sent)/1e3)
+	if sent >= r.measureFrom {
+		_ = r.all.RecordValue(min(lat, histMax))
+		_ = r.perChannel[ch].RecordValue(min(lat, histMax))
+	}
+	if !r.keepTimeline {
+		return
+	}
+	if m := int((sent - r.start) / 60e9); m >= 0 && m < len(r.perMinute) {
+		if r.perMinute[m] == nil {
+			r.perMinute[m] = newHist()
+		}
+		_ = r.perMinute[m].RecordValue(min(lat, histMax))
+	}
+	if s := int((now.UnixNano() - r.start) / 1e9); s >= 0 && s < len(r.perSecond) {
+		if s != r.curSec {
+			r.rollSecond()
+			r.curSec = s
+		}
+		r.perSecond[s].count++
+		_ = r.cur.RecordValue(min(lat, histMax))
+	}
+}
+
+// rollSecond summarises the current second into perSecond and starts the next.
+func (r *recorder) rollSecond() {
+	if r.cur == nil {
+		r.cur = newHist()
+		return
+	}
+	if r.curSec >= 0 && r.cur.TotalCount() > 0 {
+		ps := pct(r.cur)
+		ss := &r.perSecond[r.curSec]
+		ss.p50, ss.p99, ss.max = ps.P50, ps.P99, ps.Max
+	}
+	r.cur.Reset()
+}
+
+func (r *recorder) snapshot() (received, unique int64, last time.Time) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.received, r.unique, r.lastReceive
+}
+
+// shardStats is what one publisher saw.
+type shardStats struct {
+	mu       sync.Mutex
+	ack      *hdrhistogram.Histogram // send -> ack (measured window)
+	late     *hdrhistogram.Histogram // intended send -> handed to the client
+	sent     int64
+	acked    int64
+	failed   int64
+	bytes    int64
+	perSec   []int64 // sent per second of the run
+	firstErr error
+}
+
+func newShardStats(seconds int) *shardStats {
+	return &shardStats{ack: newHist(), late: newHist(), perSec: make([]int64, seconds+600)}
+}

@@ -1,0 +1,6 @@
+# No broker: the benchmark delivers in process (-system null). Measures the harness's own
+# floor: generation, pacing and recording, on the same core as every other run.
+services:
+  idle: {image: "public.ecr.aws/docker/library/debian:bookworm-slim", container_name: idle, command: [sleep, infinity], cpuset: "0-2"}
+networks:
+  default: {name: mdb, ipam: {config: [{subnet: 172.28.0.0/24}]}}

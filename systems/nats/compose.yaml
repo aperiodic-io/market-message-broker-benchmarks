@@ -1,0 +1,14 @@
+# NATS 2.12 with JetStream: 3 servers in one cluster. Streams are created by the driver with 3
+# replicas (Raft: a publish is acked once 2 of 3 have it). JetStream syncs to disk every 2
+# minutes by default (sync_interval), not per message.
+x-node: &node
+  image: nats:2.12-alpine
+  cpuset: "0-2"
+  mem_limit: 3g
+  environment: {GOMEMLIMIT: 2500MiB}
+services:
+  nats-0: {<<: *node, hostname: nats-0, container_name: nats-0, command: [-js, -sd, /data, -n, nats-0, --cluster_name, mdb, --cluster, "nats://0.0.0.0:6222", --routes, "nats://nats-0:6222,nats://nats-1:6222,nats://nats-2:6222"]}
+  nats-1: {<<: *node, hostname: nats-1, container_name: nats-1, command: [-js, -sd, /data, -n, nats-1, --cluster_name, mdb, --cluster, "nats://0.0.0.0:6222", --routes, "nats://nats-0:6222,nats://nats-1:6222,nats://nats-2:6222"]}
+  nats-2: {<<: *node, hostname: nats-2, container_name: nats-2, command: [-js, -sd, /data, -n, nats-2, --cluster_name, mdb, --cluster, "nats://0.0.0.0:6222", --routes, "nats://nats-0:6222,nats://nats-1:6222,nats://nats-2:6222"]}
+networks:
+  default: {name: mdb, ipam: {config: [{subnet: 172.28.0.0/24}]}}

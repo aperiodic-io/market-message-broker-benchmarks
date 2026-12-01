@@ -1,0 +1,31 @@
+# Redpanda 25.3: 3 nodes, one core each (--smp 1). Topics: replication factor 3 (Raft: a write
+# is acked once a majority, 2 of 3, has it). write_caching_default=true (set in post-up.sh)
+# acks before fsync, the same page-cache durability as Kafka's defaults.
+x-node: &node
+  image: redpandadata/redpanda:v25.3.1
+  cpuset: "0-2"
+  mem_limit: 3g
+services:
+  redpanda-0:
+    <<: *node
+    hostname: redpanda-0
+    container_name: redpanda-0
+    command: [redpanda, start, --smp=1, --memory=2G, --reserve-memory=0M, --overprovisioned, --node-id=0, --check=false,
+      --kafka-addr=internal://0.0.0.0:9092, --advertise-kafka-addr=internal://redpanda-0:9092,
+      --rpc-addr=0.0.0.0:33145, --advertise-rpc-addr=redpanda-0:33145, "--seeds=redpanda-0:33145,redpanda-1:33145,redpanda-2:33145"]
+  redpanda-1:
+    <<: *node
+    hostname: redpanda-1
+    container_name: redpanda-1
+    command: [redpanda, start, --smp=1, --memory=2G, --reserve-memory=0M, --overprovisioned, --node-id=1, --check=false,
+      --kafka-addr=internal://0.0.0.0:9092, --advertise-kafka-addr=internal://redpanda-1:9092,
+      --rpc-addr=0.0.0.0:33145, --advertise-rpc-addr=redpanda-1:33145, "--seeds=redpanda-0:33145,redpanda-1:33145,redpanda-2:33145"]
+  redpanda-2:
+    <<: *node
+    hostname: redpanda-2
+    container_name: redpanda-2
+    command: [redpanda, start, --smp=1, --memory=2G, --reserve-memory=0M, --overprovisioned, --node-id=2, --check=false,
+      --kafka-addr=internal://0.0.0.0:9092, --advertise-kafka-addr=internal://redpanda-2:9092,
+      --rpc-addr=0.0.0.0:33145, --advertise-rpc-addr=redpanda-2:33145, "--seeds=redpanda-0:33145,redpanda-1:33145,redpanda-2:33145"]
+networks:
+  default: {name: mdb, ipam: {config: [{subnet: 172.28.0.0/24}]}}

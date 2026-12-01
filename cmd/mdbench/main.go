@@ -1,0 +1,107 @@
+// mdbench replays a calibrated market-data window (quotes, L2 updates, trades for every symbol
+// of the profile, one topic per channel) against a broker and measures it.
+//
+//	mdbench -system kafka -brokers 10.0.0.1:9092,... -profile profiles/binance-usdm-2025-10-10.json -out results/kafka.json
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"log"
+	"os"
+	"os/signal"
+	"runtime/pprof"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/aperiodic-io/market-message-broker-benchmarks/internal/bench"
+	"github.com/aperiodic-io/market-message-broker-benchmarks/internal/driver"
+	_ "github.com/aperiodic-io/market-message-broker-benchmarks/internal/drivers"
+	"github.com/aperiodic-io/market-message-broker-benchmarks/internal/gen"
+)
+
+type opts map[string]string
+
+func (o opts) String() string { return fmt.Sprint(map[string]string(o)) }
+func (o opts) Set(s string) error {
+	k, v, ok := strings.Cut(s, "=")
+	if !ok {
+		return fmt.Errorf("want key=value, got %q", s)
+	}
+	o[k] = v
+	return nil
+}
+
+func main() {
+	o := opts{}
+	system := flag.String("system", "", "driver: "+strings.Join(driver.Names(), ", "))
+	label := flag.String("label", "", "label of the run (default: the system)")
+	brokers := flag.String("brokers", "", "comma-separated broker addresses")
+	profile := flag.String("profile", "profiles/binance-usdm-2025-10-10.json", "market profile")
+	minutes := flag.Int("minutes", 0, "measured minutes (0: the profile's)")
+	warmup := flag.Int("warmup", -1, "warm-up minutes (-1: the profile's)")
+	offset := flag.Int("offset", 0, "skip this many minutes of the profile first (for quick tests of later minutes)")
+	scale := flag.Float64("scale", 1, "multiply every message rate")
+	shards := flag.Int("shards", 4, "publishers (feed handlers), each owning a slice of the symbols")
+	consumers := flag.Int("consumers", 2, "independent subscribers, each reading every topic")
+	partitions := flag.Int("partitions", 6, "partitions per topic")
+	replicas := flag.Int("replicas", 3, "replication factor")
+	ackReplicas := flag.Int("ack-replicas", 2, "copies a publish waits for")
+	seed := flag.Uint64("seed", 1, "random seed of the generator")
+	cache := flag.String("cache", "", "pre-generate the messages into this directory and replay them (keeps the generator off the client's core during the run)")
+	drain := flag.Duration("drain", 2*time.Minute, "longest wait for consumers to catch up at the end")
+	out := flag.String("out", "", "write the result JSON here (default stdout)")
+	flag.Var(o, "opt", "driver option key=value (repeatable)")
+	cpuprofile := flag.String("cpuprofile", "", "write a CPU profile here")
+	flag.Parse()
+	if *cpuprofile != "" {
+		f, err := os.Create(*cpuprofile)
+		if err != nil {
+			log.Fatal(err)
+		}
+		_ = pprof.StartCPUProfile(f)
+		defer pprof.StopCPUProfile()
+	}
+	if *system == "" {
+		flag.Usage()
+		os.Exit(2)
+	}
+	if *label == "" {
+		*label = *system
+	}
+	p, err := gen.Load(*profile)
+	if err != nil {
+		log.Fatal(err)
+	}
+	cfg := driver.Config{
+		Brokers: *brokers, Topics: []string{"md.trades", "md.quotes", "md.l2"}, Partitions: *partitions,
+		Replicas: *replicas, AckReplicas: *ackReplicas, Options: o,
+	}
+	d, err := driver.New(*system, cfg)
+	if err != nil {
+		log.Fatal(err)
+	}
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+	res, err := bench.Run(ctx, d, bench.Options{
+		System: *system, Label: *label, Profile: p, ProfilePath: *profile, Minutes: *minutes, Warmup: *warmup, Offset: *offset,
+		Scale: *scale, Shards: *shards, Consumers: *consumers, Seed: *seed, CacheDir: *cache, Drain: *drain, Driver: cfg,
+	})
+	_ = d.Close()
+	if err != nil {
+		pprof.StopCPUProfile()
+		log.Fatal(err)
+	}
+	b, _ := json.MarshalIndent(res, "", " ")
+	if *out == "" {
+		os.Stdout.Write(append(b, '\n'))
+	} else if err := os.WriteFile(*out, b, 0o644); err != nil {
+		log.Fatal(err)
+	}
+	c := res.Consumer[0]
+	log.Printf("%s: %.0f msg/s avg (peak %d/s), e2e p50 %.2f ms p99 %.2f ms p99.9 %.2f ms max %.1f ms; ack p99 %.2f ms; missing %d dup %d reordered %d",
+		res.Label, res.AvgRate, res.PeakRate, res.E2E.P50, res.E2E.P99, res.E2E.P999, res.E2E.Max, res.Ack.P99, c.Missing, c.Duplicates, c.Reordered)
+}
