@@ -77,7 +77,7 @@ func main() {
 		log.Fatal(err)
 	}
 	cfg := driver.Config{
-		Brokers: *brokers, Topics: []string{"md.trades", "md.quotes", "md.l2"}, Partitions: *partitions,
+		Brokers: *brokers, Topics: []string{"md.trades", "md.quotes", "md.l2"}, Partitions: *partitions, Consumers: *consumers,
 		Replicas: *replicas, AckReplicas: *ackReplicas, Options: o,
 	}
 	d, err := driver.New(*system, cfg)

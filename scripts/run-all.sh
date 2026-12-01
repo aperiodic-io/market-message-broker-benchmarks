@@ -14,6 +14,7 @@ systems=("$@")
 case $scenario in
   replay-1x) args=(-scale 1) ;;
   stress-4x) args=(-scale 4) ;;
+  replay-0.1x) args=(-scale 0.1) ;;  # under Solace Standard's 10k msg/s licence cap
   *) echo "unknown scenario $scenario" >&2; exit 1 ;;
 esac
 mkdir -p "$root/results/$scenario"
