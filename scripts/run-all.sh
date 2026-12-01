@@ -22,4 +22,4 @@ for s in "${systems[@]}"; do
   if [ -f "$root/results/$scenario/$s.json" ] && [ -z "${FORCE:-}" ]; then echo "== $s: have results/$scenario/$s.json" >&2; continue; fi
   LABEL="$scenario/$s" "$root/scripts/run.sh" "$s" "${args[@]}" || echo "== $s failed" >&2
 done
-python3 "$root/scripts/report.py" --scenario "$scenario" "$root"/results/"$scenario"/*.json > "$root/results/$scenario/README.md"
+"$root/scripts/update-readme.sh" "$scenario"

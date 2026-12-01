@@ -1,0 +1,7 @@
+iggy-1: status=exited OOMKilled=true exit=137 finished=2026-12-01T05:14:36.782183968Z
+iggy-2: status=exited OOMKilled=true exit=137 finished=2026-12-01T05:14:36.031321733Z
+[11617.420568] Memory cgroup out of memory: Killed process 6892 (iggy-server) total-vm:4246468kB, anon-rss:3133276kB, file-rss:14716kB, shmem-rss:0kB, UID:0 pgtables:6356kB oom_score_adj:0
+[11618.077191] Memory cgroup out of memory: Killed process 7024 (iggy-server) total-vm:4246468kB, anon-rss:3133240kB, file-rss:14812kB, shmem-rss:0kB, UID:0 pgtables:6384kB oom_score_adj:0
+2026-12-01T05:18:33.314953Z  INFO shard-0 server::sysinfo_printer: CPU: 3.98%/2.33% (IggyUsage/Total), Mem: 0.20%/3.22 GB/3.21 GB/3.22 GB (Free/IggyUsage/TotalUsed/Total), Disk: 38.61 GB/270.55 GB (Free/Total), IggyUsage: 579.73 MB, Clients: 7, Messages: 17022
+2026-12-01T05:14:34.349936Z  INFO shard-0 server::sysinfo_printer: CPU: 107.77%/96.01% (IggyUsage/Total), Mem: 1.70%/3.14 GB/3.17 GB/3.22 GB (Free/IggyUsage/TotalUsed/Total), Disk: 38.67 GB/270.55 GB (Free/Total), IggyUsage: 564.94 MB, Clients: 7, Messages: 16
+2026-12-01T05:14:33.368441Z  INFO shard-0 server::sysinfo_printer: CPU: 106.46%/95.67% (IggyUsage/Total), Mem: 1.74%/3.15 GB/3.17 GB/3.22 GB (Free/IggyUsage/TotalUsed/Total), Disk: 38.54 GB/270.55 GB (Free/Total), IggyUsage: 557.34 MB, Clients: 7, Messages: 16
