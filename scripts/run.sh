@@ -49,7 +49,8 @@ docker run -d --name mdbench --network mdb --cap-add SYS_NICE --cpuset-cpus "${B
 python3 "$root/scripts/sample.py" "$work/resources.csv" $containers mdbench &
 sampler=$!
 docker logs -f mdbench &
-code=$(docker wait mdbench)
+# a system that stalls must not hang the suite: the profile is 18 minutes, so 45 is generous
+code=$(timeout "${RUN_TIMEOUT:-2700}" docker wait mdbench) || { docker kill mdbench >/dev/null 2>&1; code=timeout; }
 docker rm mdbench >/dev/null
 [ "$code" = 0 ] || { echo "mdbench failed ($code)" >&2; exit 1; }
 kill "$sampler"; sampler=
