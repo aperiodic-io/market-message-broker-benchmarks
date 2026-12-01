@@ -1,0 +1,4 @@
+BROKERS=aeron-0:8010,aeron-1:8010,aeron-2:8010
+# the benchmark shares the client media driver's shared memory and network namespace
+BENCH_NETWORK=container:aeron-client
+BENCH_IPC=container:aeron-client
