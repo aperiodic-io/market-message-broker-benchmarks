@@ -1,7 +1,7 @@
 # Apache Iggy 0.10 server config (core/server/config.toml of server-0.10.0) with a 3-node
 # VSR cluster on the benchmark network; HTTP, QUIC and WebSocket off; shards not pinned. Memory
 # budgets sized for a 3 GB node (the defaults assume a large machine and were OOM-killed at
-# 3 GB): memory pool 512 MiB, WAL 128 MiB per partition (the minimum), transfer and repair caches
+# 3 GB): memory pool 512 MiB, WAL 128 MiB per partition (the minimum), served-transfer and repair caches
 # 256 MiB, client request queue 64 MiB
 # (the three nodes share CPUs 0-2).
 # Licensed to the Apache Software Foundation (ASF) under one
@@ -1198,7 +1198,7 @@ transfer_served_cache_bytes_max = "256 MiB"
 # this above the floor for headroom also DIVIDES the serving concurrency
 # derived from transfer_served_cache_bytes_max above, so raise that in step.
 # Must be > 0 and <= "64 GiB".
-transfer_artifact_bytes_max = "128 MiB"
+transfer_artifact_bytes_max = "1088 MiB"
 
 # Message bus configuration.
 # Tunables for the inter-shard / inter-replica internal bus that ships
