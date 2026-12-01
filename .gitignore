@@ -4,4 +4,3 @@
 /.cache/
 /results/raw/**/*.log
 /results/raw/**/*.prof
-/systems/aeron/lib/
