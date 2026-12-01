@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the full suite: every system, one after the other, each for the whole profile
+# Run the full suite: every system, one after the other (skipping those with results), each for the whole profile
 # (3 minutes of warm-up + 15 measured minutes). About 20 minutes per system.
 #
 #   scripts/run-all.sh [scenario] [systems...]
@@ -10,7 +10,7 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 scenario=${1:-replay-1x}; shift || true
 systems=("$@")
-[ ${#systems[@]} -gt 0 ] || systems=(null precog kafka redpanda nats pulsar rabbitmq iggy valkey)
+[ ${#systems[@]} -gt 0 ] || systems=(null precog kafka redpanda nats pulsar rabbitmq iggy valkey questdb)
 case $scenario in
   replay-1x) args=(-scale 1) ;;
   stress-4x) args=(-scale 4) ;;
@@ -18,6 +18,8 @@ case $scenario in
 esac
 mkdir -p "$root/results/$scenario"
 for s in "${systems[@]}"; do
+  # resume: a system with a result is not run again (FORCE=1 runs it anyway)
+  if [ -f "$root/results/$scenario/$s.json" ] && [ -z "${FORCE:-}" ]; then echo "== $s: have results/$scenario/$s.json" >&2; continue; fi
   LABEL="$scenario/$s" "$root/scripts/run.sh" "$s" "${args[@]}" || echo "== $s failed" >&2
 done
 python3 "$root/scripts/report.py" --scenario "$scenario" "$root"/results/"$scenario"/*.json > "$root/results/$scenario/README.md"
