@@ -37,17 +37,17 @@ once and in order.** Apache Iggy did not finish: two of its three nodes were OOM
 ![End-to-end latency by system](docs/img/replay-1x-latency.svg)
 
 <!-- TABLE -->
-| System | e2e p50 (ms) | e2e p99 | e2e p99.9 | e2e max | p99, calm minutes | p99, cascade minutes | publish ack p99 | delivered | broker CPU (cores of 3) | client CPU, busiest 10 s (of 1) |
-|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|
-| harness floor (no broker) | 0.04 | 0.24 | 2.54 | 42.6 | 0.19 | 0.22 | 0.11 | all, in order | – | 0.38 |
-| Precog | 1.55 | 26.5 | 176 | 594 | 3.97 | 37.2 | n/a | all, in order | 1.15 | 0.84 |
-| Apache Kafka | 12.9 | 54.5 | 149 | 500 | 40.9 | 59.4 | 53.0 | all, in order | 2.77 | 0.92 |
-| Redpanda | 2.91 | 110 | 308 | 599 | 8.06 | 125 | 110 | all, in order | 2.21 | 0.82 |
-| Apache Pulsar | 22.0 | 234 | 440 | 761 | 119 | 268 | 186 | all, in order | 2.59 | 0.99 ⚠ saturated |
-| NATS JetStream | 11.0 | 279 | 710 | 1.9 s | 23.1 | 326 | 506 | all, in order | 2.81 | 0.85 |
-| QuestDB (1 node, 1 copy) | 40.0 | 294 | 766 | 1.2 s | 132 | 396 | 69.6 | all, in order | 2.72 | 0.69 |
-| Valkey Streams | 0.87 | 371 | 1.4 s | 1.8 s | 13.9 | 201 | 439 | all, in order | 2.46 | 0.81 |
-| RabbitMQ Streams | 169 | 4.6 s | 6.1 s | 6.7 s | 374 | 3.9 s | 569 | all, in order | 2.91 | 0.98 ⚠ saturated |
+| System | e2e p50 (ms) | e2e p99 | e2e p99.9 | e2e max | p99, calm minutes | p99, cascade minutes | publish ack p99 | delivered |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| harness floor (no broker) | 0.04 | 0.24 | 2.54 | 42.6 | 0.19 | 0.22 | 0.11 | all, in order |
+| Precog | 1.55 | 26.5 | 176 | 594 | 3.97 | 37.2 | n/a | all, in order |
+| Apache Kafka | 12.9 | 54.5 | 149 | 500 | 40.9 | 59.4 | 53.0 | all, in order |
+| Redpanda | 2.91 | 110 | 308 | 599 | 8.06 | 125 | 110 | all, in order |
+| Apache Pulsar | 22.0 | 234 | 440 | 761 | 119 | 268 | 186 | all, in order |
+| NATS JetStream | 11.0 | 279 | 710 | 1.9 s | 23.1 | 326 | 506 | all, in order |
+| QuestDB (1 node, 1 copy) | 40.0 | 294 | 766 | 1.2 s | 132 | 396 | 69.6 | all, in order |
+| Valkey Streams | 0.87 | 371 | 1.4 s | 1.8 s | 13.9 | 201 | 439 | all, in order |
+| RabbitMQ Streams | 169 | 4.6 s | 6.1 s | 6.7 s | 374 | 3.9 s | 569 | all, in order |
 <!-- /TABLE -->
 
 **Did not finish: Apache Iggy 0.10** (3-node VSR cluster). Two nodes were OOM-killed at the 3 GB
@@ -59,12 +59,38 @@ resident with 0.56 GB stored). Evidence: [`results/raw/replay-1x/iggy-oom.txt`](
   cascade starts (the message rate triples within a minute, 10 minutes into the replay).
 - **Publish ack**: from due time to the broker's acknowledgement. Precog's Go client reports
   acks lazily, so it is not measured for Precog.
-- **Broker CPU**: average over the measured window, all of the system's containers, out of the 3
-  cores they share. **Client CPU**: the benchmark client's busiest 10 seconds, out of its one core;
-  ⚠ marks a run where the client was saturated, so part of that system's latency may be the
-  client's.
 - The harness floor is the same run with no broker: what the generator, pacer and recorders
   add on their own.
+
+### CPU, memory and throughput in the same run
+
+Every system was offered the same 38.2 million messages on the same schedule, so delivered
+throughput is the same wherever a system kept up; what differs is what it cost.
+
+<!-- TABLE-RES -->
+| System | delivered msg/s, average | delivered msg/s, busiest second | MB/s | broker CPU (cores of 3) | broker CPU per message (µs) | broker memory, peak | client CPU, busiest 10 s (of 1) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| harness floor (no broker) | 38k | 84k | 7.2 | – | – | – | 0.38 |
+| Precog | 38k | 84k | 7.2 | 1.15 | 30 | 3.3 GiB | 0.84 |
+| Redpanda | 38k | 84k | 7.2 | 2.21 | 58 | 7.9 GiB | 0.82 |
+| Valkey Streams | 38k | 104k | 7.2 | 2.46 | 65 | 9.8 GiB | 0.81 |
+| Apache Pulsar | 38k | 84k | 7.2 | 2.59 | 68 | 8.1 GiB | 0.99 ⚠ saturated |
+| QuestDB (1 node, 1 copy) | 38k | 103k | 7.2 | 2.72 | 71 | 4.3 GiB | 0.69 |
+| Apache Kafka | 38k | 84k | 7.2 | 2.77 | 73 | 9.9 GiB | 0.92 |
+| NATS JetStream | 38k | 84k | 7.2 | 2.81 | 74 | 5.2 GiB | 0.85 |
+| RabbitMQ Streams | 38k | 104k | 7.2 | 2.91 | 77 | 9.9 GiB | 0.98 ⚠ saturated |
+<!-- /TABLE-RES -->
+
+- **Delivered msg/s**: at subscriber 0, over the 15 measured minutes; the busiest second is
+  higher than the replay's 84k/s where a system delivered a backlog in a burst.
+- **Broker CPU**: average over the measured window, all of the system's containers, out of the 3
+  cores they share; **per message**: that CPU time divided by the messages published (each is
+  written, replicated and read twice).
+- **Broker memory**: peak of the containers' memory less inactive page cache, as `docker stats`
+  shows it, so it includes page cache in active use: the log-structured brokers fill it up to
+  their 3 GB-per-node caps.
+- **Client CPU**: the benchmark client's busiest 10 seconds, out of its one core; ⚠ marks a run
+  where the client was saturated, so part of that system's latency may be the client's.
 
 ![p99 latency of each second through the replay](docs/img/replay-1x-timeline.svg)
 
@@ -84,19 +110,32 @@ monitor): a message is acknowledged once both spools have it. Precog and Kafka r
 scenario as reference points.
 
 <!-- TABLE-0.1x -->
-| System | e2e p50 (ms) | e2e p99 | e2e p99.9 | e2e max | p99, calm minutes | p99, cascade minutes | publish ack p99 | delivered | broker CPU (cores of 3) | client CPU, busiest 10 s (of 1) |
-|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|
-| harness floor (no broker) | 0.11 | 0.63 | 4.09 | 141 | 0.79 | 0.46 | 0.43 | all, in order | – | 0.22 |
-| Precog | 1.62 | 8.00 | 47.5 | 200 | 9.57 | 7.74 | n/a | all, in order | 0.77 | 0.51 |
-| Apache Kafka | 5.05 | 40.8 | 69.6 | 187 | 19.8 | 45.2 | 39.9 | all, in order | 2.37 | 0.80 |
-| Solace PubSub+ Standard (HA) | 3.13 | 45.1 | 488 | 911 | 32.1 | 39.0 | 175 | all, in order | 1.75 | 0.71 |
+| System | e2e p50 (ms) | e2e p99 | e2e p99.9 | e2e max | p99, calm minutes | p99, cascade minutes | publish ack p99 | delivered |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| harness floor (no broker) | 0.11 | 0.63 | 4.09 | 141 | 0.79 | 0.46 | 0.43 | all, in order |
+| Precog | 1.62 | 8.00 | 47.5 | 200 | 9.57 | 7.74 | n/a | all, in order |
+| Apache Kafka | 5.05 | 40.8 | 69.6 | 187 | 19.8 | 45.2 | 39.9 | all, in order |
+| Solace PubSub+ Standard (HA) | 3.13 | 45.1 | 488 | 911 | 32.1 | 39.0 | 175 | all, in order |
 <!-- /TABLE-0.1x -->
+
+<!-- TABLE-0.1x-RES -->
+| System | delivered msg/s, average | delivered msg/s, busiest second | MB/s | broker CPU (cores of 3) | broker CPU per message (µs) | broker memory, peak | client CPU, busiest 10 s (of 1) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| harness floor (no broker) | 4.6k | 9.0k | 1.3 | – | – | – | 0.22 |
+| Precog | 4.6k | 9.0k | 1.3 | 0.77 | 165 | 3.1 GiB | 0.51 |
+| Solace PubSub+ Standard (HA) | 4.6k | 9.3k | 1.3 | 1.75 | 378 | 4.4 GiB | 0.71 |
+| Apache Kafka | 4.6k | 9.3k | 1.3 | 2.37 | 511 | 6.9 GiB | 0.80 |
+<!-- /TABLE-0.1x-RES -->
 
 Every message was delivered to both subscribers, once and in order, by all three. At this rate
 Solace's median (3.1 ms) sits between Precog's (1.6 ms) and Kafka's (5.1 ms), and its p99 (45 ms)
 is level with Kafka's, but its p99.9 (488 ms) and worst case (0.9 s) are the highest of the three.
 Its two message-routing brokers used 1.75 cores for 4.6k msg/s. (Its Go client runs with Go's
 default garbage collector, unlike the others: Solace's API frees C memory in finalizers.)
+
+## Throughput at saturation
+
+<!-- SATURATION -->
 
 ## What is replayed
 

@@ -3,7 +3,7 @@
 x-node: &node
   image: ghcr.io/aperiodic-io/precog@sha256:33cab9d4b3e92949ee1e8a9159525607eb1dcc958d4859e0fc960441097e4957
   user: root
-  cpuset: "0-2"
+  cpuset: "${BROKER_CPUS:-0-2}"
   mem_limit: 3g
   volumes: ["./cluster.json:/etc/precog/cluster.json:ro"]
   command: ["serve", "--config", "/etc/precog/cluster.json", "--member-from-hostname"]

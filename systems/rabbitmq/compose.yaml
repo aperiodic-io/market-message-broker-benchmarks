@@ -3,7 +3,7 @@
 # Streams do not fsync per message (OS page cache plus replication).
 x-node: &node
   image: rabbitmq:4.2-management
-  cpuset: "0-2"
+  cpuset: "${BROKER_CPUS:-0-2}"
   mem_limit: 3g
   entrypoint: ["bash", "-c", "echo -n mdbench-cookie > /var/lib/rabbitmq/.erlang.cookie && chmod 600 /var/lib/rabbitmq/.erlang.cookie && chown rabbitmq:rabbitmq /var/lib/rabbitmq/.erlang.cookie && exec docker-entrypoint.sh rabbitmq-server"]
 services:

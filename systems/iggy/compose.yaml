@@ -3,7 +3,7 @@
 # once a quorum (2 of 3) committed it, without a stable-storage barrier.
 x-node: &node
   image: apache/iggy:0.10.0
-  cpuset: "0-2"
+  cpuset: "${BROKER_CPUS:-0-2}"
   mem_limit: 3g
   security_opt: ["seccomp=unconfined"]   # io_uring
   volumes: ["./config.toml:/etc/iggy/config.toml:ro"]

@@ -127,6 +127,34 @@ queued while the previous request is in flight:
 
 `internal/drivers/*.go` has each in full; every choice above is commented there.
 
+## The saturation scenario
+
+The replay asks what a system feels like at the market's own rate. The saturation scenario asks
+how much it can take: the same messages (the replay's 38.2 million, looped with fresh sequence
+numbers so every message stays unique), the same topics, publishers and two subscribers, but sent
+**as fast as the system takes them**. Each run has 1 minute of warm-up and 3 measured minutes.
+
+- **Back-pressure sets the pace.** At most 20,000 messages may be unacknowledged at once; the
+  publishers send whenever there is room. A system's throughput is the rate at which it
+  acknowledges (durably, in the same durability class as the replay) and delivers.
+- **Throughput** is acknowledged messages per second over the measured window, with the
+  quietest second shown too (a system that stalls shows a low one); delivered is the rate at
+  subscriber 0. Latency is measured from the actual send time; at saturation it is mostly
+  queueing.
+- **The client must not be the limit**, or every system would measure the client. With one core
+  the client topped out near 320k msg/s, so in this scenario the client gets **2 cores** and the
+  system **2** (CPUs 0–1, shared by all of its containers). Each result records the client's
+  CPU; a saturated client would be flagged.
+- **Retention is capped** so that minutes at full speed fit the disk: Kafka and Redpanda 128 MB
+  per partition (32 MB segments), NATS 128 MB per stream, RabbitMQ 128 MB per stream, Precog its
+  usual 4 GB per node, Pulsar deletes what every subscription has acknowledged, Valkey trims each
+  stream to 200k entries in memory. Market-data pipelines keep short, byte-capped retention too.
+- **Precog's Go client reports acknowledgements lazily** (only when it needs a slot, or on
+  `Sync`), which would stall a sender that waits for acks; in this scenario its driver syncs
+  whenever its queue is empty (`-opt sync_idle=true`). The replay does not use this.
+- **Memory**: the results record both the containers' memory less inactive page cache (what
+  `docker stats` shows) and their processes' resident memory without page cache (RSS).
+
 ## The machine
 
 One 4-vCPU, 15 GB VM (Linux 6.18, Docker 29, overlayfs on a virtual disk). Every container of

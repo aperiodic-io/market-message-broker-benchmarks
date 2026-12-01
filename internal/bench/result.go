@@ -34,6 +34,13 @@ type Result struct {
 	PeakRate   int64   `json:"peak_msgs_per_s"` // busiest second, as scheduled
 	AvgMBps    float64 `json:"avg_mb_per_s"`
 
+	// Mode is "replay" (on schedule) or "saturate" (as fast as the system takes it).
+	Mode     string `json:"mode"`
+	InFlight int    `json:"in_flight,omitempty"`
+	// Throughput over the measured window, per second: sent, acknowledged by the system, and
+	// delivered to subscriber 0.
+	Throughput Throughput `json:"throughput"`
+
 	// End to end: intended send time -> consumer received, over the measured window, all
 	// consumers merged.
 	E2E        Percentiles            `json:"e2e"`
@@ -53,6 +60,17 @@ type Result struct {
 
 	// Filled in by scripts/run.sh from the containers' cgroups.
 	Resources map[string]any `json:"resources,omitempty"`
+}
+
+// Throughput is messages (and MB) per second over the measured window.
+type Throughput struct {
+	Sent          float64 `json:"sent_per_s"`
+	Acked         float64 `json:"acked_per_s"`
+	Delivered     float64 `json:"delivered_per_s"` // to subscriber 0
+	AckedMBps     float64 `json:"acked_mb_per_s"`
+	DeliveredPeak int64   `json:"delivered_peak_per_s"` // busiest second
+	AckedPeak     int64   `json:"acked_peak_per_s"`
+	AckedMin      int64   `json:"acked_min_per_s"` // quietest second of the window
 }
 
 // ConsumerResult is what one subscriber saw over the whole run.
@@ -97,6 +115,8 @@ func summarize(o Options, p *gen.Profile, start, measureFrom, end, drained time.
 	}
 	ack, late := newHist(), newHist()
 	perSec := make([]int64, seconds)
+	ackSec := make([]int64, seconds)
+	var ackedBytes int64
 	for _, s := range stats {
 		s.mu.Lock()
 		r.Sent += s.sent
@@ -110,7 +130,9 @@ func summarize(o Options, p *gen.Profile, start, measureFrom, end, drained time.
 		late.Merge(s.late)
 		for i := range perSec {
 			perSec[i] += s.perSec[i]
+			ackSec[i] += s.ackSec[i]
 		}
+		ackedBytes += s.ackedBytes
 		s.mu.Unlock()
 	}
 	r.Ack, r.SendLateness = pct(ack), pct(late)
@@ -123,6 +145,36 @@ func summarize(o Options, p *gen.Profile, start, measureFrom, end, drained time.
 	}
 	r.AvgRate = math.Round(float64(measured) / float64(r.MeasuredSec))
 	r.AvgMBps = math.Round(float64(r.SentBytes)/float64(seconds)/1e6*100) / 100
+	r.Mode = "replay"
+	if o.Saturate {
+		r.Mode, r.InFlight = "saturate", o.InFlight
+	}
+	w0, w1 := r.WarmupSec, min(seconds, r.WarmupSec+r.MeasuredSec)
+	var sentW, ackW, delW int64
+	r.Throughput.AckedMin = -1
+	for i := w0; i < w1; i++ {
+		sentW += perSec[i]
+		ackW += ackSec[i]
+		r.Throughput.AckedPeak = max(r.Throughput.AckedPeak, ackSec[i])
+		if r.Throughput.AckedMin < 0 || ackSec[i] < r.Throughput.AckedMin {
+			r.Throughput.AckedMin = ackSec[i]
+		}
+		if i < len(recs[0].perSecond) {
+			n := recs[0].perSecond[i].count
+			delW += n
+			r.Throughput.DeliveredPeak = max(r.Throughput.DeliveredPeak, n)
+		}
+	}
+	if span := float64(w1 - w0); span > 0 {
+		r.Throughput.Sent = math.Round(float64(sentW) / span)
+		r.Throughput.Acked = math.Round(float64(ackW) / span)
+		r.Throughput.Delivered = math.Round(float64(delW) / span)
+		if r.Acked > 0 {
+			// bytes acknowledged in the window, at the run's average acknowledged message size
+			r.Throughput.AckedMBps = math.Round(float64(ackW)*float64(r.SentBytes)/float64(max(1, r.Sent))/span/1e6*100) / 100
+		}
+	}
+	_ = ackedBytes
 
 	all := newHist()
 	var chans [gen.NumChannels]*hdrhistogram.Histogram

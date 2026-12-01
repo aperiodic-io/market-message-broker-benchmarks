@@ -6,7 +6,7 @@
 # connections used here.
 x-node: &node
   image: solace/solace-pubsub-standard:10.26.0.9280
-  cpuset: "0-2"
+  cpuset: "${BROKER_CPUS:-0-2}"
   shm_size: 1g
   ulimits: {nofile: {soft: 2448, hard: 20000}}
 x-env: &env

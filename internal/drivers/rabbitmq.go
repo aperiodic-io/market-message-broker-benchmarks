@@ -3,6 +3,7 @@ package drivers
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"sync"
 	"time"
 
@@ -60,8 +61,9 @@ func (r *rabbitStreams) Setup(ctx context.Context) error {
 			n := r.name(t, p)
 			_ = r.env.DeleteStream(n)
 			for {
+				mb, _ := strconv.ParseInt(r.cfg.Opt("max_mb", "1024"), 10, 64)
 				err := r.env.DeclareStream(n, stream.NewStreamOptions().
-					SetMaxLengthBytes(stream.ByteCapacity{}.GB(1)).SetMaxSegmentSizeBytes(stream.ByteCapacity{}.MB(100)))
+					SetMaxLengthBytes(stream.ByteCapacity{}.MB(mb)).SetMaxSegmentSizeBytes(stream.ByteCapacity{}.MB(min(100, max(8, mb/4)))))
 				if err == nil {
 					break
 				}

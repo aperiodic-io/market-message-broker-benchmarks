@@ -129,10 +129,10 @@ func (d *solaceDriver) Setup(ctx context.Context) error {
 
 func (d *solaceDriver) service() (solace.MessagingService, error) {
 	svc, err := messaging.NewMessagingServiceBuilder().FromConfigurationProvider(config.ServicePropertyMap{
-		config.TransportLayerPropertyHost:                d.hosts,
-		config.ServicePropertyVPNName:                    "default",
-		config.AuthenticationPropertySchemeBasicUserName: "default",
-		config.AuthenticationPropertySchemeBasicPassword: "",
+		config.TransportLayerPropertyHost:                 d.hosts,
+		config.ServicePropertyVPNName:                     "default",
+		config.AuthenticationPropertySchemeBasicUserName:  "default",
+		config.AuthenticationPropertySchemeBasicPassword:  "",
 		config.TransportLayerPropertyReconnectionAttempts: -1,
 	}).Build()
 	if err != nil {

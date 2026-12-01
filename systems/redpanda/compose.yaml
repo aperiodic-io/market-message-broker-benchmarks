@@ -3,7 +3,7 @@
 # acks before fsync, the same page-cache durability as Kafka's defaults.
 x-node: &node
   image: redpandadata/redpanda:v25.3.1
-  cpuset: "0-2"
+  cpuset: "${BROKER_CPUS:-0-2}"
   mem_limit: 3g
 services:
   redpanda-0:

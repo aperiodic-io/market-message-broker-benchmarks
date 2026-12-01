@@ -144,17 +144,26 @@ func (r *recorder) snapshot() (received, unique int64, last time.Time) {
 
 // shardStats is what one publisher saw.
 type shardStats struct {
-	mu       sync.Mutex
-	ack      *hdrhistogram.Histogram // send -> ack (measured window)
-	late     *hdrhistogram.Histogram // intended send -> handed to the client
-	sent     int64
-	acked    int64
-	failed   int64
-	bytes    int64
-	perSec   []int64 // sent per second of the run
-	firstErr error
+	mu         sync.Mutex
+	ack        *hdrhistogram.Histogram // send -> ack (measured window)
+	late       *hdrhistogram.Histogram // intended send -> handed to the client
+	sent       int64
+	acked      int64
+	failed     int64
+	bytes      int64
+	perSec     []int64 // sent per second of the run
+	ackSec     []int64 // acknowledged per second of the run (by ack time)
+	ackedBytes int64
+	firstErr   error
+}
+
+// countAck counts an acknowledgement in its second (the caller holds mu).
+func (s *shardStats) countAck(t0 int64) {
+	if i := int((time.Now().UnixNano() - t0) / 1e9); i >= 0 && i < len(s.ackSec) {
+		s.ackSec[i]++
+	}
 }
 
 func newShardStats(seconds int) *shardStats {
-	return &shardStats{ack: newHist(), late: newHist(), perSec: make([]int64, seconds+600)}
+	return &shardStats{ack: newHist(), late: newHist(), perSec: make([]int64, seconds+600), ackSec: make([]int64, seconds+600)}
 }

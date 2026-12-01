@@ -82,7 +82,8 @@ func (d *precogDriver) NewProducer(ctx context.Context, id int) (driver.Producer
 	}
 	p := &precogProducer{cl: cl}
 	for _, t := range d.cfg.Topics {
-		w := &precogWriter{p: cl.Producer(t, "shard-"+strconv.Itoa(id)), q: make(chan precogMsg, 1<<16), linger: d.linger}
+		w := &precogWriter{p: cl.Producer(t, "shard-"+strconv.Itoa(id)), q: make(chan precogMsg, 1<<16), linger: d.linger,
+			syncIdle: d.cfg.Opt("sync_idle", "false") == "true"}
 		w.p.SetCompression(d.cfg.Opt("compression", "false") == "true")
 		p.writers = append(p.writers, w)
 		p.wg.Add(1)
@@ -122,9 +123,10 @@ func (p *precogProducer) Close() error {
 }
 
 type precogWriter struct {
-	p      *precog.Producer
-	q      chan precogMsg
-	linger time.Duration
+	p        *precog.Producer
+	q        chan precogMsg
+	linger   time.Duration
+	syncIdle bool
 	// done callbacks of the batches in flight, oldest first
 	flying [][]func(error)
 }
@@ -140,6 +142,18 @@ func (w *precogWriter) run() {
 		}
 	}
 	for {
+		// in saturation runs the benchmark waits for acks before sending more, so when nothing
+		// is queued, collect the acks of the batches in flight (the client reports them only
+		// when it needs the slot, or on Sync)
+		if w.syncIdle && len(w.q) == 0 && len(w.flying) > 0 {
+			err := w.p.Sync(ctx)
+			for _, b := range w.flying {
+				for _, d := range b {
+					d(err)
+				}
+			}
+			w.flying = nil
+		}
 		m, ok := <-w.q
 		if !ok {
 			finish()

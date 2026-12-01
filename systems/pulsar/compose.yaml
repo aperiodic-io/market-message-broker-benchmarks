@@ -5,7 +5,7 @@
 x-mem: &mem "-Xms512m -Xmx512m -XX:MaxDirectMemorySize=512m"
 x-common: &common
   image: apachepulsar/pulsar:4.2.4
-  cpuset: "0-2"
+  cpuset: "${BROKER_CPUS:-0-2}"
 x-bookie: &bookie
   <<: *common
   mem_limit: 1600m

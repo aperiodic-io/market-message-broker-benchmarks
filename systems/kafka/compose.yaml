@@ -3,7 +3,7 @@
 # Kafka acks from the page cache (log.flush.interval.messages unset: no fsync per write).
 x-node: &node
   image: apache/kafka:4.2.0
-  cpuset: "0-2"
+  cpuset: "${BROKER_CPUS:-0-2}"
   mem_limit: 3g
   environment: &env
     KAFKA_PROCESS_ROLES: broker,controller

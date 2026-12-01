@@ -1,1 +1,3 @@
 BROKERS=172.28.0.10:7000,172.28.0.11:7000,172.28.0.12:7000
+# saturation runs: collect acks when idle (the client otherwise reports them lazily)
+SATURATE_OPTS="-opt sync_idle=true"

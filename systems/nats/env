@@ -1,1 +1,2 @@
 BROKERS=nats-0:4222,nats-1:4222,nats-2:4222
+SATURATE_OPTS="-opt max_bytes=134217728"
