@@ -22,6 +22,10 @@ x-bookie-env: &bookie-env
   # space actually left: BookKeeper measures against the device size, which here is far larger
   # than the space the benchmark may use
   gcWaitTime: "60000"
+  # journals only matter until entries are flushed to the entry logs: keep few, small ones
+  # (the defaults keep up to 6 x 2 GB per bookie, which filled the VM's disk)
+  journalMaxSizeMB: "256"
+  journalMaxBackups: "1"
   diskUsageThreshold: "0.999"
   diskUsageWarnThreshold: "0.998"
   diskUsageLwmThreshold: "0.997"
