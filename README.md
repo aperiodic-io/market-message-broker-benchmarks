@@ -15,7 +15,22 @@ One 4-vCPU VM; each system's containers share 3 cores and the benchmark client h
 subscribers. Latency is end to end, from the moment the message was due to be published (so a
 broker that pushes back pays for it) to the moment the subscriber has it.
 
-<!-- HEADLINES -->
+**Every system that finished delivered all 38.2 million messages to both subscribers, exactly
+once and in order.** Apache Iggy did not finish: two of its three nodes were OOM-killed at the
+3 GB per-node cap within minutes, in both attempts.
+
+- **Precog has the lowest p99 in calm and in the cascade: 4 ms and 37 ms**, using **1.15 of its 3
+  cores**; every other system used 2.2–2.9 of its 3 cores, most of them close to saturation.
+- **Kafka** is steady but slow at the median (13 ms), with its brokers at 2.8 of 3 cores: with 18
+  symbol-keyed partitions, a 1 ms batch holds about one message per partition, so the CPU goes to
+  per-batch work. Its p99.9 (149 ms) and worst case (500 ms) are the lowest measured, slightly
+  below Precog's 176 ms and 594 ms.
+- **Redpanda** and **Valkey** have the fastest medians (2.9 ms and 0.87 ms), but their p99 grows
+  15× once the cascade starts (125 ms and 201 ms).
+- **Pulsar**, **NATS JetStream** and **QuestDB** run at 270–400 ms p99 through the cascade;
+  **RabbitMQ Streams** saturates its brokers (3.9 s p99). The Pulsar and RabbitMQ runs also
+  saturated the client's core at their busiest (⚠): their Go clients cost the most CPU per
+  message, so part of their latency is on the client side.
 
 ![End-to-end latency by system](docs/img/replay-1x-latency.svg)
 
@@ -26,11 +41,17 @@ broker that pushes back pays for it) to the moment the subscriber has it.
 | Precog | 1.55 | 26.5 | 176 | 594 | 3.97 | 37.2 | n/a | all, in order | 1.15 | 0.84 |
 | Apache Kafka | 12.9 | 54.5 | 149 | 500 | 40.9 | 59.4 | 53.0 | all, in order | 2.77 | 0.92 |
 | Redpanda | 2.91 | 110 | 308 | 599 | 8.06 | 125 | 110 | all, in order | 2.21 | 0.82 |
+| Apache Pulsar | 22.0 | 234 | 440 | 761 | 119 | 268 | 186 | all, in order | 2.59 | 0.99 ⚠ saturated |
 | NATS JetStream | 11.0 | 279 | 710 | 1.9 s | 23.1 | 326 | 506 | all, in order | 2.81 | 0.85 |
 | QuestDB (1 node, 1 copy) | 40.0 | 294 | 766 | 1.2 s | 132 | 396 | 69.6 | all, in order | 2.72 | 0.69 |
 | Valkey Streams | 0.87 | 371 | 1.4 s | 1.8 s | 13.9 | 201 | 439 | all, in order | 2.46 | 0.81 |
 | RabbitMQ Streams | 169 | 4.6 s | 6.1 s | 6.7 s | 374 | 3.9 s | 569 | all, in order | 2.91 | 0.98 ⚠ saturated |
 <!-- /TABLE -->
+
+**Did not finish: Apache Iggy 0.10** (3-node VSR cluster). Two nodes were OOM-killed at the 3 GB
+cap about two minutes into the warm-up, leaving no quorum; with the default config and again
+with its memory budgets reduced for 3 GB nodes. Its memory grew with the data stored (3.1 GB
+resident with 0.56 GB stored). Evidence: [`results/raw/replay-1x/iggy-oom.txt`](results/raw/replay-1x/iggy-oom.txt).
 
 - **Calm** and **cascade** minutes: the median of the per-minute p99s before and after the
   cascade starts (the message rate triples within a minute, 10 minutes into the replay).
@@ -51,8 +72,8 @@ milliseconds in the medians as noise, and the tails as the signal.
 
 ## What is replayed
 
-The message stream is synthesised from a profile calibrated on public data (no exchange data
-ships with the repository):
+The message stream is synthesised from a profile calibrated on public data (only the small
+derived profile ships with the repository, not exchange data):
 
 | | Rate in the replay | Size | Calibrated on |
 |---|---|---|---|

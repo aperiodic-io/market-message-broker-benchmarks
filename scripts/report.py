@@ -115,8 +115,9 @@ def log_scale(lo, hi, a, b):
 
 def decade_ticks(lo, hi):
     t, v = [], 10 ** math.floor(math.log10(lo))
+    steps = (1,) if hi / lo > 1000 else (1, 2, 5)
     while v <= hi * 1.0001:
-        for m in (1, 2, 5):
+        for m in steps:
             if lo <= v * m <= hi:
                 t.append(v * m)
         v *= 10
@@ -195,7 +196,7 @@ def timeline(rs, title, subtitle):
     b.append(f'<rect x="{xs(0):.1f}" y="{top}" width="{xs(wu) - xs(0):.1f}" height="{h - top - 40}" fill="#000" fill-opacity="0.035"/>')
     b.append(f'<text x="{xs(wu / 2):.1f}" y="{top - 6}" font-size="11" fill="{TEXT2}" text-anchor="middle">warm-up</text>')
     # latency panels share one log scale
-    vals = sorted(s["p99_ms"] for r in rs for s in r["timeline"][:T] if s["p99_ms"] > 0)
+    vals = sorted(s["p99_ms"] for r in rs for s in r["timeline"][r["warmup_s"]:T] if s["p99_ms"] > 0)
     lo = 10 ** math.floor(math.log10(max(0.05, vals[len(vals) // 200])))
     hi = 10 ** math.ceil(math.log10(vals[min(len(vals) - 1, len(vals) * 995 // 1000)]))  # clipped above
     for i, r in enumerate(rs):
@@ -203,11 +204,14 @@ def timeline(rs, title, subtitle):
         y = log_scale(lo, hi, pt + ph, pt)
         name = NAMES.get(r["label"], NAMES.get(r["system"], r["label"]))
         b.append(f'<text x="{left - 12}" y="{pt + ph / 2 + 4}" font-size="12.5" fill="{TEXT}" text-anchor="end">{esc(name)}</text>')
-        t = lo
+        t, k = lo, 0
+        decades = round(math.log10(hi / lo))
         while t <= hi * 1.001:
             b.append(f'<line x1="{left}" x2="{w - right}" y1="{y(t):.1f}" y2="{y(t):.1f}" stroke="{GRID}" stroke-width="1"/>')
-            b.append(f'<text x="{w - right + 3}" y="{y(t) + 3:.1f}" font-size="9" fill="{TEXT2}">{tick_label(t)}</text>')
+            if decades <= 3 or k % 2 == 0:
+                b.append(f'<text x="{w - right + 3}" y="{y(t) + 3:.1f}" font-size="9" fill="{TEXT2}">{tick_label(t)}</text>')
             t *= 10
+            k += 1
         line = [(xs(s["t"]), y(s["p99_ms"])) for s in r["timeline"][:T] if s["p99_ms"] > 0]
         b.append('<polyline points="{}" fill="none" stroke="#f47230" stroke-width="1.2"/>'.format(" ".join(f"{a:.1f},{c:.1f}" for a, c in line)))
     ax = top + rate_h + 24 + n * (ph + gap) + 4
