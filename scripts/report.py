@@ -21,7 +21,7 @@ NAMES = {
     "precog": "Precog", "kafka": "Apache Kafka", "redpanda": "Redpanda", "nats": "NATS JetStream",
     "pulsar": "Apache Pulsar", "rabbitmq": "RabbitMQ Streams", "iggy": "Apache Iggy", "valkey": "Valkey Streams", "questdb": "QuestDB (1 node, 1 copy)", "solace": "Solace PubSub+ Standard (HA)",
     "null": "harness floor (no broker)",
-    "precog-release": "Precog (release image, single-threaded)",
+    "precog-st": "Precog (single-threaded runtime)",
 }
 # Three percentile series: categorical slots 1-3 (validate all-pairs in light and dark).
 PCT_COLORS = [("p50", "#257de0"), ("p99", "#f47230"), ("p99.9", "#00b894")]
