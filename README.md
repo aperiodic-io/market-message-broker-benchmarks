@@ -5,8 +5,6 @@ Binance USD-M futures around the 10 October 2025 liquidation cascade** — quote
 updates and trades for the 50 most traded symbols, all at once, one topic per channel — against
 eight brokers, each running as a 3-node cluster that acknowledges a message once 2 nodes hold it,
 and QuestDB, the tick database, as a single node (its open-source edition has no replication).
-Solace PubSub+, whose free edition is capped at 10,000 msg/s, runs the same replay at a tenth of
-the rate.
 It measures what a trading system feels: the time from the moment the exchange would have sent a
 message to the moment a subscriber has it.
 
@@ -107,41 +105,6 @@ Every number above, plus per-second and per-minute data, CPU and memory of every
 in [`results/replay-1x/`](results/replay-1x/). One run per system: treat differences of a few
 milliseconds in the medians as noise, and the tails as the signal.
 
-## At a tenth of the rate: Solace PubSub+
-
-Solace PubSub+ is the capital-markets incumbent for market-data distribution, but its free
-Standard edition caps ingress at **10,000 messages a second** (measured: the broker's receive
-rate pinned at 10,000–10,060/s while the replay offered 17,000/s). That is below even the calm
-minutes of the replay, so it cannot run the main scenario; Solace's paid editions lift the cap.
-It runs instead in the same replay at **0.1× the rate** (4.6k msg/s on average, 9k/s in the
-busiest second), as an HA group (a primary and a backup that both hold the message spool, and a
-monitor): a message is acknowledged once both spools have it. Precog and Kafka ran the same
-scenario as reference points.
-
-<!-- TABLE-0.1x -->
-| System | e2e p50 (ms) | e2e p99 | e2e p99.9 | e2e max | p99, calm minutes | p99, cascade minutes | publish ack p99 | delivered |
-|---|---:|---:|---:|---:|---:|---:|---:|---|
-| harness floor (no broker) | 0.11 | 0.63 | 4.09 | 141 | 0.79 | 0.46 | 0.43 | all, in order |
-| Precog | 1.62 | 8.00 | 47.5 | 200 | 9.57 | 7.74 | n/a | all, in order |
-| Apache Kafka | 5.05 | 40.8 | 69.6 | 187 | 19.8 | 45.2 | 39.9 | all, in order |
-| Solace PubSub+ Standard (HA) | 3.13 | 45.1 | 488 | 911 | 32.1 | 39.0 | 175 | all, in order |
-<!-- /TABLE-0.1x -->
-
-<!-- TABLE-0.1x-RES -->
-| System | delivered msg/s, average | delivered msg/s, busiest second | MB/s | broker CPU (cores of 3) | broker CPU per message (µs) | broker memory, peak | client CPU, busiest 10 s (of 1) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| harness floor (no broker) | 4.6k | 9.0k | 1.3 | – | – | – | 0.22 |
-| Precog | 4.6k | 9.0k | 1.3 | 0.77 | 165 | 3.1 GiB | 0.51 |
-| Solace PubSub+ Standard (HA) | 4.6k | 9.3k | 1.3 | 1.75 | 378 | 4.4 GiB | 0.71 |
-| Apache Kafka | 4.6k | 9.3k | 1.3 | 2.37 | 511 | 6.9 GiB | 0.80 |
-<!-- /TABLE-0.1x-RES -->
-
-Every message was delivered to both subscribers, once and in order, by all three. At this rate
-Solace's median (3.1 ms) sits between Precog's (1.6 ms) and Kafka's (5.1 ms), and its p99 (45 ms)
-is level with Kafka's, but its p99.9 (488 ms) and worst case (0.9 s) are the highest of the three.
-Its two message-routing brokers used 1.75 cores for 4.6k msg/s. (Its Go client runs with Go's
-default garbage collector, unlike the others: Solace's API frees C memory in finalizers.)
-
 ## Throughput at saturation
 
 The replay asks how a system behaves at the market's own rate. This run asks how much it can
@@ -187,8 +150,7 @@ falls further behind loses messages, and the table shows it.
 - **Pulsar** reaches 142k msg/s with its Go client using both client cores (⚠), so its own
   ceiling may be higher; its client resent 256k messages after timeouts (duplicates).
 - **QuestDB** ingests 81k msg/s on one node; **Valkey** 64k, its primary single-threaded and
-  waiting for a replica per batch. Solace PubSub+ is not in this run: its free edition stops at
-  a licence cap of 10k msg/s, which says nothing about the broker.
+  waiting for a replica per batch.
 - Memory here is resident memory (RSS), without page cache. Latency at saturation is mostly
   queueing behind the 200,000 outstanding messages; the replay is the place to compare latency.
 
@@ -268,7 +230,6 @@ containers of a system share the same 3 CPU cores; the benchmark client has its 
 | RabbitMQ Streams | 4.2 | 3 replicas, majority confirms | rabbitmq-stream-go-client |
 | Apache Iggy | 0.10.1-edge.2 (pre-release) | VSR, RF 3, durability `replicated` | iggy Go SDK (same tag) |
 | Valkey Streams | 9.0 | primary + 2 replicas, `WAIT 1` per batch, AOF every second | valkey-go |
-| Solace PubSub+ Standard | 10.26.0 (0.1× scenario only) | HA group: primary + backup spool every message, monitor arbitrates; acked once both spools have it | solace.dev/go/messaging (CGo) |
 | QuestDB | 10.2.0 | **one node, one copy** (replication is Enterprise-only); WAL, no fsync. Not a broker: subscribers poll with SQL | go-questdb-client (ILP/HTTP), pgx |
 
 Why these, and why not RocketMQ, Aeron, AutoMQ, WarpStream and others:
@@ -287,7 +248,7 @@ scripts/run.sh precog
 scripts/run-all.sh replay-1x
 ```
 
-The other scenarios: `replay-0.1x`, `saturate` (3 runs of each system, about 3.5 hours) and
+The other scenarios: `saturate` (3 runs of each system, about 3.5 hours) and
 `saturate-dedup` (Precog and NATS JetStream with two duplicate feeds), for example:
 
 ```bash

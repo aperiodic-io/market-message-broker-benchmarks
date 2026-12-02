@@ -1,7 +1,0 @@
-BROKERS=solace-0:55555,solace-1:55555
-# Solace's Go API is CGo: its own binary, in an image with a new enough glibc
-BENCH_BIN=mdbench-solace
-BENCH_IMAGE=public.ecr.aws/docker/library/ubuntu:24.04
-# Solace's Go API frees C memory in finalizers: run its client with Go's default garbage
-# collector (the harness otherwise collects only near a memory limit, which starves them)
-BENCH_GOGC=100

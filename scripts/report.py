@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Display names and a fixed order (colours follow the system, never its rank).
 NAMES = {
     "precog": "Precog", "kafka": "Apache Kafka", "redpanda": "Redpanda", "nats": "NATS JetStream",
-    "pulsar": "Apache Pulsar", "rabbitmq": "RabbitMQ Streams", "iggy": "Apache Iggy", "valkey": "Valkey Streams", "questdb": "QuestDB (1 node, 1 copy)", "solace": "Solace PubSub+ Standard (HA)",
+    "pulsar": "Apache Pulsar", "rabbitmq": "RabbitMQ Streams", "iggy": "Apache Iggy", "valkey": "Valkey Streams", "questdb": "QuestDB (1 node, 1 copy)",
     "null": "harness floor (no broker)",
     "precog-st": "Precog (single-threaded runtime)",
 }

@@ -5,7 +5,6 @@
 #
 # Scenarios:
 #   replay-1x       the market as it was: 3 + 15 minutes per system (~20 minutes)
-#   replay-0.1x     the same at a tenth of the rate (under Solace Standard's 10k msg/s cap)
 #   saturate        as fast as each system takes the messages: RUNS (3) runs of 1 + 5 minutes
 #   saturate-dedup  the same with every message published by two feed handlers, deduplicated
 #                   by the system (NATS JetStream, Precog)
@@ -17,7 +16,6 @@ systems=("$@")
 runs=1
 case $scenario in
   replay-1x) args=(-scale 1); default=(null precog kafka redpanda nats pulsar rabbitmq iggy valkey questdb) ;;
-  replay-0.1x) args=(-scale 0.1); default=(null solace precog kafka) ;;
   saturate|saturate-dedup)
     # The client gets 2 cores so that it is not the limit, the system the other 2. 8 publishers
     # and up to SAT_IN_FLIGHT messages unacknowledged, so that no client-side pipeline caps a

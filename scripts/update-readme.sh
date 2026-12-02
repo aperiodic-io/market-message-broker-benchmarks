@@ -2,7 +2,6 @@
 # Regenerate a scenario's tables (results/<scenario>/README.md) and charts, and fill README.md's
 # tables between their markers:
 #   replay-1x:   <!-- TABLE --> (latency), <!-- TABLE-RES --> (CPU, memory, throughput)
-#   replay-0.1x: <!-- TABLE-0.1x -->, <!-- TABLE-0.1x-RES -->
 #   saturate:    <!-- TABLE-SAT -->
 #   saturate-dedup: <!-- TABLE-DEDUP -->
 set -euo pipefail
@@ -36,6 +35,5 @@ case $scenario in
     printf '## Latency\n\n%s\n\n## CPU, memory and throughput\n\n%s\n' "$lat" "$res" > "$root/results/$scenario/README.md"
     case $scenario in
       replay-1x) fill TABLE "$lat"; fill TABLE-RES "$res" ;;
-      replay-0.1x) fill TABLE-0.1x "$lat"; fill TABLE-0.1x-RES "$res" ;;
     esac ;;
 esac

@@ -16,7 +16,6 @@ require (
 	github.com/twmb/franz-go/pkg/kadm v1.20.0
 	github.com/valkey-io/valkey-go v1.0.80
 	golang.org/x/sys v0.50.0
-	solace.dev/go/messaging v1.10.1
 )
 
 require (
