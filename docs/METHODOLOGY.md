@@ -100,7 +100,7 @@ with the disk written behind. That is Kafka's default, and how most market-data 
 | NATS JetStream | R3 file streams (Raft quorum), default `sync_interval` (2 min) |
 | Pulsar | ensemble 3, write quorum 3, ack quorum 2, bookie `journalSyncData=false`; ledgers roll every 20k entries and bookie GC runs every minute so acknowledged data is reclaimed during the run (the first attempt filled the VM's disk), and the bookies' disk-full threshold is set by the space actually left |
 | RabbitMQ Streams | 3 replicas, publish confirmed by a majority; streams never fsync per message |
-| Iggy | VSR cluster, replication factor 3, durability `replicated` (quorum commit, no storage barrier); memory budgets sized for a 3 GB node (memory pool 512 MiB, WAL budget 128 MiB per partition, served-transfer and repair caches 256 MiB), because with its defaults two nodes were OOM-killed at 3 GB in the first attempt |
+| Iggy | 0.10.1-edge.2, the newest build (a pre-release; its Go SDK from the same tag). VSR cluster, replication factor 3, durability `replicated` (quorum commit, no storage barrier); memory budgets sized for a 3 GB node: journals 1 GiB (the default is 8 GiB per node, which is what OOM-killed 0.10.0 here twice), memory pool 512 MiB, WAL budget 128 MiB per partition, served-transfer and repair caches 256 MiB (`systems/iggy/make-config.py`) |
 | Valkey | primary + 2 replicas, `WAIT 1` after each pipelined batch (2 copies in memory), AOF `everysec` |
 | QuestDB | **one node, one copy** (open-source QuestDB has no replication); WAL tables, commit mode `nosync`. It gets the 3 cores and 9 GB the others' three nodes share |
 | Solace PubSub+ Standard (0.1× scenario) | HA group: primary and backup both spool guaranteed messages (acked once both have them), a monitor arbitrates; 3.5 + 3.5 + 2 GB. The free edition caps ingress at 10,000 msg/s, hence the 0.1× scenario. Its open-files start-up check is waived with Solace's `POST_IGNORE_NOFILE_ULIMIT_CHECK` (the VM caps open files at 20,000; ~20 connections are used) |
@@ -131,31 +131,53 @@ queued while the previous request is in flight:
 
 The replay asks what a system feels like at the market's own rate. The saturation scenario asks
 how much it can take: the same messages (the replay's 38.2 million, looped with fresh sequence
-numbers so every message stays unique), the same topics, publishers and two subscribers, but sent
-**as fast as the system takes them**. Each run has 1 minute of warm-up and 3 measured minutes.
+numbers so every message stays unique), the same topics and two subscribers, but sent **as fast
+as the system takes them**.
 
-- **Back-pressure sets the pace.** At most 100,000 messages may be unacknowledged at once (enough
-  to reach every system's plateau: Precog gave 510k msg/s with 20,000, 623k with 100,000 and 674k
-  with 300,000, while latency tripled); the
-  publishers send whenever there is room. A system's throughput is the rate at which it
-  acknowledges (durably, in the same durability class as the replay) and delivers.
-- **Throughput** is acknowledged messages per second over the measured window, with the
-  quietest second shown too (a system that stalls shows a low one); delivered is the rate at
-  subscriber 0. Latency is measured from the actual send time; at saturation it is mostly
-  queueing.
-- **The client must not be the limit**, or every system would measure the client. With one core
-  the client topped out near 320k msg/s, so in this scenario the client gets **2 cores** and the
-  system **2** (CPUs 0–1, shared by all of its containers). Each result records the client's
-  CPU; a saturated client would be flagged.
+- **Repeated, long runs.** Each system runs **3 times**, each 1 minute of warm-up and **5
+  measured minutes** (the harness floor and Solace, whose limit is a licence cap, once). The
+  tables show the median run and the range across runs, and two steadiness figures from the
+  per-second acknowledgements: the **sustained floor**, the 5th percentile of 10-second
+  windows (a system that stalls for a few seconds shows a low one), and the coefficient of
+  variation per second.
+- **Back-pressure sets the pace.** **8 publishers** send whenever there is room for more, with up
+  to **200,000 messages unacknowledged**. A system's throughput is the rate at which it
+  acknowledges (durably, in the same durability class as the replay) and delivers. Kafka's
+  throughput was the same with 100,000 and 200,000 outstanding (CPU-bound); Precog's rose with
+  the window (latency-bound), and 200,000 is where its gains flattened.
+- **The client must not be the limit.** The client gets **2 cores** and the system **2** (CPUs
+  0–1, shared by all of its containers). On its own the client delivers 1.3 million msg/s, and
+  at saturation it records latency for one message in eight (chosen by sequence number) while
+  counting every message and checking every message for loss, duplication and order. Each result
+  records the client's CPU; a saturated client is flagged.
+- **Precog is tuned at both layers for this scenario**, as its README advises for peak
+  throughput: a build of the latest main (12f8a48) with the multi-threaded runtime, and its Go
+  client from the same commit with a non-blocking acknowledgement API (`Reap`, `Oldest`,
+  `Reaped`; vendored in `third_party/precog-client-go`, proposed upstream in
+  aperiodic-io/precog#501), so that the driver learns of each ack without blocking on `Sync`.
+  The replay used the pinned release image and its single-threaded runtime.
 - **Retention is capped** so that minutes at full speed fit the disk: Kafka and Redpanda 128 MB
-  per partition (32 MB segments), NATS 128 MB per stream, RabbitMQ 128 MB per stream, Precog its
-  usual 4 GB per node, Pulsar deletes what every subscription has acknowledged, Valkey trims each
-  stream to 200k entries in memory. Market-data pipelines keep short, byte-capped retention too.
-- **Precog's Go client reports acknowledgements lazily** (only when it needs a slot, or on
-  `Sync`), which would stall a sender that waits for acks; in this scenario its driver syncs
-  whenever its queue is empty (`-opt sync_idle=true`). The replay does not use this.
+  per partition (32 MB segments; Kafka checks retention every 10 s and deletes removed segments
+  after 1 s), NATS 128 MB per stream, RabbitMQ 128 MB per stream, Precog its usual 4 GB per node,
+  Pulsar deletes what every subscription has acknowledged, Valkey trims each stream to 200k
+  entries in memory. A subscriber that falls more than that far behind loses messages, and the
+  tables show it. Market-data pipelines keep short, byte-capped retention too.
+- **The disk** sustains about 0.5 GB/s with `fdatasync` (1.1 GB/s direct); three copies of
+  600k msg/s are about 0.4 GB/s, so near the top every system also competes for it.
 - **Memory**: the results record both the containers' memory less inactive page cache (what
-  `docker stats` shows) and their processes' resident memory without page cache (RSS).
+  `docker stats` shows) and their processes' resident memory without page cache (RSS); the
+  saturation tables show RSS.
+
+### Duplicated feed handlers
+
+Trading systems often run two feed handlers on the same exchange feed (A/B redundancy) and rely
+on deduplication downstream. In this variant every message is published by **two independent
+sets of publishers** with the same dedup id (its symbol, channel and sequence number), and the
+system must keep one copy: **NATS JetStream** (`Nats-Msg-Id`, a 2-minute duplicate window) and
+**Precog** (dedup ids, `dedup_window_ms` 2 minutes). Kafka's idempotent producer and Redpanda
+deduplicate only a producer's own retries, not copies from another producer, so they are not in
+this variant. The subscribers count any copy that slips through as a duplicate; throughput is
+reported as unique messages per second (copies acknowledged ÷ 2).
 
 ## The machine
 
