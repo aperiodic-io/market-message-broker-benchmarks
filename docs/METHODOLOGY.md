@@ -245,12 +245,15 @@ measurement. Each finding below changed the benchmark:
   every replicated write. The kernel of the test VM has no `netem`, so this was not emulated.
   Absolute latencies are therefore lower than a real deployment's; the comparison between
   systems is what this measures.
-- **One run per system.** Each run is 18 minutes; numbers from a second run of the same system
-  differ by a few percent at the median and more in the tails.
-- **Partitions.** Kafka-style systems pay per partition batch. With 6 partitions per topic
-  and symbol keys, a 1 ms window holds about one message per partition at these rates, so
-  their CPU goes to per-batch overhead. Fewer partitions, or a longer linger, would cut it
-  at the cost of parallelism or latency.
+- **One replay run per system.** Each run is 18 minutes; a second run of the same system
+  differs by a few percent at the median and more in the tails (Precog's release image: p99
+  27 ms on one day, 47 ms on the next). Saturation numbers are the median of three runs.
+- **Partitions and linger.** Kafka-style systems pay per produce request. With 6 partitions
+  per topic, symbol keys and a 1 ms linger, Kafka's batches carry 3–9 records at the replay's
+  rates (measured: `-opt batch_stats=true`), and its brokers are CPU-bound at about 4,000
+  produce requests a second. With its default 5 ms linger its median halves and its cascade
+  p99 drops from about 60 ms to 21 ms, level with Precog's; Precog at 5 ms keeps a similar
+  tail, a higher median (3.6 ms) and less CPU. The README's Kafka analysis has the numbers.
 - **Replica placement.** No system was tuned beyond the settings above. Each vendor's tuning
   guide could improve its numbers; the drivers accept options (`-opt key=value`) to try.
 - **Crypto, one venue.** The profile is one exchange's top 50 symbols. A desk that takes many

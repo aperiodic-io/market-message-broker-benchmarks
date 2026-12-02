@@ -21,9 +21,10 @@ order.**
 - **Precog has the lowest p99 in calm and in the cascade: 4 ms and 37 ms**, using **1.15 of its 3
   cores**; every other system used 2.2–2.9 of its 3 cores, most of them close to saturation.
 - **Kafka** is steady but slow at the median (13 ms), with its brokers at 2.8 of 3 cores: with 18
-  symbol-keyed partitions, a 1 ms batch holds about one message per partition, so the CPU goes to
-  per-batch work. Its p99.9 (149 ms) and worst case (500 ms) are the lowest measured, slightly
-  below Precog's 176 ms and 594 ms.
+  symbol-keyed partitions and a 1 ms linger its batches carry 3–9 records, so the CPU goes to
+  per-request work. Its p99.9 (149 ms) and worst case (500 ms) are the lowest measured, slightly
+  below Precog's 176 ms and 594 ms. With its own default linger, 5 ms, its median halves and its
+  cascade p99 comes level with Precog's ([why](#why-kafka-is-slow-in-the-replay-and-fastest-at-saturation)).
 - **Apache Iggy** (0.10.1-edge.2, its newest build) is next in the cascade: 88 ms p99, 8.6 ms
   median, on 2.7 of its 3 cores. (Its 0.10.0 release was OOM-killed at 3 GB per node here.)
 - **Redpanda** and **Valkey** have the fastest medians (2.9 ms and 0.87 ms), but their p99 grows
@@ -55,6 +56,14 @@ order.**
 | Valkey Streams | 0.87 | 371 | 1.4 s | 1.8 s | 13.9 | 201 | 439 | all, in order |
 | RabbitMQ Streams | 169 | 4.6 s | 6.1 s | 6.7 s | 374 | 3.9 s | 569 | all, in order |
 <!-- /TABLE -->
+
+**Precog's row is its release image** (`ghcr.io/aperiodic-io/precog@sha256:33cab9d4…`) with the
+release-era Go client, as measured. The tree now runs Precog's published image of main at
+12f8a48, whose client the benchmark uses (the release speaks an older peer protocol); on the
+same day, main's replay had a p99 of 211 ms, p99.9 1.8 s and worst case 2.6 s against the
+release's 47 ms, 279 ms and 592 ms, with acknowledgement stalls in the cascade
+(aperiodic-io/precog#527, [`results/precog-build-comparison/`](results/precog-build-comparison/)).
+To reproduce the row, run the benchmark at commit eb249d2.
 
 **Apache Iggy** runs 0.10.1-edge.2, the newest pre-release, with its memory budgets sized for
 3 GB nodes (`systems/iggy/make-config.py`). Its 0.10.0 release did not finish: two of three nodes
@@ -138,7 +147,8 @@ falls further behind loses messages, and the table shows it.
 <!-- /TABLE-SAT -->
 
 - **Kafka (596k msg/s), Redpanda (474k) and Precog (396k)** take the most with nothing lost.
-  Kafka's throughput did not rise with a larger window; Precog's rose with it, its brokers on
+  Kafka, so CPU-bound in the replay, uses less CPU here at 15× the rate: its batches fill
+  ([why](#why-kafka-is-slow-in-the-replay-and-fastest-at-saturation)). Its throughput did not rise with a larger window; Precog's rose with it, its brokers on
   under 1 of their 2 cores and its acknowledgements taking 0.3 s at the median, longer than
   delivery to the subscribers (0.18 s): its limit is the latency of its acknowledgement path,
   not CPU. Precog is the steadiest of the three
@@ -193,6 +203,38 @@ unique messages per second (copies acknowledged ÷ 2); 3 runs of 5 minutes each.
   copy that arrives while the first is still being replicated is refused with error 10158
   ("duplicate message id is in process"); the driver counts that as deduplicated.
 
+### Why Kafka is slow in the replay and fastest at saturation
+
+Kafka's brokers used **fewer cores at 596k msg/s (1.60 of 2) than in the replay at 38k msg/s
+(2.77 of 3)**. Its cost follows produce requests, not messages, and what a request carries depends
+on the load. Counting what the producers wrote (`-opt batch_stats=true`) on 4 minutes of the
+replay around the cascade start, and at saturation
+([`results/kafka-analysis/`](results/kafka-analysis/)):
+
+| Kafka | msg/s | produce requests/s | records per batch | broker cores | broker CPU per message | e2e p50 |
+|---|---:|---:|---:|---:|---:|---:|
+| replay, linger 1 ms (as benchmarked) | 18k → 67k | ~4,000, flat | 3 → 9 | 2.73 of 3 | 58 µs | 14 ms |
+| replay, linger 5 ms (Kafka's default) | 18k → 67k | ~2,100, flat | 5 → 14 | 2.32 of 3 | 49 µs | 6.3 ms |
+| saturation | 577k | ~900 | ~200 | 1.77 of 2 | 3.1 µs | 206 ms |
+
+In the replay the brokers are CPU-bound at about 4,000 produce requests a second (plus the
+replicas' and subscribers' fetches), whatever the message rate: when the cascade triples the
+rate, batches grow from 3 to 9 records instead, and messages wait. At saturation, with 200,000
+messages outstanding, every batch carries about 200 records and the per-request cost all but
+vanishes: full batches written sequentially are what Kafka is built for.
+
+The 1 ms linger, the benchmark's setting for every client that has one, costs Kafka in the
+replay. On the same 4-minute window, with each system's linger at 1 ms and at 5 ms (minutes
+after the first; Precog's release image):
+
+| | linger 1 ms: p50 / per-minute p99 / broker cores | linger 5 ms: p50 / per-minute p99 / broker cores |
+|---|---|---|
+| Precog | 1.4 ms / 31, 22, 79 ms / 1.27 | 3.6 ms / 14, 23, 12 ms / 0.73 |
+| Apache Kafka | 14.2 ms / 70, 60, 58 ms / 2.73 | 6.3 ms / 44, 21, 22 ms / 2.32 |
+
+At 5 ms Kafka's tail through the cascade is level with Precog's, and its median within 3 ms;
+Precog keeps the lower median at 1 ms and uses a third of Kafka's CPU at either setting.
+
 ## What is replayed
 
 The message stream is synthesised from a profile calibrated on public data (only the small
@@ -222,7 +264,7 @@ containers of a system share the same 3 CPU cores; the benchmark client has its 
 
 | System | Version | Replication as configured | Go client |
 |---|---|---|---|
-| Precog | replays: `ghcr.io/aperiodic-io/precog` (pinned release); saturation: a build of main (12f8a48), multi-threaded runtime | leaderless, acked on 2 of 3, fsync within 100 ms | precog-client/go (replays: the release-era client; saturation: from main, with a non-blocking ack API) |
+| Precog | replay results: the pinned release image; saturation results and the tree: Precog's published image of main at 12f8a48 (multi-threaded runtime at saturation) | leaderless, acked on 2 of 3, fsync within 100 ms | precog-client/go (replays: the release-era client; saturation: from main, with a non-blocking ack API) |
 | Apache Kafka | 4.2.0 (KRaft) | RF 3, `acks=all`, `min.insync.replicas=2` | franz-go |
 | Redpanda | 25.3.1 | Raft RF 3, `write_caching_default=true` | franz-go |
 | NATS JetStream | 2.12 | R3 streams | nats.go |
