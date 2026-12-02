@@ -44,6 +44,8 @@ for line in lines:
         line = "pin_cores = false"
     elif section == "memory_pool" and key == "size":
         line = 'size = "512 MiB"'
+    elif section == "data_maintenance.messages" and key == "interval":
+        line = 'interval = "10 s"'  # enforce retention every 10 s (default 1 min)
     elif key in budgets:
         line = f"{key} = {budgets[key]}"
     text.append(line)
@@ -58,6 +60,7 @@ header = f"""# Apache Iggy {version} server config, made by make-config.py from 
 # core/server/config.toml: a 3-node VSR cluster on the benchmark network; HTTP, QUIC and
 # WebSocket off; shards not pinned (the three nodes share their CPUs); memory budgets sized for a
 # 3 GB node (memory pool 512 MiB, WAL 128 MiB per partition, served-transfer and repair caches
-# 256 MiB, client request queue 64 MiB, journals 1 GiB, WAL reload 512 MiB).
+# 256 MiB, client request queue 64 MiB, journals 1 GiB, WAL reload 512 MiB); retention enforced
+# every 10 s.
 """
 open(out, "w").write(header + body)

@@ -2,7 +2,8 @@
 # core/server/config.toml: a 3-node VSR cluster on the benchmark network; HTTP, QUIC and
 # WebSocket off; shards not pinned (the three nodes share their CPUs); memory budgets sized for a
 # 3 GB node (memory pool 512 MiB, WAL 128 MiB per partition, served-transfer and repair caches
-# 256 MiB, client request queue 64 MiB, journals 1 GiB, WAL reload 512 MiB).
+# 256 MiB, client request queue 64 MiB, journals 1 GiB, WAL reload 512 MiB); retention enforced
+# every 10 s.
 # Licensed to the Apache Software Foundation (ASF) under one
 # or more contributor license agreements.  See the NOTICE file
 # distributed with this work for additional information
@@ -37,7 +38,7 @@ heartbeat_interval = "5s"
 cleaner_enabled = true
 
 # Interval for running the message cleaner.
-interval = "1 m"
+interval = "10 s"
 
 # HTTP server configuration
 [http]
