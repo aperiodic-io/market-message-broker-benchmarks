@@ -17,9 +17,8 @@ One 4-vCPU VM; each system's containers share 3 cores and the benchmark client h
 subscribers. Latency is end to end, from the moment the message was due to be published (so a
 broker that pushes back pays for it) to the moment the subscriber has it.
 
-**Every system that finished delivered all 38.2 million messages to both subscribers, exactly
-once and in order.** Apache Iggy did not finish: two of its three nodes were OOM-killed at the
-3 GB per-node cap within minutes, in both attempts.
+**Every system delivered all 38.2 million messages to both subscribers, exactly once and in
+order.**
 
 - **Precog has the lowest p99 in calm and in the cascade: 4 ms and 37 ms**, using **1.15 of its 3
   cores**; every other system used 2.2–2.9 of its 3 cores, most of them close to saturation.
@@ -27,6 +26,8 @@ once and in order.** Apache Iggy did not finish: two of its three nodes were OOM
   symbol-keyed partitions, a 1 ms batch holds about one message per partition, so the CPU goes to
   per-batch work. Its p99.9 (149 ms) and worst case (500 ms) are the lowest measured, slightly
   below Precog's 176 ms and 594 ms.
+- **Apache Iggy** (0.10.1-edge.2, its newest build) is next in the cascade: 88 ms p99, 8.6 ms
+  median, on 2.7 of its 3 cores. (Its 0.10.0 release was OOM-killed at 3 GB per node here.)
 - **Redpanda** and **Valkey** have the fastest medians (2.9 ms and 0.87 ms), but their p99 grows
   15× once the cascade starts (125 ms and 201 ms).
 - **Pulsar**, **NATS JetStream** and **QuestDB** run at 270–400 ms p99 through the cascade;
@@ -54,10 +55,10 @@ once and in order.** Apache Iggy did not finish: two of its three nodes were OOM
 | RabbitMQ Streams | 169 | 4.6 s | 6.1 s | 6.7 s | 374 | 3.9 s | 569 | all, in order |
 <!-- /TABLE -->
 
-**Did not finish: Apache Iggy 0.10** (3-node VSR cluster). Two nodes were OOM-killed at the 3 GB
-cap about two minutes into the warm-up, leaving no quorum; with the default config and again
-with its memory budgets reduced for 3 GB nodes. Its memory grew with the data stored (3.1 GB
-resident with 0.56 GB stored). Evidence: [`results/raw/replay-1x/iggy-oom.txt`](results/raw/replay-1x/iggy-oom.txt).
+**Apache Iggy** runs 0.10.1-edge.2, the newest pre-release, with its memory budgets sized for
+3 GB nodes (`systems/iggy/make-config.py`). Its 0.10.0 release did not finish: two of three nodes
+were OOM-killed about two minutes in, in both attempts (its journals default to 8 GiB per node).
+Evidence: [`results/raw/replay-1x/iggy-oom.txt`](results/raw/replay-1x/iggy-oom.txt).
 
 - **Calm** and **cascade** minutes: the median of the per-minute p99s before and after the
   cascade starts (the message rate triples within a minute, 10 minutes into the replay).
@@ -182,6 +183,34 @@ disk. Iggy is left out (it could not finish the replay).
 - Memory here is resident memory (RSS), without page cache. Latency at saturation is mostly
   queueing behind the 100,000 outstanding messages; the replay is the place to compare latency.
 
+### Two feed handlers, one copy: broker-side deduplication
+
+Trading systems often run two feed handlers on the same exchange feed (A/B redundancy) and
+deduplicate downstream. In this variant of the saturation run every message is published twice,
+by two independent sets of 8 publishers, with the same dedup id (symbol, channel, sequence
+number), and the system has to keep one copy. Only **Precog** (`dedup_window_ms`, here 2 minutes)
+and **NATS JetStream** (`Nats-Msg-Id`, a 2-minute duplicate window) deduplicate across producers;
+Kafka's and Redpanda's idempotent producers only drop a producer's own retries. Throughput is
+unique messages per second (copies acknowledged ÷ 2); 3 runs of 5 minutes each.
+
+<!-- TABLE-DEDUP -->
+| System | unique msg/s (copies acked / 2), median of runs | range across runs | MB/s | sustained floor (worst 10 s, p5) | variation per second | delivered msg/s (subscriber 0) | e2e p50 (ms) | e2e p99 | broker CPU (cores of 2) | broker CPU per message (µs) | broker memory (RSS), peak | delivered, worst run | client CPU, busiest 10 s (of 2) |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| Precog | **229k** | 211k–242k (3 runs) | 47 | 197k | 18% | 229k | 201 | 585 | 1.00 | 4.4 | 4.2 GiB | 13,800 duplicates, 4,145,374 out of order | 1.72 |
+| NATS JetStream | **26k** | 24k–27k (3 runs) | 6 | 20k | 48% | 23k | 1.4 s | 165.8 s | 1.97 | 75.0 | 9.4 GiB | **526,155 missing**, 65 out of order, 9 publishes failed | 1.03 |
+<!-- /TABLE-DEDUP -->
+
+- **Precog keeps one copy of 229k msg/s** (211k–242k across runs) while acknowledging 458k
+  copies/s, more copies than the 396k msg/s it stores without deduplication: a duplicate is
+  checked and answered, not stored, replicated or delivered. Nothing was lost; in one run of
+  three, **13,800 duplicates (0.018%) got through** to both subscribers, the other two runs had
+  none. About 5% of messages reach subscribers before a lower sequence number of the same
+  symbol, since either feed's copy may be the one kept (NATS kept sequence order).
+- **NATS JetStream keeps one copy of 26k msg/s** (24k–27k), its servers CPU-bound; its
+  subscribers fell behind and 526k unread messages aged out of the 128 MB streams. A second
+  copy that arrives while the first is still being replicated is refused with error 10158
+  ("duplicate message id is in process"); the driver counts that as deduplicated.
+
 ## What is replayed
 
 The message stream is synthesised from a profile calibrated on public data (only the small
@@ -211,13 +240,13 @@ containers of a system share the same 3 CPU cores; the benchmark client has its 
 
 | System | Version | Replication as configured | Go client |
 |---|---|---|---|
-| Precog | `ghcr.io/aperiodic-io/precog` (pinned) | leaderless, acked on 2 of 3, fsync within 100 ms | precog-client/go |
+| Precog | replays: `ghcr.io/aperiodic-io/precog` (pinned release); saturation: a build of main (12f8a48), multi-threaded runtime | leaderless, acked on 2 of 3, fsync within 100 ms | precog-client/go; saturation: from main with a non-blocking ack API ([`third_party/precog-client-go`](third_party/precog-client-go)) |
 | Apache Kafka | 4.2.0 (KRaft) | RF 3, `acks=all`, `min.insync.replicas=2` | franz-go |
 | Redpanda | 25.3.1 | Raft RF 3, `write_caching_default=true` | franz-go |
 | NATS JetStream | 2.12 | R3 streams | nats.go |
 | Apache Pulsar | 4.2.4 | ensemble 3 / write quorum 3 / ack quorum 2, journal fsync off | pulsar-client-go |
 | RabbitMQ Streams | 4.2 | 3 replicas, majority confirms | rabbitmq-stream-go-client |
-| Apache Iggy | 0.10.0 | VSR, RF 3, durability `replicated` | iggy Go SDK |
+| Apache Iggy | 0.10.1-edge.2 (pre-release) | VSR, RF 3, durability `replicated` | iggy Go SDK (same tag) |
 | Valkey Streams | 9.0 | primary + 2 replicas, `WAIT 1` per batch, AOF every second | valkey-go |
 | Solace PubSub+ Standard | 10.26.0 (0.1× scenario only) | HA group: primary + backup spool every message, monitor arbitrates; acked once both spools have it | solace.dev/go/messaging (CGo) |
 | QuestDB | 10.2.0 | **one node, one copy** (replication is Enterprise-only); WAL, no fsync. Not a broker: subscribers poll with SQL | go-questdb-client (ILP/HTTP), pgx |
