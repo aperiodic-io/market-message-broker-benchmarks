@@ -160,6 +160,7 @@ disk. Iggy is left out (it could not finish the replay).
 | Redpanda | **474k** | 472k–511k (3 runs) | 97 | 400k | 39% | 474k | 252 | 1.6 s | 1.17 | 2.5 | 8.0 GiB | all, in order | 1.48 |
 | Precog | **396k** | 389k–427k (3 runs) | 80 | 331k | 19% | 396k | 182 | 1.8 s | 0.96 | 2.4 | 2.9 GiB | all, in order | 1.51 |
 | RabbitMQ Streams | **276k** | 246k–283k (3 runs) | 56 | 229k | 20% | 266k | 11.2 s | 35.7 s | 1.88 | 6.8 | 3.1 GiB | **15,003,149 missing** | 1.84 |
+| Precog (single-threaded runtime) | **229k** | 184k–297k (3 runs) | 47 | 116k | 34% | 229k | 297 | 4.2 s | 0.66 | 2.9 | 2.8 GiB | all, in order | 1.38 |
 | Apache Pulsar | **142k** | 133k–152k (3 runs) | 29 | 126k | 28% | 136k | 1.7 s | 67.8 s | 1.11 | 7.8 | 5.2 GiB | 255,540 duplicates | 1.95 ⚠ saturated |
 | QuestDB (1 node, 1 copy) | **81k** | 77k–85k (3 runs) | 17 | 64k | 24% | 81k | 118 | 5.7 s | 1.88 | 23.4 | 3.4 GiB | all, in order | 0.72 |
 | Valkey Streams | **64k** | 64k–67k (3 runs) | 13 | 38k | 41% | 46k | 22.2 s | 43.3 s | 1.96 | 30.6 | 8.0 GiB | **5,942,185 missing** | 0.46 |
