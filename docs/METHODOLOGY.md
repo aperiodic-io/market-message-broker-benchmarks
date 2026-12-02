@@ -135,7 +135,8 @@ numbers so every message stays unique), the same topics and two subscribers, but
 as the system takes them**.
 
 - **Repeated, long runs.** Each system runs **3 times**, each 1 minute of warm-up and **5
-  measured minutes** (the harness floor and Solace, whose limit is a licence cap, once). The
+  measured minutes** (the harness floor once). Solace PubSub+ is left out: its free edition's
+  10k msg/s licence cap would be its result. The
   tables show the median run and the range across runs, and two steadiness figures from the
   per-second acknowledgements: the **sustained floor**, the 5th percentile of 10-second
   windows (a system that stalls for a few seconds shows a low one), and the coefficient of

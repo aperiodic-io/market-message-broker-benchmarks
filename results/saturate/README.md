@@ -11,4 +11,3 @@
 | QuestDB (1 node, 1 copy) | **81k** | 77k–85k (3 runs) | 17 | 64k | 24% | 81k | 118 | 5.7 s | 1.88 | 23.4 | 3.4 GiB | all, in order | 0.72 |
 | Valkey Streams | **64k** | 64k–67k (3 runs) | 13 | 38k | 41% | 46k | 22.2 s | 43.3 s | 1.96 | 30.6 | 8.0 GiB | **5,942,185 missing** | 0.46 |
 | NATS JetStream | **53k** | 48k–62k (3 runs) | 11 | 46k | 37% | 34k | 6.6 s | 177.9 s | 1.96 | 36.7 | 12.3 GiB | **3,384,458 missing**, 31 publishes failed | 0.80 |
-| Solace PubSub+ Standard (HA) | **10k** | 1 run | 2 | 10.0k | 2% | 10k | 195 | 2.5 s | 1.06 | 105.8 | 4.0 GiB | all, in order | 0.60 |

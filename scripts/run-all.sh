@@ -27,7 +27,7 @@ case $scenario in
     export PRECOG_IMAGE=${PRECOG_IMAGE:-precog-node:main} PRECOG_RUNTIME=multi-thread
     args=(-saturate -warmup 1 -minutes "${SAT_MINUTES:-5}" -drain 60s -shards 8 -in-flight "${SAT_IN_FLIGHT:-200000}")
     runs=${RUNS:-3}
-    default=(null precog kafka redpanda nats pulsar rabbitmq iggy valkey questdb solace)
+    default=(null precog kafka redpanda nats pulsar rabbitmq iggy valkey questdb)
     if [ "$scenario" = saturate-dedup ]; then
       args+=(-dup-feeds 2); default=(precog nats)
       export PRECOG_CONFIG=./cluster-dedup.json
@@ -38,7 +38,7 @@ esac
 mkdir -p "$root/results/$scenario"
 for s in "${systems[@]}"; do
   n=$runs
-  case $s in null|solace) n=1 ;; esac  # the harness's ceiling and a licence cap: one run each
+  case $s in null) n=1 ;; esac  # the harness's own ceiling: one run
   for i in $(seq 1 "$n"); do
     label="$scenario/$s"; [ "$runs" -gt 1 ] && label="$scenario/$s-r$i"
     # resume: a run with a result is not run again (FORCE=1 runs it anyway)
