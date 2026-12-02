@@ -143,8 +143,8 @@ as the system takes them**.
 - **Back-pressure sets the pace.** **8 publishers** send whenever there is room for more, with up
   to **200,000 messages unacknowledged**. A system's throughput is the rate at which it
   acknowledges (durably, in the same durability class as the replay) and delivers. Kafka's
-  throughput was the same with 100,000 and 200,000 outstanding (CPU-bound); Precog's rose with
-  the window (latency-bound), and 200,000 is where its gains flattened.
+  throughput was the same with 100,000 and 200,000 outstanding; Precog's rose with the window
+  (latency-bound), and 200,000 is where its gains flattened.
 - **The client must not be the limit.** The client gets **2 cores** and the system **2** (CPUs
   0–1, shared by all of its containers). On its own the client delivers 1.3 million msg/s, and
   at saturation it records latency for one message in eight (chosen by sequence number) while
@@ -155,7 +155,12 @@ as the system takes them**.
   client from the same commit with a non-blocking acknowledgement API (`Reap`, `Oldest`,
   `Reaped`; vendored in `third_party/precog-client-go`, proposed upstream in
   aperiodic-io/precog#501), so that the driver learns of each ack without blocking on `Sync`.
-  The replay used the pinned release image and its single-threaded runtime.
+  The replay used the pinned release image and its single-threaded runtime. Controls: the same
+  main build with the single-threaded runtime (row "Precog (single-threaded runtime)", 3 runs);
+  the main build with the earlier protocol, 4 publishers, 100,000 outstanding and 3 minutes
+  (`results/saturate-probe/`, 308k msg/s); and the release image with the earlier client and
+  protocol, re-run the same day (393k msg/s; 594k the day before). The release image cannot
+  run with the new client: they speak different peer protocols.
 - **Retention is capped** so that minutes at full speed fit the disk: Kafka and Redpanda 128 MB
   per partition (32 MB segments; Kafka checks retention every 10 s and deletes removed segments
   after 1 s), NATS 128 MB per stream, RabbitMQ 128 MB per stream, Precog its usual 4 GB per node,

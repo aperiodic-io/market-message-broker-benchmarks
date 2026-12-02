@@ -34,9 +34,12 @@ order.**
   **RabbitMQ Streams** saturates its brokers (3.9 s p99). The Pulsar and RabbitMQ runs also
   saturated the client's core at their busiest (⚠): their Go clients cost the most CPU per
   message, so part of their latency is on the client side.
-- **Throughput at saturation** ([below](#throughput-at-saturation); 2 cores for the system):
-  Kafka 669k msg/s, Precog 594k (on the least CPU: 1.3 µs per message), Redpanda 538k, all with
-  nothing lost; RabbitMQ 347k and NATS 63k lost unread messages when subscribers fell behind.
+- **Throughput at saturation** ([below](#throughput-at-saturation); 2 cores for the system,
+  median of 3 five-minute runs): Kafka 596k msg/s, Redpanda 474k, Precog 396k (the steadiest,
+  on under 1 core and the least memory), all with nothing lost; Iggy, RabbitMQ, Valkey and NATS
+  lost unread messages when their subscribers fell behind.
+- **Two feed handlers, one copy** ([below](#two-feed-handlers-one-copy-broker-side-deduplication)):
+  with every message published twice, Precog keeps one copy of 229k msg/s, NATS JetStream 26k.
 
 ![End-to-end latency by system](docs/img/replay-1x-latency.svg)
 
@@ -142,12 +145,16 @@ default garbage collector, unlike the others: Solace's API frees C memory in fin
 ## Throughput at saturation
 
 The replay asks how a system behaves at the market's own rate. This run asks how much it can
-take: the same messages, topics, publishers and two subscribers, sent **as fast as each system
-accepts them**, with up to 100,000 messages unacknowledged at once (the system's back-pressure
-sets the pace), for 1 minute of warm-up and 3 measured minutes. Here the system gets **2 cores**
-and the client **2**, so the client is not the limit (on its own it pushes 1.3 million msg/s).
-Retention is capped at 128 MB per partition or stream so that minutes at full speed fit the
-disk. Iggy is left out (it could not finish the replay).
+take: the same messages, topics and two subscribers, sent **as fast as each system accepts
+them** by 8 publishers with up to 200,000 messages unacknowledged at once (the system's
+back-pressure sets the pace). Each system runs **3 times, 1 minute of warm-up and 5 measured
+minutes each**; the table shows the median run, the range across runs, and how steady the
+median run was: its **sustained floor** (the 5th percentile of its 10-second windows) and the
+variation of its per-second rate. Here the system gets **2 cores** and the client **2**, so the
+client is not the limit (on its own it pushes 1.25 million msg/s). Retention is capped (128 MB
+per partition or stream for Kafka, Redpanda, NATS and RabbitMQ, 1.5 GB per topic for Iggy, 200k
+entries per stream for Valkey) so that minutes at full speed fit the disk: a subscriber that
+falls further behind loses messages, and the table shows it.
 
 ![Throughput at saturation](docs/img/saturate-throughput.svg)
 
@@ -168,21 +175,33 @@ disk. Iggy is left out (it could not finish the replay).
 | Solace PubSub+ Standard (HA) | **10k** | 1 run | 2 | 10.0k | 2% | 10k | 195 | 2.5 s | 1.06 | 105.8 | 4.0 GiB | all, in order | 0.60 |
 <!-- /TABLE-SAT -->
 
-- **Kafka, Precog and Redpanda** take 540k–670k msg/s with nothing lost, and none of them is
-  CPU-bound (1.57, 0.75 and 1.16 of their 2 cores): with 100,000 messages outstanding their
-  throughput is set by their latency under load. Precog does it on the least CPU, 1.3 µs per
-  message (Kafka 2.4, Redpanda 2.2); given 300,000 outstanding it reached 674k msg/s, with latency
-  three times higher. Kafka, so CPU-bound in the replay, is fastest here: full batches amortise
-  the per-batch work that the replay's trickle could not.
-- **RabbitMQ** acknowledges 347k msg/s but one of its subscribers falls behind, and 5.8 million
-  unread messages age out of the 128 MB streams: in production that subscriber would have lost
-  data. **NATS** saturates its CPU at 63k msg/s and also loses unread messages to retention.
-- **Pulsar** reaches 197k msg/s with its Go client using both client cores (⚠), so its own
-  ceiling may be higher; its client resent 142k messages after timeouts (duplicates).
-- **QuestDB** ingests 154k msg/s on one node; **Valkey** 76k, its primary single-threaded and
+- **Kafka (596k msg/s), Redpanda (474k) and Precog (396k)** take the most with nothing lost.
+  Kafka's throughput did not rise with a larger window; Precog's rose with it, its brokers on
+  under 1 of their 2 cores and its acknowledgements taking 0.3 s at the median, longer than
+  delivery to the subscribers (0.18 s): its limit is the latency of its acknowledgement path,
+  not CPU. Precog is the steadiest of the three
+  (19% variation per second, against 31% and 39%) and uses the least memory (2.9 GiB RSS for
+  three nodes, against 11.6 and 8.0).
+- **Apache Iggy** acknowledges 511k msg/s, but its subscribers fall behind and up to 8.6 million
+  unread messages per run are removed by retention; **RabbitMQ** (276k), **Valkey** (64k) and **NATS**
+  (53k) lose unread messages the same way. In production those subscribers would have lost data.
+- **Pulsar** reaches 142k msg/s with its Go client using both client cores (⚠), so its own
+  ceiling may be higher; its client resent 256k messages after timeouts (duplicates).
+- **QuestDB** ingests 81k msg/s on one node; **Valkey** 64k, its primary single-threaded and
   waiting for a replica per batch; **Solace** stops at exactly its free licence's 10k msg/s.
 - Memory here is resident memory (RSS), without page cache. Latency at saturation is mostly
-  queueing behind the 100,000 outstanding messages; the replay is the place to compare latency.
+  queueing behind the 200,000 outstanding messages; the replay is the place to compare latency.
+
+**Precog's two layers.** For this run Precog is a build of its latest main (12f8a48) with the
+multi-threaded runtime, and its Go client from the same commit with a non-blocking
+acknowledgement API ([`third_party/precog-client-go`](third_party/precog-client-go), proposed
+upstream in [aperiodic-io/precog#501](https://github.com/aperiodic-io/precog/pull/501)); the
+replays use the pinned release image. On the same build, the single-threaded runtime takes 229k
+msg/s (184k–297k), so the multi-threaded one is worth about 70%. The release image with the
+earlier client and the earlier, shorter protocol (4 publishers, 100,000 outstanding, 3 minutes)
+took 393k msg/s when re-run on the same day, level with the tuned setup. A day earlier that same
+configuration had measured 594k: single short runs on a shared VM move by that much, which is
+why every number here is the median of three 5-minute runs.
 
 ### Two feed handlers, one copy: broker-side deduplication
 
@@ -266,6 +285,13 @@ scripts/run.sh precog
 
 ```bash
 scripts/run-all.sh replay-1x
+```
+
+The other scenarios: `replay-0.1x`, `saturate` (3 runs of each system, about 3.5 hours) and
+`saturate-dedup` (Precog and NATS JetStream with two duplicate feeds), for example:
+
+```bash
+scripts/run-all.sh saturate kafka precog
 ```
 
 `scripts/run.sh <system> [flags]` starts the system's cluster (`systems/<system>/compose.yaml`),
