@@ -21,6 +21,7 @@ NAMES = {
     "precog": "Precog", "kafka": "Apache Kafka", "redpanda": "Redpanda", "nats": "NATS JetStream",
     "pulsar": "Apache Pulsar", "rabbitmq": "RabbitMQ Streams", "iggy": "Apache Iggy", "valkey": "Valkey Streams", "questdb": "QuestDB (1 node, 1 copy)", "solace": "Solace PubSub+ Standard (HA)",
     "null": "harness floor (no broker)",
+    "precog-release": "Precog (release image, single-threaded)",
 }
 # Three percentile series: categorical slots 1-3 (validate all-pairs in light and dark).
 PCT_COLORS = [("p50", "#257de0"), ("p99", "#f47230"), ("p99.9", "#00b894")]
@@ -72,7 +73,10 @@ def phases(r):
 
 
 def name(r):
-    return NAMES.get(r["label"], NAMES.get(r["system"], r["label"]))
+    b = r["label"].split("/")[-1]
+    import re
+    b = re.sub(r"-r\d+$", "", b)
+    return NAMES.get(b, NAMES.get(r["system"], r["label"]))
 
 
 def delivered_cell(r):
@@ -140,11 +144,18 @@ def resources_table(rs, cores=3):
     return "\n".join(out)
 
 
+def base(r):
+    """A run's label without its scenario and run number: the row it belongs to."""
+    import re
+    return re.sub(r"-r\d+$", "", r["label"].split("/")[-1])
+
+
 def by_system(rs):
-    """Saturation runs grouped by system, each group sorted by acknowledged msg/s."""
+    """Saturation runs grouped by row (label without the run number), each group sorted by
+    acknowledged msg/s."""
     groups = {}
     for r in rs:
-        groups.setdefault(r["system"], []).append(r)
+        groups.setdefault(base(r), []).append(r)
     for g in groups.values():
         g.sort(key=lambda r: r["throughput"]["acked_per_s"])
     return groups
@@ -345,8 +356,8 @@ def throughput_chart(rs, title, subtitle):
     """One bar per system: acknowledged messages per second at saturation (one series)."""
     groups = by_system([r for r in rs if r["system"] != "null"])
     rs = sorted([g[len(g) // 2] for g in groups.values()], key=lambda r: -r["throughput"]["acked_per_s"])
-    lo = {r["system"]: groups[r["system"]][0]["throughput"]["acked_per_s"] for r in rs}
-    hi = {r["system"]: groups[r["system"]][-1]["throughput"]["acked_per_s"] for r in rs}
+    lo = {base(r): groups[base(r)][0]["throughput"]["acked_per_s"] for r in rs}
+    hi = {base(r): groups[base(r)][-1]["throughput"]["acked_per_s"] for r in rs}
     left, right, top, row, w = 230, 110, 70, 30, 860
     h = top + row * len(rs) + 40
     vmax = max(hi.values()) * 1.05
@@ -369,12 +380,13 @@ def throughput_chart(rs, title, subtitle):
         b.append(f'<text x="{left - 12}" y="{y + row / 2 + 4}" font-size="13" fill="{TEXT}" text-anchor="end">{esc(name(r))}</text>')
         bw = max(2, xs(t) - left)
         b.append(f'<path d="M{left},{y + 7} h{bw - 4:.1f} a4,4 0 0 1 4,4 v{row - 22} a4,4 0 0 1 -4,4 h-{bw - 4:.1f} z" fill="#257de0"><title>{esc(name(r))}: {t:,.0f} msg/s</title></path>')
-        if hi[r["system"]] > lo[r["system"]]:
+        k = base(r)
+        if hi[k] > lo[k]:
             # the range across runs
-            b.append(f'<line x1="{xs(lo[r["system"]]):.1f}" x2="{xs(hi[r["system"]]):.1f}" y1="{y + row / 2}" y2="{y + row / 2}" stroke="{TEXT}" stroke-width="1.5"/>')
-            for v in (lo[r["system"]], hi[r["system"]]):
+            b.append(f'<line x1="{xs(lo[k]):.1f}" x2="{xs(hi[k]):.1f}" y1="{y + row / 2}" y2="{y + row / 2}" stroke="{TEXT}" stroke-width="1.5"/>')
+            for v in (lo[k], hi[k]):
                 b.append(f'<line x1="{xs(v):.1f}" x2="{xs(v):.1f}" y1="{y + row / 2 - 5}" y2="{y + row / 2 + 5}" stroke="{TEXT}" stroke-width="1.5"/>')
-        b.append(f'<text x="{max(left + bw, xs(hi[r["system"]])) + 8:.1f}" y="{y + row / 2 + 4}" font-size="12" fill="{TEXT}">{t / 1000:,.0f}k msg/s</text>')
+        b.append(f'<text x="{max(left + bw, xs(hi[k])) + 8:.1f}" y="{y + row / 2 + 4}" font-size="12" fill="{TEXT}">{t / 1000:,.0f}k msg/s</text>')
     b.append(f'<text x="{w - 20}" y="{h - 6}" font-size="11" fill="{TEXT2}" text-anchor="end">acknowledged messages per second: bar the median run, whiskers the range across runs</text>')
     return svg_doc(w, h, "".join(b), title, subtitle)
 
