@@ -143,7 +143,7 @@ def resources_table(rs, cores=3):
 def saturation_table(rs, cores=2, client_cores=2):
     """A saturation run: as fast as each system takes the messages."""
     out = []
-    out.append(f"| System | acknowledged msg/s | MB/s | delivered msg/s (subscriber 0) | quietest second | e2e p50 at saturation (ms) | e2e p99 | broker CPU (cores of {cores}) | broker CPU per message (µs) | broker memory, peak | delivered | client CPU, busiest 10 s (of {client_cores}) |")
+    out.append(f"| System | acknowledged msg/s | MB/s | delivered msg/s (subscriber 0) | quietest second | e2e p50 at saturation (ms) | e2e p99 | broker CPU (cores of {cores}) | broker CPU per message (µs) | broker memory (RSS), peak | delivered | client CPU, busiest 10 s (of {client_cores}) |")
     out.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|")
     for r in sorted(rs, key=lambda r: -r["throughput"]["acked_per_s"]):
         t = r["throughput"]
@@ -151,7 +151,8 @@ def saturation_table(rs, cores=2, client_cores=2):
             name(r), fmt_rate(t["acked_per_s"]), f"{t['acked_mb_per_s']:.0f}", fmt_rate(t["delivered_per_s"]),
             fmt_rate(max(0, t["acked_min_per_s"])), fmt_ms(r["e2e"]["p50_ms"]), fmt_ms(r["e2e"]["p99_ms"]),
             broker(r, "broker_cpu_cores", lambda v: f"{v:.2f}"), broker(r, "cpu_us_per_msg", lambda v: f"{v:.1f}"),
-            broker(r, "broker_mem_peak_mb", lambda v: f"{v / 1024:.1f} GiB"), delivered_cell(r),
+            broker(r, "broker_rss_peak_mb" if (r.get("resources") or {}).get("broker_rss_peak_mb") else "broker_mem_peak_mb",
+                   lambda v: f"{v / 1024:.1f} GiB"), delivered_cell(r),
             client_cell(r.get("resources"), client_cores)))
     return "\n".join(out)
 

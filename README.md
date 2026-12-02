@@ -33,6 +33,9 @@ once and in order.** Apache Iggy did not finish: two of its three nodes were OOM
   **RabbitMQ Streams** saturates its brokers (3.9 s p99). The Pulsar and RabbitMQ runs also
   saturated the client's core at their busiest (⚠): their Go clients cost the most CPU per
   message, so part of their latency is on the client side.
+- **Throughput at saturation** ([below](#throughput-at-saturation); 2 cores for the system):
+  Kafka 669k msg/s, Precog 594k (on the least CPU: 1.3 µs per message), Redpanda 538k, all with
+  nothing lost; RabbitMQ 347k and NATS 63k lost unread messages when subscribers fell behind.
 
 ![End-to-end latency by system](docs/img/replay-1x-latency.svg)
 
@@ -135,7 +138,46 @@ default garbage collector, unlike the others: Solace's API frees C memory in fin
 
 ## Throughput at saturation
 
-<!-- SATURATION -->
+The replay asks how a system behaves at the market's own rate. This run asks how much it can
+take: the same messages, topics, publishers and two subscribers, sent **as fast as each system
+accepts them**, with up to 100,000 messages unacknowledged at once (the system's back-pressure
+sets the pace), for 1 minute of warm-up and 3 measured minutes. Here the system gets **2 cores**
+and the client **2**, so the client is not the limit (on its own it pushes 1.3 million msg/s).
+Retention is capped at 128 MB per partition or stream so that minutes at full speed fit the
+disk. Iggy is left out (it could not finish the replay).
+
+![Throughput at saturation](docs/img/saturate-throughput.svg)
+
+<!-- TABLE-SAT -->
+| System | acknowledged msg/s | MB/s | delivered msg/s (subscriber 0) | quietest second | e2e p50 at saturation (ms) | e2e p99 | broker CPU (cores of 2) | broker CPU per message (µs) | broker memory (RSS), peak | delivered | client CPU, busiest 10 s (of 2) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| harness floor (no broker) | **1,299k** | 263 | 1,299k | 560k | 9.94 | 49.0 | – | – | – | all, in order | 1.96 ⚠ saturated |
+| Apache Kafka | **669k** | 136 | 669k | 172k | 116 | 645 | 1.57 | 2.4 | 5.9 GiB | all, in order | 1.66 |
+| Precog | **594k** | 121 | 594k | 145k | 142 | 562 | 0.75 | 1.3 | 3.0 GiB | all, in order | 1.60 |
+| Redpanda | **538k** | 110 | 538k | 39k | 110 | 1.0 s | 1.16 | 2.2 | 7.9 GiB | all, in order | 1.45 |
+| RabbitMQ Streams | **347k** | 71 | 348k | 43k | 4.0 s | 37.9 s | 1.86 | 5.4 | 3.0 GiB | **5,762,879 missing** | 1.82 |
+| Apache Pulsar | **197k** | 40 | 163k | 129k | 3.0 s | 54.2 s | 1.26 | 6.4 | 5.1 GiB | 142,381 duplicates | 1.95 ⚠ saturated |
+| QuestDB (1 node, 1 copy) | **154k** | 31 | 154k | 4.9k | 118 | 2.2 s | 1.88 | 12.1 | 3.4 GiB | all, in order | 1.17 |
+| Valkey Streams | **76k** | 16 | 76k | 15k | 534 | 6.2 s | 1.96 | 25.8 | 7.3 GiB | all, in order | 0.78 |
+| NATS JetStream | **63k** | 14 | 56k | 9.5k | 601 | 76.7 s | 1.98 | 31.1 | 6.9 GiB | **786,698 missing**, 3 publishes failed | 0.85 |
+| Solace PubSub+ Standard (HA) | **10k** | 2 | 10k | 9.3k | 210 | 1.7 s | 0.80 | 79.2 | 3.9 GiB | all, in order | 0.47 |
+<!-- /TABLE-SAT -->
+
+- **Kafka, Precog and Redpanda** take 540k–670k msg/s with nothing lost, and none of them is
+  CPU-bound (1.57, 0.75 and 1.16 of their 2 cores): with 100,000 messages outstanding their
+  throughput is set by their latency under load. Precog does it on the least CPU, 1.3 µs per
+  message (Kafka 2.4, Redpanda 2.2); given 300,000 outstanding it reached 674k msg/s, with latency
+  three times higher. Kafka, so CPU-bound in the replay, is fastest here: full batches amortise
+  the per-batch work that the replay's trickle could not.
+- **RabbitMQ** acknowledges 347k msg/s but one of its subscribers falls behind, and 5.8 million
+  unread messages age out of the 128 MB streams: in production that subscriber would have lost
+  data. **NATS** saturates its CPU at 63k msg/s and also loses unread messages to retention.
+- **Pulsar** reaches 197k msg/s with its Go client using both client cores (⚠), so its own
+  ceiling may be higher; its client resent 142k messages after timeouts (duplicates).
+- **QuestDB** ingests 154k msg/s on one node; **Valkey** 76k, its primary single-threaded and
+  waiting for a replica per batch; **Solace** stops at exactly its free licence's 10k msg/s.
+- Memory here is resident memory (RSS), without page cache. Latency at saturation is mostly
+  queueing behind the 100,000 outstanding messages; the replay is the place to compare latency.
 
 ## What is replayed
 
