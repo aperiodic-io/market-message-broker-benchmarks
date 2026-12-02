@@ -149,18 +149,19 @@ disk. Iggy is left out (it could not finish the replay).
 ![Throughput at saturation](docs/img/saturate-throughput.svg)
 
 <!-- TABLE-SAT -->
-| System | acknowledged msg/s | MB/s | delivered msg/s (subscriber 0) | quietest second | e2e p50 at saturation (ms) | e2e p99 | broker CPU (cores of 2) | broker CPU per message (µs) | broker memory (RSS), peak | delivered | client CPU, busiest 10 s (of 2) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
-| harness floor (no broker) | **1,299k** | 263 | 1,299k | 560k | 9.94 | 49.0 | – | – | – | all, in order | 1.96 ⚠ saturated |
-| Apache Kafka | **669k** | 136 | 669k | 172k | 116 | 645 | 1.57 | 2.4 | 5.9 GiB | all, in order | 1.66 |
-| Precog | **594k** | 121 | 594k | 145k | 142 | 562 | 0.75 | 1.3 | 3.0 GiB | all, in order | 1.60 |
-| Redpanda | **538k** | 110 | 538k | 39k | 110 | 1.0 s | 1.16 | 2.2 | 7.9 GiB | all, in order | 1.45 |
-| RabbitMQ Streams | **347k** | 71 | 348k | 43k | 4.0 s | 37.9 s | 1.86 | 5.4 | 3.0 GiB | **5,762,879 missing** | 1.82 |
-| Apache Pulsar | **197k** | 40 | 163k | 129k | 3.0 s | 54.2 s | 1.26 | 6.4 | 5.1 GiB | 142,381 duplicates | 1.95 ⚠ saturated |
-| QuestDB (1 node, 1 copy) | **154k** | 31 | 154k | 4.9k | 118 | 2.2 s | 1.88 | 12.1 | 3.4 GiB | all, in order | 1.17 |
-| Valkey Streams | **76k** | 16 | 76k | 15k | 534 | 6.2 s | 1.96 | 25.8 | 7.3 GiB | all, in order | 0.78 |
-| NATS JetStream | **63k** | 14 | 56k | 9.5k | 601 | 76.7 s | 1.98 | 31.1 | 6.9 GiB | **786,698 missing**, 3 publishes failed | 0.85 |
-| Solace PubSub+ Standard (HA) | **10k** | 2 | 10k | 9.3k | 210 | 1.7 s | 0.80 | 79.2 | 3.9 GiB | all, in order | 0.47 |
+| System | acknowledged msg/s, median of runs | range across runs | MB/s | sustained floor (worst 10 s, p5) | variation per second | delivered msg/s (subscriber 0) | e2e p50 (ms) | e2e p99 | broker CPU (cores of 2) | broker CPU per message (µs) | broker memory (RSS), peak | delivered, worst run | client CPU, busiest 10 s (of 2) |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| harness floor (no broker) | **1,247k** | 1 run | 253 | 1,181k | 6% | 1,247k | 16.2 | 57.2 | – | – | – | all, in order | 1.90 |
+| Apache Kafka | **596k** | 584k–597k (3 runs) | 122 | 474k | 31% | 596k | 178 | 976 | 1.60 | 2.7 | 11.6 GiB | all, in order | 1.64 |
+| Apache Iggy | **530k** | 1 run | 107 | 466k | 29% | 509k | 292 | 22.0 s | 1.71 | 3.2 | 6.1 GiB | **5,358,915 missing** | 1.43 |
+| Redpanda | **474k** | 472k–511k (3 runs) | 97 | 400k | 39% | 474k | 252 | 1.6 s | 1.17 | 2.5 | 8.0 GiB | all, in order | 1.48 |
+| Precog | **396k** | 389k–427k (3 runs) | 80 | 331k | 19% | 396k | 182 | 1.8 s | 0.96 | 2.4 | 2.9 GiB | all, in order | 1.51 |
+| RabbitMQ Streams | **276k** | 246k–283k (3 runs) | 56 | 229k | 20% | 266k | 11.2 s | 35.7 s | 1.88 | 6.8 | 3.1 GiB | **15,003,149 missing** | 1.84 |
+| Apache Pulsar | **152k** | 142k–152k (2 runs) | 32 | 135k | 29% | 136k | 5.3 s | 89.6 s | 1.10 | 7.2 | 5.1 GiB | 255,540 duplicates | 1.96 ⚠ saturated |
+| QuestDB (1 node, 1 copy) | **81k** | 77k–85k (3 runs) | 17 | 64k | 24% | 81k | 118 | 5.7 s | 1.88 | 23.4 | 3.4 GiB | all, in order | 0.72 |
+| Valkey Streams | **64k** | 64k–67k (3 runs) | 13 | 38k | 41% | 46k | 22.2 s | 43.3 s | 1.96 | 30.6 | 8.0 GiB | **5,942,185 missing** | 0.46 |
+| NATS JetStream | **53k** | 48k–62k (3 runs) | 11 | 46k | 37% | 34k | 6.6 s | 177.9 s | 1.96 | 36.7 | 12.3 GiB | **3,384,458 missing**, 31 publishes failed | 0.80 |
+| Solace PubSub+ Standard (HA) | **10k** | 1 run | 2 | 10.0k | 2% | 10k | 195 | 2.5 s | 1.06 | 105.8 | 4.0 GiB | all, in order | 0.60 |
 <!-- /TABLE-SAT -->
 
 - **Kafka, Precog and Redpanda** take 540k–670k msg/s with nothing lost, and none of them is
