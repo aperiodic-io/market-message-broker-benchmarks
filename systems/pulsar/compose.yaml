@@ -26,6 +26,12 @@ x-bookie-env: &bookie-env
   # (the defaults keep up to 6 x 2 GB per bookie, which filled the VM's disk)
   journalMaxSizeMB: "256"
   journalMaxBackups: "1"
+  # an entry log is freed only once every ledger in it is deleted, so reclaiming acknowledged
+  # data needs compaction: minor every minute and major every 2 minutes (defaults: 1 hour, 1 day)
+  minorCompactionInterval: "60"
+  minorCompactionThreshold: "0.5"
+  majorCompactionInterval: "120"
+  majorCompactionThreshold: "0.9"
   diskUsageThreshold: "0.999"
   diskUsageWarnThreshold: "0.998"
   diskUsageLwmThreshold: "0.997"
