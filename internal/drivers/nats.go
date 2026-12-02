@@ -2,6 +2,7 @@ package drivers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -129,9 +130,21 @@ func (p *natsProducer) reap() {
 		case <-a.f.Ok():
 			a.done(nil)
 		case err := <-a.f.Err():
-			a.done(err)
+			a.done(natsDedupErr(err))
 		}
 	}
+}
+
+// natsDedupErr maps "duplicate message id is in process" (JetStream error 10158: the other
+// feed's copy of this message is still being replicated) to success: the stream holds the
+// message once, which is what deduplication is for. A duplicate that arrives after the first
+// copy committed is acked with Duplicate set instead, which is already a success.
+func natsDedupErr(err error) error {
+	var apiErr *jetstream.APIError
+	if errors.As(err, &apiErr) && apiErr.ErrorCode == 10158 {
+		return nil
+	}
+	return err
 }
 
 func (p *natsProducer) Flush() {}
