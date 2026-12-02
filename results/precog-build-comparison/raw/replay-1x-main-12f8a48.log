@@ -1,0 +1,76 @@
+precog-2  | [2m2026-12-02T14:51:18.946970Z[0m [32m INFO[0m [2mprecog_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"log segments" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"segments" [3mms[0m[2m=[0m419
+precog-0  | [2m2026-12-02T14:51:19.777181Z[0m [32m INFO[0m [2mprecog_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"log segments" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"segments" [3mms[0m[2m=[0m391
+precog-0  | [2m2026-12-02T14:51:19.802156Z[0m [32m INFO[0m [2mprecog_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"streams database" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"databases" [3mms[0m[2m=[0m24
+precog-2  | [2m2026-12-02T14:51:18.948948Z[0m [32m INFO[0m [2mprecog_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"streams database" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"databases" [3mms[0m[2m=[0m1
+precog-2  | [2m2026-12-02T14:51:18.949024Z[0m [32m INFO[0m [2mprecog_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"index replay" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"records" [3mms[0m[2m=[0m0
+precog-1  | [2m2026-12-02T14:51:19.370694Z[0m [32m INFO[0m [2mprecog_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"log segments" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"segments" [3mms[0m[2m=[0m398
+precog-2  | [2m2026-12-02T14:51:18.949043Z[0m [32m INFO[0m [2mprecog_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"deletes" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"records" [3mms[0m[2m=[0m0
+precog-2  | [2m2026-12-02T14:51:18.949071Z[0m [32m INFO[0m [2mprecog_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"compacted replay" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"batches" [3mms[0m[2m=[0m0
+precog-2  | [2m2026-12-02T14:51:18.949253Z[0m [32m INFO[0m [2mprecog_node::node[0m[2m:[0m recovered log [3mnode[0m[2m=[0m2 [3mbatches[0m[2m=[0m0
+precog-2  | [2m2026-12-02T14:51:18.955623Z[0m [32m INFO[0m [2mprecog_node::node[0m[2m:[0m tcp listening on 0.0.0.0:7000 [3mnode[0m[2m=[0m2
+precog-0  | [2m2026-12-02T14:51:19.802409Z[0m [32m INFO[0m [2mprecog_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"index replay" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"records" [3mms[0m[2m=[0m0
+precog-0  | [2m2026-12-02T14:51:19.802432Z[0m [32m INFO[0m [2mprecog_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"deletes" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"records" [3mms[0m[2m=[0m0
+precog-0  | [2m2026-12-02T14:51:19.802479Z[0m [32m INFO[0m [2mprecog_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"compacted replay" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"batches" [3mms[0m[2m=[0m0
+precog-0  | [2m2026-12-02T14:51:19.802492Z[0m [32m INFO[0m [2mprecog_node::node[0m[2m:[0m recovered log [3mnode[0m[2m=[0m0 [3mbatches[0m[2m=[0m0
+precog-1  | [2m2026-12-02T14:51:19.388020Z[0m [32m INFO[0m [2mprecog_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"streams database" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"databases" [3mms[0m[2m=[0m17
+precog-0  | [2m2026-12-02T14:51:19.811012Z[0m [32m INFO[0m [2mprecog_node::node[0m[2m:[0m tcp listening on 0.0.0.0:7000 [3mnode[0m[2m=[0m0
+precog-1  | [2m2026-12-02T14:51:19.388068Z[0m [32m INFO[0m [2mprecog_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"index replay" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"records" [3mms[0m[2m=[0m0
+precog-0  | [2m2026-12-02T14:51:52.967614Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T14:52:50.331439Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m3
+precog-0  | [2m2026-12-02T14:53:56.556774Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T14:55:33.897678Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T14:56:24.063675Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T14:56:29.078428Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T14:56:51.146647Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T14:57:00.175262Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T14:57:45.343673Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T14:57:54.389284Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m2
+precog-0  | [2m2026-12-02T15:00:38.969294Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T15:01:33.149463Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T15:01:35.157021Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T15:02:20.672197Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T15:02:34.726073Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-1  | [2m2026-12-02T14:51:19.388074Z[0m [32m INFO[0m [2mprecog_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"deletes" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"records" [3mms[0m[2m=[0m0
+precog-1  | [2m2026-12-02T14:51:19.388102Z[0m [32m INFO[0m [2mprecog_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"compacted replay" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"batches" [3mms[0m[2m=[0m0
+precog-1  | [2m2026-12-02T14:51:19.388116Z[0m [32m INFO[0m [2mprecog_node::node[0m[2m:[0m recovered log [3mnode[0m[2m=[0m1 [3mbatches[0m[2m=[0m0
+precog-1  | [2m2026-12-02T14:51:19.401781Z[0m [32m INFO[0m [2mprecog_node::node[0m[2m:[0m tcp listening on 0.0.0.0:7000 [3mnode[0m[2m=[0m1
+precog-1  | [2m2026-12-02T14:52:04.573681Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-1  | [2m2026-12-02T14:52:45.716637Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-1  | [2m2026-12-02T14:52:46.720736Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-1  | [2m2026-12-02T14:52:52.747029Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-1  | [2m2026-12-02T14:52:58.767431Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-1  | [2m2026-12-02T14:53:38.914102Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-1  | [2m2026-12-02T14:54:41.128422Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-1  | [2m2026-12-02T14:57:51.873136Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-1  | [2m2026-12-02T14:59:28.210419Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-1  | [2m2026-12-02T15:02:43.127807Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-1  | [2m2026-12-02T15:03:34.413478Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-1  | [2m2026-12-02T15:03:55.552080Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m3
+precog-1  | [2m2026-12-02T15:04:12.649474Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-1  | [2m2026-12-02T15:05:09.090153Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-1  | [2m2026-12-02T15:05:25.363426Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-1  | [2m2026-12-02T15:05:37.502318Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m2
+precog-1  | [2m2026-12-02T15:05:44.563328Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-1  | [2m2026-12-02T15:05:57.670658Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-1  | [2m2026-12-02T15:06:40.986694Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m2
+precog-1  | [2m2026-12-02T15:06:49.106127Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-1  | [2m2026-12-02T15:07:12.334956Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-1  | [2m2026-12-02T15:07:41.814161Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-1  | [2m2026-12-02T15:08:20.305738Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m16
+precog-1  | [2m2026-12-02T15:08:50.751496Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T15:03:30.117391Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T15:03:57.442757Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T15:04:46.754603Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T15:05:02.835926Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T15:05:20.981527Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m3
+precog-0  | [2m2026-12-02T15:05:28.285953Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T15:06:05.611890Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T15:06:07.624138Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T15:06:36.878946Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T15:06:57.021899Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T15:06:59.043766Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T15:07:12.124514Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T15:07:20.167172Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T15:08:03.087032Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+precog-0  | [2m2026-12-02T15:08:12.328656Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m7
+precog-0  | [2m2026-12-02T15:08:26.932841Z[0m [32m INFO[0m [2mprecog_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
