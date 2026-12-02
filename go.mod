@@ -6,7 +6,7 @@ require (
 	github.com/HdrHistogram/hdrhistogram-go v1.4.0
 	github.com/apache/iggy/foreign/go v0.10.1-edge.2.0.20261126132604-69de4eadb618
 	github.com/apache/pulsar-client-go v0.21.0
-	github.com/aperiodic-io/precog-client/go v0.0.0-20261130204742-f34b9b822aa1
+	github.com/aperiodic-io/precog-client/go v0.0.0-20261202144754-fc77d4ebc741
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/nats-io/nats.go v1.56.0
 	github.com/questdb/go-questdb-client/v4 v4.3.1
@@ -84,6 +84,3 @@ require (
 	sigs.k8s.io/structured-merge-diff/v4 v4.4.2 // indirect
 	sigs.k8s.io/yaml v1.4.0 // indirect
 )
-
-// The Go client of Precog main with a non-blocking ack API (third_party/precog-client-go)
-replace github.com/aperiodic-io/precog-client/go => ./third_party/precog-client-go

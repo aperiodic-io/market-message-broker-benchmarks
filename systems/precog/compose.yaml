@@ -1,8 +1,9 @@
 # Precog: 3 nodes, every stream on all 3, a batch acknowledged once 2 nodes hold it; write
 # caching (flush_delay_ms 100: fsync within 100 ms, as Kafka-style page-cache durability).
 x-node: &node
-  # the replay's build; the saturation scenario uses a build of the latest main (PRECOG_IMAGE)
-  image: ${PRECOG_IMAGE:-ghcr.io/aperiodic-io/precog@sha256:33cab9d4b3e92949ee1e8a9159525607eb1dcc958d4859e0fc960441097e4957}
+  # Precog's published image of main at 12f8a48 (ghcr.io/aperiodic-io/precog:sha-12f8a48...),
+  # the commit whose client the benchmark uses (peer protocol 3)
+  image: ${PRECOG_IMAGE:-ghcr.io/aperiodic-io/precog@sha256:b12461cdd2f921011682ca9b94b61436275136c5899414759f87f0b8466827bc}
   user: root
   cpuset: "${BROKER_CPUS:-0-2}"
   mem_limit: 3g

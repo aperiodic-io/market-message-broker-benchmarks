@@ -156,8 +156,8 @@ falls further behind loses messages, and the table shows it.
 
 **Precog's two layers.** For this run Precog is a build of its latest main (12f8a48) with the
 multi-threaded runtime, and its Go client from the same commit with a non-blocking
-acknowledgement API ([`third_party/precog-client-go`](third_party/precog-client-go), proposed
-upstream in [aperiodic-io/precog#501](https://github.com/aperiodic-io/precog/pull/501)); the
+acknowledgement API (`Producer.Reap`, `Oldest`, `Reaped`, merged upstream in
+[aperiodic-io/precog#501](https://github.com/aperiodic-io/precog/pull/501)); the
 replays use the pinned release image. On the same build, the single-threaded runtime takes 229k
 msg/s (184k–297k), so the multi-threaded one is worth about 70%. The release image with the
 earlier client and the earlier, shorter protocol (4 publishers, 100,000 outstanding, 3 minutes)
@@ -222,7 +222,7 @@ containers of a system share the same 3 CPU cores; the benchmark client has its 
 
 | System | Version | Replication as configured | Go client |
 |---|---|---|---|
-| Precog | replays: `ghcr.io/aperiodic-io/precog` (pinned release); saturation: a build of main (12f8a48), multi-threaded runtime | leaderless, acked on 2 of 3, fsync within 100 ms | precog-client/go; saturation: from main with a non-blocking ack API ([`third_party/precog-client-go`](third_party/precog-client-go)) |
+| Precog | replays: `ghcr.io/aperiodic-io/precog` (pinned release); saturation: a build of main (12f8a48), multi-threaded runtime | leaderless, acked on 2 of 3, fsync within 100 ms | precog-client/go (replays: the release-era client; saturation: from main, with a non-blocking ack API) |
 | Apache Kafka | 4.2.0 (KRaft) | RF 3, `acks=all`, `min.insync.replicas=2` | franz-go |
 | Redpanda | 25.3.1 | Raft RF 3, `write_caching_default=true` | franz-go |
 | NATS JetStream | 2.12 | R3 streams | nats.go |

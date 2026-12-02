@@ -19,10 +19,10 @@ case $scenario in
   saturate|saturate-dedup)
     # The client gets 2 cores so that it is not the limit, the system the other 2. 8 publishers
     # and up to SAT_IN_FLIGHT messages unacknowledged, so that no client-side pipeline caps a
-    # system. Precog runs a build of the latest main with its multi-threaded runtime (its
-    # setting for peak throughput); the replay used the pinned release image.
+    # system. Precog runs its multi-threaded runtime (its setting for peak throughput); the
+    # replays its default, single-threaded one.
     export BROKER_CPUS=0-1 BENCH_CPUS=2-3
-    export PRECOG_IMAGE=${PRECOG_IMAGE:-precog-node:main} PRECOG_RUNTIME=multi-thread
+    export PRECOG_RUNTIME=multi-thread
     args=(-saturate -warmup 1 -minutes "${SAT_MINUTES:-5}" -drain 60s -shards 8 -in-flight "${SAT_IN_FLIGHT:-200000}")
     runs=${RUNS:-3}
     default=(null precog kafka redpanda nats pulsar rabbitmq iggy valkey questdb)

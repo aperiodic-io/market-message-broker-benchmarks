@@ -151,8 +151,8 @@ as the system takes them**.
 - **Precog is tuned at both layers for this scenario**, as its README advises for peak
   throughput: a build of the latest main (12f8a48) with the multi-threaded runtime, and its Go
   client from the same commit with a non-blocking acknowledgement API (`Reap`, `Oldest`,
-  `Reaped`; vendored in `third_party/precog-client-go`, proposed upstream in
-  aperiodic-io/precog#501), so that the driver learns of each ack without blocking on `Sync`.
+  `Reaped`, added upstream in aperiodic-io/precog#501), so that the driver learns of each ack
+  without blocking on `Sync`.
   The replay used the pinned release image and its single-threaded runtime. Controls: the same
   main build with the single-threaded runtime (row "Precog (single-threaded runtime)", 3 runs);
   the main build with the earlier protocol, 4 publishers, 100,000 outstanding and 3 minutes
