@@ -177,7 +177,13 @@ system must keep one copy: **NATS JetStream** (`Nats-Msg-Id`, a 2-minute duplica
 **Precog** (dedup ids, `dedup_window_ms` 2 minutes). Kafka's idempotent producer and Redpanda
 deduplicate only a producer's own retries, not copies from another producer, so they are not in
 this variant. The subscribers count any copy that slips through as a duplicate; throughput is
-reported as unique messages per second (copies acknowledged ÷ 2).
+reported as unique messages per second (copies acknowledged ÷ 2). JetStream answers a copy that
+arrives while the other feed's copy is still being replicated with error 10158 ("duplicate
+message id is in process"); the stream holds the message once, so the driver counts it as
+deduplicated rather than failed (a copy arriving after the first committed is acknowledged with
+`Duplicate` set). Each feed has its own 8 publishers (connections); the pacer hands every message
+to one publisher of each feed back to back, under one shared window, so the two copies race to
+the cluster over separate connections and either may arrive first.
 
 ## The machine
 
