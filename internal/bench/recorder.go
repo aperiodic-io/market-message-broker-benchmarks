@@ -39,6 +39,7 @@ type recorder struct {
 	bytes        int64
 	lastReceive  time.Time
 	keepTimeline bool
+	sample       uint64 // record latency for 1 message in sample (by sequence number); 0 or 1: all
 }
 
 // secondStats summarises one second (a full histogram per second would hold ~250 KB each).
@@ -98,6 +99,17 @@ func (r *recorder) handle(v []byte) {
 	} else {
 		r.maxSeq[k] = seq
 	}
+	sec := int((now.UnixNano() - r.start) / 1e9)
+	if r.keepTimeline && sec >= 0 && sec < len(r.perSecond) {
+		if sec != r.curSec {
+			r.rollSecond()
+			r.curSec = sec
+		}
+		r.perSecond[sec].count++
+	}
+	if r.sample > 1 && seq%r.sample != 0 {
+		return
+	}
 	lat := max(1, (now.UnixNano()-sent)/1e3)
 	if sent >= r.measureFrom {
 		_ = r.all.RecordValue(min(lat, histMax))
@@ -112,12 +124,7 @@ func (r *recorder) handle(v []byte) {
 		}
 		_ = r.perMinute[m].RecordValue(min(lat, histMax))
 	}
-	if s := int((now.UnixNano() - r.start) / 1e9); s >= 0 && s < len(r.perSecond) {
-		if s != r.curSec {
-			r.rollSecond()
-			r.curSec = s
-		}
-		r.perSecond[s].count++
+	if sec >= 0 && sec < len(r.perSecond) {
 		_ = r.cur.RecordValue(min(lat, histMax))
 	}
 }

@@ -2,6 +2,7 @@ package bench
 
 import (
 	"math"
+	"sort"
 	"time"
 
 	"github.com/HdrHistogram/hdrhistogram-go"
@@ -37,6 +38,9 @@ type Result struct {
 	// Mode is "replay" (on schedule) or "saturate" (as fast as the system takes it).
 	Mode     string `json:"mode"`
 	InFlight int    `json:"in_flight,omitempty"`
+	// DupFeeds is how many feed handlers publish every message (2: each message is sent twice,
+	// with the same dedup id, and the system is expected to keep one).
+	DupFeeds int `json:"dup_feeds,omitempty"`
 	// Throughput over the measured window, per second: sent, acknowledged by the system, and
 	// delivered to subscriber 0.
 	Throughput Throughput `json:"throughput"`
@@ -71,6 +75,12 @@ type Throughput struct {
 	DeliveredPeak int64   `json:"delivered_peak_per_s"` // busiest second
 	AckedPeak     int64   `json:"acked_peak_per_s"`
 	AckedMin      int64   `json:"acked_min_per_s"` // quietest second of the window
+	// Steadiness over the window: acknowledged per second over 10-second windows, its 5th
+	// percentile (a sustained floor) and coefficient of variation per second.
+	Acked10sP5 float64 `json:"acked_10s_p5_per_s"`
+	AckedCV    float64 `json:"acked_cv"`
+	// With duplicated feed handlers: unique messages acknowledged per second (copies / feeds).
+	UniqueAcked float64 `json:"unique_acked_per_s,omitempty"`
 }
 
 // ConsumerResult is what one subscriber saw over the whole run.
@@ -88,6 +98,7 @@ type Second struct {
 	T        int     `json:"t"`
 	Sent     int64   `json:"sent"`
 	Received int64   `json:"recv"`
+	Acked    int64   `json:"acked"` // acknowledgements in this second (saturation runs)
 	P50      float64 `json:"p50_ms"`
 	P99      float64 `json:"p99_ms"`
 	Max      float64 `json:"max_ms"`
@@ -175,6 +186,31 @@ func summarize(o Options, p *gen.Profile, start, measureFrom, end, drained time.
 		}
 	}
 	_ = ackedBytes
+	if span := w1 - w0; span >= 10 {
+		var wins []float64
+		for i := w0; i+10 <= w1; i++ {
+			var n int64
+			for j := i; j < i+10; j++ {
+				n += ackSec[j]
+			}
+			wins = append(wins, float64(n)/10)
+		}
+		sort.Float64s(wins)
+		r.Throughput.Acked10sP5 = math.Round(wins[len(wins)*5/100])
+		mean := float64(ackW) / float64(span)
+		var ss float64
+		for i := w0; i < w1; i++ {
+			d := float64(ackSec[i]) - mean
+			ss += d * d
+		}
+		if mean > 0 {
+			r.Throughput.AckedCV = math.Round(math.Sqrt(ss/float64(span))/mean*1000) / 1000
+		}
+	}
+	if o.DupFeeds > 1 {
+		r.DupFeeds = o.DupFeeds
+		r.Throughput.UniqueAcked = math.Round(r.Throughput.Acked / float64(o.DupFeeds))
+	}
 
 	all := newHist()
 	var chans [gen.NumChannels]*hdrhistogram.Histogram
@@ -188,7 +224,7 @@ func summarize(o Options, p *gen.Profile, start, measureFrom, end, drained time.
 			chans[i].Merge(rec.perChannel[i])
 		}
 		r.Consumer = append(r.Consumer, ConsumerResult{
-			Received: rec.received, Unique: rec.unique, Missing: max(0, r.Acked-rec.unique),
+			Received: rec.received, Unique: rec.unique, Missing: max(0, r.Acked/int64(max(1, o.DupFeeds))-rec.unique),
 			Duplicates: rec.duplicates, Reordered: rec.reordered, Malformed: rec.malformed,
 		})
 		rec.mu.Unlock()
@@ -205,7 +241,7 @@ func summarize(o Options, p *gen.Profile, start, measureFrom, end, drained time.
 	for s := 0; s < seconds+int(r.DrainSec)+1 && s < len(rec.perSecond); s++ {
 		sec := Second{T: s}
 		if s < len(perSec) {
-			sec.Sent = perSec[s]
+			sec.Sent, sec.Acked = perSec[s], ackSec[s]
 		}
 		ss := rec.perSecond[s]
 		sec.Received, sec.P50, sec.P99, sec.Max = ss.count, ss.p50, ss.p99, ss.max

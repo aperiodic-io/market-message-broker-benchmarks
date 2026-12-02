@@ -53,6 +53,7 @@ func main() {
 	seed := flag.Uint64("seed", 1, "random seed of the generator")
 	saturate := flag.Bool("saturate", false, "send as fast as the system takes the messages (at most -in-flight unacknowledged) for -warmup + -minutes of wall-clock time")
 	inFlight := flag.Int("in-flight", 20000, "with -saturate: unacknowledged messages allowed")
+	dupFeeds := flag.Int("dup-feeds", 1, "with -saturate: publish every message from this many independent feed handlers with the same dedup id (2: the system must deduplicate)")
 	cache := flag.String("cache", "", "pre-generate the messages into this directory and replay them (keeps the generator off the client's core during the run)")
 	drain := flag.Duration("drain", 2*time.Minute, "longest wait for consumers to catch up at the end")
 	out := flag.String("out", "", "write the result JSON here (default stdout)")
@@ -90,7 +91,7 @@ func main() {
 	defer cancel()
 	res, err := bench.Run(ctx, d, bench.Options{
 		System: *system, Label: *label, Profile: p, ProfilePath: *profile, Minutes: *minutes, Warmup: *warmup, Offset: *offset,
-		Scale: *scale, Shards: *shards, Consumers: *consumers, Seed: *seed, CacheDir: *cache, Saturate: *saturate, InFlight: *inFlight, Drain: *drain, Driver: cfg,
+		Scale: *scale, Shards: *shards, Consumers: *consumers, Seed: *seed, CacheDir: *cache, Saturate: *saturate, InFlight: *inFlight, DupFeeds: *dupFeeds, Drain: *drain, Driver: cfg,
 	})
 	_ = d.Close()
 	if err != nil {
@@ -106,6 +107,9 @@ func main() {
 	c := res.Consumer[0]
 	if res.Mode == "saturate" {
 		t := res.Throughput
+		if res.DupFeeds > 1 {
+			log.Printf("%s: %d feed handlers: %.0f unique msg/s; duplicates delivered %d", res.Label, res.DupFeeds, t.UniqueAcked, c.Duplicates)
+		}
 		log.Printf("%s: saturated: %.0f msg/s acked (%.1f MB/s; seconds from %d to %d), %.0f msg/s delivered; e2e p50 %.1f ms p99 %.1f ms; missing %d",
 			res.Label, t.Acked, t.AckedMBps, t.AckedMin, t.AckedPeak, t.Delivered, res.E2E.P50, res.E2E.P99, c.Missing)
 		return

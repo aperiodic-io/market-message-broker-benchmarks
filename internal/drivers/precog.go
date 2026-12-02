@@ -93,8 +93,9 @@ func (d *precogDriver) NewProducer(ctx context.Context, id int) (driver.Producer
 }
 
 type precogMsg struct {
-	v    []byte
-	done func(error)
+	v     []byte
+	dedup []byte // the message's dedup id (duplicated feed handlers), or nil
+	done  func(error)
 }
 
 type precogProducer struct {
@@ -109,7 +110,7 @@ type precogProducer struct {
 func (p *precogProducer) AckTimesUnreliable() {}
 
 func (p *precogProducer) Send(m driver.Message, done func(error)) {
-	p.writers[m.Topic].q <- precogMsg{m.Value, done}
+	p.writers[m.Topic].q <- precogMsg{m.Value, m.DedupID, done}
 }
 
 func (p *precogProducer) Flush() {}
@@ -161,7 +162,7 @@ func (w *precogWriter) run() {
 		}
 		batch := []func(error){m.done}
 		now := uint64(time.Now().UnixMicro())
-		w.p.Send(now, nil, m.v)
+		w.p.Send(now, m.dedup, m.v)
 		// collect for up to linger (like Kafka's linger.ms), or until the batch is full
 		var timer *time.Timer
 		var deadline <-chan time.Time
@@ -185,7 +186,7 @@ func (w *precogWriter) run() {
 				}
 			}
 			if ok {
-				w.p.Send(now, nil, m.v)
+				w.p.Send(now, m.dedup, m.v)
 				batch = append(batch, m.done)
 			}
 		}

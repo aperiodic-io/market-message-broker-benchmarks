@@ -40,6 +40,10 @@ type Message struct {
 	Partition int
 	Key       []byte // the symbol
 	Value     []byte
+	// DedupID, when set, identifies the message across publishers: a system with built-in
+	// deduplication keeps one copy of the messages that carry the same id (the duplicated feed
+	// handler scenario). Drivers without deduplication ignore it.
+	DedupID []byte
 }
 
 // Producer publishes asynchronously. Send must not block for long: it hands the message to the

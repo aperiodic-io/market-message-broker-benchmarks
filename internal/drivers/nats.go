@@ -69,7 +69,7 @@ func (n *natsJS) Setup(ctx context.Context) error {
 				_, err := n.js.CreateStream(ctx, jetstream.StreamConfig{
 					Name: name, Subjects: []string{n.subject(t, p) + ".>"}, Replicas: n.cfg.Replicas,
 					Storage: jetstream.FileStorage, Retention: jetstream.LimitsPolicy, MaxBytes: maxBytes,
-					Discard: jetstream.DiscardOld,
+					Discard: jetstream.DiscardOld, Duplicates: 2 * time.Minute,
 				})
 				if err == nil {
 					break
@@ -108,7 +108,12 @@ type natsProducer struct {
 
 func (p *natsProducer) Send(m driver.Message, done func(error)) {
 	subj := p.n.subject(m.Topic, m.Partition) + "." + string(m.Key)
-	f, err := p.js.PublishAsync(subj, m.Value)
+	var opts []jetstream.PublishOpt
+	if m.DedupID != nil {
+		// JetStream drops a message whose Nats-Msg-Id it has seen within the stream's window
+		opts = append(opts, jetstream.WithMsgID(string(m.DedupID)))
+	}
+	f, err := p.js.PublishAsync(subj, m.Value, opts...)
 	if err != nil {
 		done(err)
 		return

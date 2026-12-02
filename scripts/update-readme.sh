@@ -4,6 +4,7 @@
 #   replay-1x:   <!-- TABLE --> (latency), <!-- TABLE-RES --> (CPU, memory, throughput)
 #   replay-0.1x: <!-- TABLE-0.1x -->, <!-- TABLE-0.1x-RES -->
 #   saturate:    <!-- TABLE-SAT -->
+#   saturate-dedup: <!-- TABLE-DEDUP -->
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 scenario=${1:-replay-1x}
@@ -25,6 +26,10 @@ case $scenario in
     sat=$(report --table saturation --charts)
     printf '%s\n' "$sat" > "$root/results/$scenario/README.md"
     fill TABLE-SAT "$sat" ;;
+  saturate-dedup)
+    sat=$(report --table saturation)
+    printf '%s\n' "$sat" > "$root/results/$scenario/README.md"
+    fill TABLE-DEDUP "$sat" ;;
   *)
     if [ "$scenario" = replay-1x ]; then lat=$(report --charts); else lat=$(report); fi
     res=$(report --table resources)

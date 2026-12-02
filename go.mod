@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/HdrHistogram/hdrhistogram-go v1.4.0
-	github.com/apache/iggy/foreign/go v0.10.0
+	github.com/apache/iggy/foreign/go v0.10.1-edge.2.0.20261126132604-69de4eadb618
 	github.com/apache/pulsar-client-go v0.21.0
 	github.com/aperiodic-io/precog-client/go v0.0.0-20261130204742-f34b9b822aa1
 	github.com/jackc/pgx/v5 v5.13.0
@@ -44,7 +44,7 @@ require (
 	github.com/jackc/pgpassfile v1.0.0 // indirect
 	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
 	github.com/json-iterator/go v1.1.12 // indirect
-	github.com/klauspost/compress v1.20.3 // indirect
+	github.com/klauspost/compress v1.20.4 // indirect
 	github.com/klauspost/cpuid/v2 v2.2.10 // indirect
 	github.com/kr/text v0.2.0 // indirect
 	github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd // indirect

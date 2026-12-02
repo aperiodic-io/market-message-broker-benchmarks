@@ -140,20 +140,50 @@ def resources_table(rs, cores=3):
     return "\n".join(out)
 
 
+def by_system(rs):
+    """Saturation runs grouped by system, each group sorted by acknowledged msg/s."""
+    groups = {}
+    for r in rs:
+        groups.setdefault(r["system"], []).append(r)
+    for g in groups.values():
+        g.sort(key=lambda r: r["throughput"]["acked_per_s"])
+    return groups
+
+
+def worst_delivery(g):
+    """The delivery cell of the run that lost or duplicated the most."""
+    def badness(r):
+        c = r["consumer"]
+        return (max(x["missing"] for x in c), max(x["duplicates"] for x in c), r["failed"])
+    return delivered_cell(max(g, key=badness))
+
+
 def saturation_table(rs, cores=2, client_cores=2):
-    """A saturation run: as fast as each system takes the messages."""
-    out = []
-    out.append(f"| System | acknowledged msg/s | MB/s | delivered msg/s (subscriber 0) | quietest second | e2e p50 at saturation (ms) | e2e p99 | broker CPU (cores of {cores}) | broker CPU per message (µs) | broker memory (RSS), peak | delivered | client CPU, busiest 10 s (of {client_cores}) |")
-    out.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|")
-    for r in sorted(rs, key=lambda r: -r["throughput"]["acked_per_s"]):
+    """Saturation runs: as fast as each system takes the messages; the median of the runs."""
+    groups = by_system(rs)
+    dedup = any(r.get("dup_feeds", 1) > 1 for r in rs)
+    rate = "unique msg/s (copies acked / 2)" if dedup else "acknowledged msg/s"
+    out = [f"| System | {rate}, median of runs | range across runs | MB/s | sustained floor (worst 10 s, p5) | variation per second | delivered msg/s (subscriber 0) | e2e p50 (ms) | e2e p99 | broker CPU (cores of {cores}) | broker CPU per message (µs) | broker memory (RSS), peak | delivered, worst run | client CPU, busiest 10 s (of {client_cores}) |",
+           "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|"]
+    def key(g):
+        return -g[len(g) // 2]["throughput"]["acked_per_s"]
+    for sys_, g in sorted(groups.items(), key=lambda kv: key(kv[1])):
+        r = g[len(g) // 2]  # the median run
         t = r["throughput"]
-        out.append("| {} | **{}** | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
-            name(r), fmt_rate(t["acked_per_s"]), f"{t['acked_mb_per_s']:.0f}", fmt_rate(t["delivered_per_s"]),
-            fmt_rate(max(0, t["acked_min_per_s"])), fmt_ms(r["e2e"]["p50_ms"]), fmt_ms(r["e2e"]["p99_ms"]),
-            broker(r, "broker_cpu_cores", lambda v: f"{v:.2f}"), broker(r, "cpu_us_per_msg", lambda v: f"{v:.1f}"),
-            broker(r, "broker_rss_peak_mb" if (r.get("resources") or {}).get("broker_rss_peak_mb") else "broker_mem_peak_mb",
-                   lambda v: f"{v / 1024:.1f} GiB"), delivered_cell(r),
-            client_cell(r.get("resources"), client_cores)))
+        div = max(1, r.get("dup_feeds", 1))
+        acked = [x["throughput"]["acked_per_s"] / div for x in g]
+        rng = f"{fmt_rate(min(acked))}–{fmt_rate(max(acked))} ({len(g)} runs)" if len(g) > 1 else "1 run"
+        res = r.get("resources") or {}
+        mem = "broker_rss_peak_mb" if res.get("broker_rss_peak_mb") else "broker_mem_peak_mb"
+        out.append("| {} | **{}** | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
+            name(r), fmt_rate(t["acked_per_s"] / div), rng, f"{t['acked_mb_per_s'] / div:.0f}",
+            fmt_rate(t.get("acked_10s_p5_per_s", 0) / div) if t.get("acked_10s_p5_per_s") else "–",
+            f"{t['acked_cv'] * 100:.0f}%" if t.get("acked_cv") is not None else "–",
+            fmt_rate(t["delivered_per_s"]), fmt_ms(r["e2e"]["p50_ms"]), fmt_ms(r["e2e"]["p99_ms"]),
+            broker(r, "broker_cpu_cores", lambda v: f"{v:.2f}"),
+            broker(r, "cpu_us_per_msg", lambda v: f"{v * div:.1f}"),
+            broker(r, mem, lambda v: f"{v / 1024:.1f} GiB"), worst_delivery(g),
+            client_cell(res, client_cores)))
     return "\n".join(out)
 
 
@@ -313,10 +343,13 @@ def rate_chart(r, title, subtitle):
 
 def throughput_chart(rs, title, subtitle):
     """One bar per system: acknowledged messages per second at saturation (one series)."""
-    rs = sorted([r for r in rs if r["system"] != "null"], key=lambda r: -r["throughput"]["acked_per_s"])
+    groups = by_system([r for r in rs if r["system"] != "null"])
+    rs = sorted([g[len(g) // 2] for g in groups.values()], key=lambda r: -r["throughput"]["acked_per_s"])
+    lo = {r["system"]: groups[r["system"]][0]["throughput"]["acked_per_s"] for r in rs}
+    hi = {r["system"]: groups[r["system"]][-1]["throughput"]["acked_per_s"] for r in rs}
     left, right, top, row, w = 230, 110, 70, 30, 860
     h = top + row * len(rs) + 40
-    vmax = max(r["throughput"]["acked_per_s"] for r in rs) * 1.05
+    vmax = max(hi.values()) * 1.05
     xs = lambda v: left + v / vmax * (w - left - right)
     b = [f'<text x="20" y="28" font-size="17" font-weight="600" fill="{TEXT}">{esc(title)}</text>',
          f'<text x="20" y="48" font-size="12.5" fill="{TEXT2}">{esc(subtitle)}</text>']
@@ -336,8 +369,13 @@ def throughput_chart(rs, title, subtitle):
         b.append(f'<text x="{left - 12}" y="{y + row / 2 + 4}" font-size="13" fill="{TEXT}" text-anchor="end">{esc(name(r))}</text>')
         bw = max(2, xs(t) - left)
         b.append(f'<path d="M{left},{y + 7} h{bw - 4:.1f} a4,4 0 0 1 4,4 v{row - 22} a4,4 0 0 1 -4,4 h-{bw - 4:.1f} z" fill="#257de0"><title>{esc(name(r))}: {t:,.0f} msg/s</title></path>')
-        b.append(f'<text x="{left + bw + 8:.1f}" y="{y + row / 2 + 4}" font-size="12" fill="{TEXT}">{t / 1000:,.0f}k msg/s</text>')
-    b.append(f'<text x="{w - 20}" y="{h - 6}" font-size="11" fill="{TEXT2}" text-anchor="end">acknowledged messages per second, 3 measured minutes</text>')
+        if hi[r["system"]] > lo[r["system"]]:
+            # the range across runs
+            b.append(f'<line x1="{xs(lo[r["system"]]):.1f}" x2="{xs(hi[r["system"]]):.1f}" y1="{y + row / 2}" y2="{y + row / 2}" stroke="{TEXT}" stroke-width="1.5"/>')
+            for v in (lo[r["system"]], hi[r["system"]]):
+                b.append(f'<line x1="{xs(v):.1f}" x2="{xs(v):.1f}" y1="{y + row / 2 - 5}" y2="{y + row / 2 + 5}" stroke="{TEXT}" stroke-width="1.5"/>')
+        b.append(f'<text x="{max(left + bw, xs(hi[r["system"]])) + 8:.1f}" y="{y + row / 2 + 4}" font-size="12" fill="{TEXT}">{t / 1000:,.0f}k msg/s</text>')
+    b.append(f'<text x="{w - 20}" y="{h - 6}" font-size="11" fill="{TEXT2}" text-anchor="end">acknowledged messages per second: bar the median run, whiskers the range across runs</text>')
     return svg_doc(w, h, "".join(b), title, subtitle)
 
 
