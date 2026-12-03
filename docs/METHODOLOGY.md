@@ -14,7 +14,7 @@ more, hides exactly the stalls that matter — "coordinated omission".)
 Also measured:
 
 - **Publish ack latency**: scheduled time to the broker's acknowledgement (the durable point
-  of each system, below). Precog's Go client reports a batch's ack only when it next needs
+  of each system, below). Fibre's Go client reports a batch's ack only when it next needs
   the slot, so its ack latency is not reported.
 - **Delivery**: every subscriber tracks every (symbol, channel, sequence) in a bitmap, so
   missing, duplicated and out-of-order messages are counted exactly. A message is "out of
@@ -77,7 +77,7 @@ against the source, with sample messages.
 One topic per channel (`md.trades`, `md.quotes`, `md.l2`), each with **6 partitions**; a
 symbol always maps to the same partition, which keeps its messages in order. (Systems
 without partitions map this onto their own unit: NATS and RabbitMQ get a stream per
-partition, Valkey a stream key per partition; Precog has no partitions and uses one stream
+partition, Valkey a stream key per partition; Fibre has no partitions and uses one stream
 per channel with one writer log per publisher, which keeps each symbol in order the same way;
 QuestDB uses one table per channel.)
 
@@ -94,7 +94,7 @@ with the disk written behind. That is Kafka's default, and how most market-data 
 
 | System | Configuration |
 |---|---|
-| Precog | `target_copies: 3` (acks at 2), write caching `flush_delay_ms: 100` |
+| Fibre | `target_copies: 3` (acks at 2), write caching `flush_delay_ms: 100` |
 | Kafka | RF 3, `min.insync.replicas=2`, `acks=all`, no `log.flush.*` |
 | Redpanda | RF 3 (Raft majority), `write_caching_default=true` |
 | NATS JetStream | R3 file streams (Raft quorum), default `sync_interval` (2 min) |
@@ -109,12 +109,12 @@ with the disk written behind. That is Kafka's default, and how most market-data 
 Each driver uses the system's recommended Go client and its idiomatic asynchronous,
 batching publish path, without compression (to keep CPU comparable). Every client batches
 for **at most 1 ms** where it has such a setting (Kafka's `linger.ms`, Pulsar's
-`BatchingMaxPublishDelay`, and the same in the Precog driver); the others send what has
+`BatchingMaxPublishDelay`, and the same in the Fibre driver); the others send what has
 queued while the previous request is in flight:
 
 | System | Client | Publish | Subscribe |
 |---|---|---|---|
-| Precog | precog-client/go | per (publisher, stream) writer: what arrives within 1 ms goes out as one batch, up to 8 in flight | live feed (`Follow`) of the 3 streams |
+| Fibre | fibre-client (module `precog-client/go`) | per (publisher, stream) writer: what arrives within 1 ms goes out as one batch, up to 8 in flight | live feed (`Follow`) of the 3 streams |
 | Kafka, Redpanda | franz-go 1.22 | async `Produce`, linger 1 ms, idempotent | direct assignment of all partitions |
 | NATS | nats.go 1.56 `jetstream` | `PublishAsync`, up to 16k pending | ordered consumer per stream |
 | Pulsar | pulsar-client-go 0.21 | `SendAsync`, batching with 1 ms max delay | exclusive subscription per subscriber, acks grouped |
@@ -141,27 +141,20 @@ as the system takes them**.
 - **Back-pressure sets the pace.** **8 publishers** send whenever there is room for more, with up
   to **200,000 messages unacknowledged**. A system's throughput is the rate at which it
   acknowledges (durably, in the same durability class as the replay) and delivers. Kafka's
-  throughput was the same with 100,000 and 200,000 outstanding; Precog's rose with the window
+  throughput was the same with 100,000 and 200,000 outstanding; Fibre's rose with the window
   (latency-bound), and 200,000 is where its gains flattened.
 - **The client must not be the limit.** The client gets **2 cores** and the system **2** (CPUs
   0–1, shared by all of its containers). On its own the client delivers 1.3 million msg/s, and
   at saturation it records latency for one message in eight (chosen by sequence number) while
   counting every message and checking every message for loss, duplication and order. Each result
   records the client's CPU; a saturated client is flagged.
-- **Precog is tuned at both layers for this scenario**, as its README advises for peak
-  throughput: a build of the latest main (12f8a48) with the multi-threaded runtime, and its Go
-  client from the same commit with a non-blocking acknowledgement API (`Reap`, `Oldest`,
-  `Reaped`, added upstream in aperiodic-io/precog#501), so that the driver learns of each ack
-  without blocking on `Sync`.
-  The replay used the pinned release image and its single-threaded runtime. Controls: the same
-  main build with the single-threaded runtime (row "Precog (single-threaded runtime)", 3 runs);
-  the main build with the earlier protocol, 4 publishers, 100,000 outstanding and 3 minutes
-  (`results/saturate-probe/`, 308k msg/s); and the release image with the earlier client and
-  protocol, re-run the same day (393k msg/s; 594k the day before). The release image cannot
-  run with the new client: they speak different peer protocols.
+- **Fibre is tuned at both layers for this scenario**, as its README advises for peak
+  throughput: the multi-threaded runtime (the replay uses its default, single-threaded one),
+  and its Go client's non-blocking acknowledgement API (`Reap`, `Oldest`, `Reaped`), so that
+  the driver learns of each ack without blocking on `Sync`.
 - **Retention is capped** so that minutes at full speed fit the disk: Kafka and Redpanda 128 MB
   per partition (32 MB segments; Kafka checks retention every 10 s and deletes removed segments
-  after 1 s), NATS 128 MB per stream, RabbitMQ 128 MB per stream, Precog its usual 4 GB per node,
+  after 1 s), NATS 128 MB per stream, RabbitMQ 128 MB per stream, Fibre its usual 4 GB per node,
   Pulsar deletes what every subscription has acknowledged, Valkey trims each stream to 200k
   entries in memory. A subscriber that falls more than that far behind loses messages, and the
   tables show it. Market-data pipelines keep short, byte-capped retention too.
@@ -177,7 +170,7 @@ Trading systems often run two feed handlers on the same exchange feed (A/B redun
 on deduplication downstream. In this variant every message is published by **two independent
 sets of publishers** with the same dedup id (its symbol, channel and sequence number), and the
 system must keep one copy: **NATS JetStream** (`Nats-Msg-Id`, a 2-minute duplicate window) and
-**Precog** (dedup ids, `dedup_window_ms` 2 minutes). Kafka's idempotent producer and Redpanda
+**Fibre** (dedup ids, `dedup_window_ms` 2 minutes). Kafka's idempotent producer and Redpanda
 deduplicate only a producer's own retries, not copies from another producer, so they are not in
 this variant. The subscribers count any copy that slips through as a duplicate; throughput is
 reported as unique messages per second (copies acknowledged ÷ 2). JetStream answers a copy that
@@ -192,7 +185,7 @@ the cluster over separate connections and either may arrive first.
 
 One 4-vCPU, 15 GB VM (Linux 6.18, Docker 29, overlayfs on a virtual disk). Every container of
 the system under test is pinned to CPUs 0–2 and shares them, whatever the number of
-containers (Pulsar runs seven JVMs in the same three cores that Precog runs three
+containers (Pulsar runs seven JVMs in the same three cores that Fibre runs three
 processes in): every system gets the same budget. The benchmark client (generator,
 publishers, subscribers) runs in its own container on CPU 3. Each node is capped at 3 GB
 of memory (Pulsar's seven containers share about 10.5 GB).
@@ -235,7 +228,7 @@ measurement. Each finding below changed the benchmark:
 | Sequence numbers were assigned before events were sorted by time, which made in-order delivery look reordered. | Numbered in publish order; a unit test checks it. |
 | The harness's own latency was too high (p99.9 10 ms, max 47 ms with no broker). Go's timers wake up to 1 ms late; a spinning pacer starved the network poller, which delayed every client's acks and reads by up to 10 ms (and showed up as a 10–40 ms median for every system); scheduled garbage collections made the pacer late. | Raw `nanosleep` on a dedicated high-priority thread; no spinning; garbage collection only near a memory limit; messages pre-generated. Floor now about 0.05 ms median, 0.5 ms p99. |
 | The client was saturated at the crash peak: one core could not generate, publish and consume ~60k msg/s. Every system's latency would then have measured the client. | 4 publishers instead of 8 (one venue rarely needs more feed handlers, and fewer connections batch better), per-second statistics summarised on the fly instead of kept as full histograms, messages pre-generated, and the client's CPU recorded and checked in every run. |
-| With "send immediately" batching, clients and brokers spent their CPU on many tiny batches whatever the message rate (CPU barely changed between half and full rate). Feed handlers in production batch for a moment. | Every client that has a batching window uses 1 ms (Kafka 4's own Java client defaults to 5 ms). At the crash peak this took Precog's p99 from 171 ms to 10 ms and halved its broker CPU. |
+| With "send immediately" batching, clients and brokers spent their CPU on many tiny batches whatever the message rate (CPU barely changed between half and full rate). Feed handlers in production batch for a moment. | Every client that has a batching window uses 1 ms (Kafka 4's own Java client defaults to 5 ms). At the crash peak this took Fibre's p99 from 171 ms to 10 ms and halved its broker CPU. |
 
 ## Limitations
 
@@ -246,13 +239,12 @@ measurement. Each finding below changed the benchmark:
   Absolute latencies are therefore lower than a real deployment's; the comparison between
   systems is what this measures.
 - **One replay run per system.** Each run is 18 minutes; a second run of the same system
-  differs by a few percent at the median and more in the tails (Precog's release image: p99
-  27 ms on one day, 47 ms on the next). Saturation numbers are the median of three runs.
+  differs by a few percent at the median and more in the tails. Saturation numbers are the median of three runs.
 - **Partitions and linger.** Kafka-style systems pay per produce request. With 6 partitions
   per topic, symbol keys and a 1 ms linger, Kafka's batches carry 3–9 records at the replay's
   rates (measured: `-opt batch_stats=true`), and its brokers are CPU-bound at about 4,000
   produce requests a second. With its default 5 ms linger its median halves and its cascade
-  p99 drops from about 60 ms to 21 ms, level with Precog's; Precog at 5 ms keeps a similar
+  p99 drops from about 60 ms to 21 ms, level with Fibre's; Fibre at 5 ms keeps a similar
   tail, a higher median (3.6 ms) and less CPU. The README's Kafka analysis has the numbers.
 - **Replica placement.** No system was tuned beyond the settings above. Each vendor's tuning
   guide could improve its numbers; the drivers accept options (`-opt key=value`) to try.
