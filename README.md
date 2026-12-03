@@ -45,16 +45,16 @@ order.**
 <!-- TABLE -->
 | System | e2e p50 (ms) | e2e p99 | e2e p99.9 | e2e max | p99, calm minutes | p99, cascade minutes | publish ack p99 | delivered |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
-| harness floor (no broker) | 0.04 | 0.24 | 2.54 | 42.6 | 0.19 | 0.22 | 0.11 | all, in order |
-| Precog | 1.55 | 26.5 | 176 | 594 | 3.97 | 37.2 | n/a | all, in order |
-| Apache Kafka | 12.9 | 54.5 | 149 | 500 | 40.9 | 59.4 | 53.0 | all, in order |
-| Apache Iggy | 8.62 | 82.0 | 172 | 699 | 65.7 | 87.6 | 67.1 | all, in order |
-| Redpanda | 2.91 | 110 | 308 | 599 | 8.06 | 125 | 110 | all, in order |
-| Apache Pulsar | 22.0 | 234 | 440 | 761 | 119 | 268 | 186 | all, in order |
-| NATS JetStream | 11.0 | 279 | 710 | 1.9 s | 23.1 | 326 | 506 | all, in order |
-| QuestDB (1 node, 1 copy) | 40.0 | 294 | 766 | 1.2 s | 132 | 396 | 69.6 | all, in order |
-| Valkey Streams | 0.87 | 371 | 1.4 s | 1.8 s | 13.9 | 201 | 439 | all, in order |
-| RabbitMQ Streams | 169 | 4.6 s | 6.1 s | 6.7 s | 374 | 3.9 s | 569 | all, in order |
+| harness floor (no broker) | 0.04 | 0.24 | 2.00 | 67.3 | 0.17 | 0.19 | 0.08 | all, in order |
+| Fibre | 1.40 | 15.4 | 66.2 | 185 | 4.64 | 18.1 | 20.4 | all, in order |
+| Apache Iggy | 6.37 | 34.3 | 77.4 | 256 | 19.7 | 35.4 | 29.6 | all, in order |
+| Redpanda | 5.45 | 37.4 | 125 | 391 | 14.8 | 40.3 | 38.9 | all, in order |
+| Apache Kafka | 13.1 | 38.9 | 112 | 347 | 34.4 | 40.0 | 37.5 | all, in order |
+| QuestDB (1 node, 1 copy) | 38.0 | 585 | 1.3 s | 2.2 s | 128 | 524 | 149 | all, in order |
+| Apache Pulsar | 34.1 | 618 | 965 | 1.6 s | 115 | 669 | 525 | all, in order |
+| NATS JetStream | 13.3 | 788 | 4.2 s | 7.8 s | 22.2 | 745 | 1.3 s | all, in order |
+| Valkey Streams | 0.79 | 1.7 s | 2.4 s | 2.8 s | 95.4 | 1.5 s | 1.8 s | all, in order |
+| RabbitMQ Streams | 1.7 s | 135.8 s | 152.0 s | 155.5 s | 168 | 103.9 s | 1.5 s | all, in order |
 <!-- /TABLE -->
 
 **Precog's row is its release image** (`ghcr.io/aperiodic-io/precog@sha256:33cab9d4…`) with the
@@ -85,16 +85,16 @@ throughput is the same wherever a system kept up; what differs is what it cost.
 <!-- TABLE-RES -->
 | System | delivered msg/s, average | delivered msg/s, busiest second | MB/s | broker CPU (cores of 3) | broker CPU per message (µs) | broker memory, peak | client CPU, busiest 10 s (of 1) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| harness floor (no broker) | 38k | 84k | 7.2 | – | – | – | 0.38 |
-| Precog | 38k | 84k | 7.2 | 1.15 | 30 | 3.3 GiB | 0.84 |
-| Redpanda | 38k | 84k | 7.2 | 2.21 | 58 | 7.9 GiB | 0.82 |
-| Valkey Streams | 38k | 104k | 7.2 | 2.46 | 65 | 9.8 GiB | 0.81 |
-| Apache Pulsar | 38k | 84k | 7.2 | 2.59 | 68 | 8.1 GiB | 0.99 ⚠ saturated |
-| QuestDB (1 node, 1 copy) | 38k | 103k | 7.2 | 2.72 | 71 | 4.3 GiB | 0.69 |
-| Apache Iggy | 38k | 84k | 7.2 | 2.74 | 72 | 8.1 GiB | 0.95 |
-| Apache Kafka | 38k | 84k | 7.2 | 2.77 | 73 | 9.9 GiB | 0.92 |
-| NATS JetStream | 38k | 84k | 7.2 | 2.81 | 74 | 5.2 GiB | 0.85 |
-| RabbitMQ Streams | 38k | 104k | 7.2 | 2.91 | 77 | 9.9 GiB | 0.98 ⚠ saturated |
+| harness floor (no broker) | 38k | 84k | 7.2 | – | – | – | 0.40 |
+| Fibre | 38k | 84k | 7.2 | 0.99 | 26 | 3.6 GiB | 0.89 |
+| Apache Pulsar | 38k | 103k | 7.2 | 2.37 | 62 | 15.7 GiB | 0.99 ⚠ saturated |
+| Valkey Streams | 38k | 109k | 7.2 | 2.41 | 63 | 18.5 GiB | 0.82 |
+| Redpanda | 38k | 85k | 7.2 | 2.47 | 65 | 8.0 GiB | 0.91 |
+| QuestDB (1 node, 1 copy) | 38k | 130k | 7.2 | 2.70 | 71 | 7.9 GiB | 0.71 |
+| Apache Kafka | 38k | 84k | 7.2 | 2.73 | 72 | 10.0 GiB | 0.96 |
+| Apache Iggy | 38k | 84k | 7.2 | 2.73 | 72 | 7.8 GiB | 0.93 |
+| NATS JetStream | 38k | 112k | 7.2 | 2.74 | 72 | 5.1 GiB | 0.92 |
+| RabbitMQ Streams | 34k | 149k | 7.2 | 2.91 | 76 | 10.4 GiB | 0.99 ⚠ saturated |
 <!-- /TABLE-RES -->
 
 - **Delivered msg/s**: at subscriber 0, over the 15 measured minutes; the busiest second is
