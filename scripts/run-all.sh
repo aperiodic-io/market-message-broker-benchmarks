@@ -7,7 +7,7 @@
 #   replay-1x       the market as it was: 3 + 15 minutes per system (~20 minutes)
 #   saturate        as fast as each system takes the messages: RUNS (3) runs of 1 + 5 minutes
 #   saturate-dedup  the same with every message published by two feed handlers, deduplicated
-#                   by the system (NATS JetStream, Precog)
+#                   by the system (NATS JetStream, Fibre)
 # Results go to results/<scenario>/<system>[-r<n>].json; then the tables and charts are made.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -15,20 +15,20 @@ scenario=${1:-replay-1x}; shift || true
 systems=("$@")
 runs=1
 case $scenario in
-  replay-1x) args=(-scale 1); default=(null precog kafka redpanda nats pulsar rabbitmq iggy valkey questdb) ;;
+  replay-1x) args=(-scale 1); default=(null fibre kafka redpanda nats pulsar rabbitmq iggy valkey questdb) ;;
   saturate|saturate-dedup)
     # The client gets 2 cores so that it is not the limit, the system the other 2. 8 publishers
     # and up to SAT_IN_FLIGHT messages unacknowledged, so that no client-side pipeline caps a
-    # system. Precog runs its multi-threaded runtime (its setting for peak throughput); the
+    # system. Fibre runs its multi-threaded runtime (its setting for peak throughput); the
     # replays its default, single-threaded one.
     export BROKER_CPUS=0-1 BENCH_CPUS=2-3
-    export PRECOG_RUNTIME=multi-thread
+    export FIBRE_RUNTIME=multi-thread
     args=(-saturate -warmup 1 -minutes "${SAT_MINUTES:-5}" -drain 60s -shards 8 -in-flight "${SAT_IN_FLIGHT:-200000}")
     runs=${RUNS:-3}
-    default=(null precog kafka redpanda nats pulsar rabbitmq iggy valkey questdb)
+    default=(null fibre kafka redpanda nats pulsar rabbitmq iggy valkey questdb)
     if [ "$scenario" = saturate-dedup ]; then
-      args+=(-dup-feeds 2); default=(precog nats)
-      export PRECOG_CONFIG=./cluster-dedup.json
+      args+=(-dup-feeds 2); default=(fibre nats)
+      export FIBRE_CONFIG=./cluster-dedup.json
     fi ;;
   *) echo "unknown scenario $scenario" >&2; exit 1 ;;
 esac

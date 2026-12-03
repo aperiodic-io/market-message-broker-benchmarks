@@ -20,6 +20,8 @@ github.com/apache/pulsar-client-go v0.21.0 h1:cLIsrhXCfQ12tG/wCk0SZs3/xJluH++yMZ
 github.com/apache/pulsar-client-go v0.21.0/go.mod h1:IDGs98WESBYof6In1rFOokCBx5UvyAiqSdWogXNIEo8=
 github.com/aperiodic-io/precog-client/go v0.0.0-20261202144754-fc77d4ebc741 h1:2rMI80sd07yl1UF/rdVGaabwCYBeEe1F9geyCJf+n8w=
 github.com/aperiodic-io/precog-client/go v0.0.0-20261202144754-fc77d4ebc741/go.mod h1:L67GIMI7CLx8q6IHx3Nlsf0Upzk0P1DLLsdNDevW6Gc=
+github.com/aperiodic-io/precog-client/go v0.0.0-20261202171037-66d2fba61513 h1:6uSUM2OqII+a/0NOoGkOp35fXnmKm4/IOf8CB7sqj18=
+github.com/aperiodic-io/precog-client/go v0.0.0-20261202171037-66d2fba61513/go.mod h1:L67GIMI7CLx8q6IHx3Nlsf0Upzk0P1DLLsdNDevW6Gc=
 github.com/ardielle/ardielle-go v1.5.2 h1:TilHTpHIQJ27R1Tl/iITBzMwiUGSlVfiVhwDNGM3Zj4=
 github.com/ardielle/ardielle-go v1.5.2/go.mod h1:I4hy1n795cUhaVt/ojz83SNVCYIGsAFAONtv2Dr7HUI=
 github.com/beorn7/perks v1.0.1 h1:VlbKKnNfV8bJzeqoa4cOKqO6bYr3WgKZxO8Z16+hsOM=

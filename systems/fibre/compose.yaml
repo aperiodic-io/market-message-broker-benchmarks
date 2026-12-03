@@ -1,0 +1,19 @@
+# Fibre: 3 nodes, every stream on all 3, a batch acknowledged once 2 nodes hold it; write
+# caching (flush_delay_ms 100: fsync within 100 ms, as Kafka-style page-cache durability).
+x-node: &node
+  # Fibre's published image of main at aaf195e (ghcr.io/aperiodic-io/precog:sha-aaf195e9...;
+  # the image keeps its pre-rename name), pinned by digest.
+  image: ${FIBRE_IMAGE:-ghcr.io/aperiodic-io/precog@sha256:64f26bfd479b95759a737ba103644d200ab0493da58148d771acf1cdc17ca733}
+  user: root
+  cpuset: "${BROKER_CPUS:-0-2}"
+  mem_limit: 3g
+  volumes: ["${FIBRE_CONFIG:-./cluster.json}:/etc/precog/cluster.json:ro"]
+  # current-thread (Fibre's default: least CPU per record) or multi-thread (higher peak
+  # throughput, which the saturation scenario uses)
+  command: ["serve", "--config", "/etc/precog/cluster.json", "--member-from-hostname", "--runtime", "${FIBRE_RUNTIME:-current-thread}"]
+services:
+  fibre-0: {<<: *node, hostname: fibre-0, container_name: fibre-0, networks: {default: {ipv4_address: 172.28.0.10}}}
+  fibre-1: {<<: *node, hostname: fibre-1, container_name: fibre-1, networks: {default: {ipv4_address: 172.28.0.11}}}
+  fibre-2: {<<: *node, hostname: fibre-2, container_name: fibre-2, networks: {default: {ipv4_address: 172.28.0.12}}}
+networks:
+  default: {name: mdb, ipam: {config: [{subnet: 172.28.0.0/24}]}}
