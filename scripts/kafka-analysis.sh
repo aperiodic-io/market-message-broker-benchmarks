@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Why Kafka is slow in the replay and fast at saturation: records per produce request.
-# Short runs of the replay's busiest window (offset 9: a minute before the cascade) at the
+# Why Kafka is slow in the real-time load and fast at saturation: records per produce request.
+# Short runs of the real-time load's busiest window (offset 9: a minute before the spike) at the
 # driver's linger (1 ms) and the Java client's default (5 ms), Fibre at the same two lingers,
 # and a Kafka saturation run. The driver logs records per batch and produce requests every
 # 10 s (batch_stats); the lines go to results/kafka-analysis/raw/batch-stats.log.

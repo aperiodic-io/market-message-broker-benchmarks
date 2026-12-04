@@ -63,7 +63,7 @@ def client_cell(res, cores=1):
 
 
 def phases(r):
-    """Median of the per-minute p99s over the calm minutes and over the cascade minutes (those
+    """Median of the per-minute p99s over the calm minutes and over the spike minutes (those
     scheduling more than twice the quietest measured minute)."""
     m = r["minutes"][r["warmup_s"] // 60:]
     hot = 2 * min(x["sent"] for x in m)
@@ -116,21 +116,21 @@ def broker(r, key, fmt):
 
 
 def table(rs):
-    """Latency of a replay."""
+    """Latency of a real-time load run."""
     out = []
-    out.append("| System | e2e p50 (ms) | e2e p99 | e2e p99.9 | e2e max | p99, calm minutes | p99, cascade minutes | publish ack p99 | delivered |")
+    out.append("| System | e2e p50 (ms) | e2e p99 | e2e p99.9 | e2e max | p99, calm minutes | p99, spike minutes | publish ack p99 | delivered |")
     out.append("|---|---:|---:|---:|---:|---:|---:|---:|---|")
     for r in sorted(rs, key=lambda r: (not ok(r), r["e2e"]["p99_ms"] or 1e9)):
         ack = r["ack"]["p99_ms"] if r["ack"]["count"] else None
-        calm, cascade = phases(r)
+        calm, spike = phases(r)
         out.append("| {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
             name(r), fmt_ms(r["e2e"]["p50_ms"]), fmt_ms(r["e2e"]["p99_ms"]), fmt_ms(r["e2e"]["p999_ms"]),
-            fmt_ms(r["e2e"]["max_ms"]), fmt_ms(calm), fmt_ms(cascade), fmt_ms(ack), delivered_cell(r)))
+            fmt_ms(r["e2e"]["max_ms"]), fmt_ms(calm), fmt_ms(spike), fmt_ms(ack), delivered_cell(r)))
     return "\n".join(out)
 
 
 def resources_table(rs, cores=3):
-    """CPU, memory and throughput of a replay (every system is offered the same messages)."""
+    """CPU, memory and throughput of a real-time load run (every system is offered the same messages)."""
     out = []
     out.append(f"| System | delivered msg/s, average | delivered msg/s, busiest second | MB/s | broker CPU (cores of {cores}) | broker CPU per message (µs) | broker memory, peak | client CPU, busiest 10 s (of 1) |")
     out.append("|---|---:|---:|---:|---:|---:|---:|---:|")
@@ -315,7 +315,7 @@ def timeline(rs, title, subtitle):
 
 
 def rate_chart(r, title, subtitle):
-    """Messages per second the replay schedules (one series: the title names it)."""
+    """Messages per second the real-time load schedules (one series: the title names it)."""
     left, right, top, w, ph = 70, 30, 70, 860, 220
     h = top + ph + 50
     T = r["warmup_s"] + r["measured_s"]
@@ -347,7 +347,7 @@ def rate_chart(r, title, subtitle):
     b.append(f'<text x="{xs(pk) + 8:.1f}" y="{ys(rate[pk]) + 4:.1f}" font-size="11" fill="{TEXT}">{rate[pk]:,}/s</text>')
     for m in range(0, T // 60 + 1, 2):
         b.append(f'<text x="{xs(m * 60):.1f}" y="{top + ph + 18}" font-size="11" fill="{TEXT2}" text-anchor="middle">{m}</text>')
-    b.append(f'<text x="{w - right}" y="{h - 8}" font-size="11" fill="{TEXT2}" text-anchor="end">minutes into the replay (21:02 UTC = 0) · messages scheduled per second, all channels</text>')
+    b.append(f'<text x="{w - right}" y="{h - 8}" font-size="11" fill="{TEXT2}" text-anchor="end">minutes into the real-time load (21:02 UTC = 0) · messages scheduled per second, all channels</text>')
     return svg_doc(w, h, "".join(b), title, subtitle)
 
 
@@ -404,7 +404,7 @@ def main():
         if a.charts:
             with open(os.path.join(ROOT, "docs", "img", f"{a.scenario}-throughput.svg"), "w") as f:
                 f.write(throughput_chart(rs, "Throughput at saturation",
-                                         "the replay's messages as fast as each system takes them; 2 cores for the system, 2 for the client"))
+                                         "the real-time load's messages as fast as each system takes them; 2 cores for the system, 2 for the client"))
         print(saturation_table(rs))
         return
     if a.table == "resources":
@@ -421,8 +421,8 @@ def main():
         f.write(timeline([r for r in rs if r["system"] != "null"], a.title + " over the run",
                          "p99 of each second at subscriber 0, against the scheduled message rate"))
     with open(os.path.join(img, f"{a.scenario}-rate.svg"), "w") as f:
-        f.write(rate_chart(rs[0], "Messages per second in the replay",
-                           "Binance USD-M futures, 50 symbols, 10 Oct 2025 21:02-21:20 UTC: quotes, L2 and trades"))
+        f.write(rate_chart(rs[0], "Messages per second in the real-time load",
+                           "Crypto futures, 50 symbols, 18 minutes: quotes, L2 and trades"))
     print(table(rs))
 
 
