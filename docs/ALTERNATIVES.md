@@ -43,9 +43,9 @@ node with the same total resources.
 - **STAC-M2** (market-data distribution) and **STAC-M3** (tick databases): finance-specific and audited, but the full reports
   are for members only.
 
-None of these replays a market. Market data is small messages (100–300 B, with L2 updates of a few KB) for many symbols,
-three channels at once, in bursts that are correlated across symbols (a liquidation cascade hits every book at once), with a
-per-symbol ordering requirement. This benchmark replays exactly that, calibrated on public exchange data, on constrained
+None of these simulates a market feed. Market data is small messages (100–300 B, with L2 updates of a few KB) for many symbols,
+three channels at once, in bursts that are correlated across symbols (a feed spike hits every book at once), with a
+per-symbol ordering requirement. This benchmark generates exactly that, calibrated on public exchange data, on constrained
 hardware.
 
 ## Public market data for calibration

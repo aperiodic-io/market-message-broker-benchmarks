@@ -1,6 +1,6 @@
 ## Latency
 
-| System | e2e p50 (ms) | e2e p99 | e2e p99.9 | e2e max | p99, calm minutes | p99, cascade minutes | publish ack p99 | delivered |
+| System | e2e p50 (ms) | e2e p99 | e2e p99.9 | e2e max | p99, calm minutes | p99, spike minutes | publish ack p99 | delivered |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
 | harness floor (no broker) | 0.04 | 0.24 | 2.00 | 67.3 | 0.17 | 0.19 | 0.08 | all, in order |
 | Fibre | 1.40 | 15.4 | 66.2 | 185 | 4.64 | 18.1 | 20.4 | all, in order |

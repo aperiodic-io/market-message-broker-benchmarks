@@ -1,15 +1,15 @@
 # Market-data broker benchmark
 
-**Which durable message broker keeps up with a real market crash?** This benchmark replays 18
-minutes of Binance USD-M futures around the **10 October 2025 liquidation cascade** (quotes, L2
-order-book updates and trades for the 50 most traded symbols) against nine systems. Then it
+**Which durable message broker keeps up when a market feed spikes?** This benchmark generates 18
+minutes of crypto-futures market data (quotes, L2 order-book updates and trades for the 50 most
+traded symbols), including a sudden spike in volume, against nine systems. Then it
 pushes each one as hard as it will go. Every broker runs as a **3-node cluster that acknowledges
 a message once 2 nodes hold it**, on the same hardware budget, and the clock runs from the
 moment the exchange would have sent each message to the moment a subscriber has it.
 
 ## At a glance
 
-| System | Replay p99 | Replay p99, cascade | Broker CPU in the replay (cores of 3) | Max throughput (msg/s) | Lost at max throughput |
+| System | Real-time load p99 | p99 during the spike | Broker CPU in the real-time load (cores of 3) | Max throughput (msg/s) | Lost at max throughput |
 |---|---:|---:|---:|---:|---|
 | **Fibre** | **15 ms** | **18 ms** | **0.99** | 497k | nothing |
 | Apache Iggy | 34 ms | 35 ms | 2.73 | 529k | up to 48.6M unread |
@@ -21,7 +21,7 @@ moment the exchange would have sent each message to the moment a subscriber has 
 | Valkey Streams | 1.7 s | 1.5 s | 2.41 | 86k | up to 8.1M unread |
 | RabbitMQ Streams | 136 s | 104 s | 2.91 | 315k | up to 60.6M unread |
 
-*Replay: end-to-end latency at the market's own pace, one 18-minute run each. Max throughput:
+*Real-time load: end-to-end latency at a live feed's own pace, one 18-minute run each. Max throughput:
 median of three 5-minute runs at saturation, on 2 cores. "Lost" counts messages that the
 subscribers never received because they fell behind and retention removed them.*
 
@@ -36,28 +36,28 @@ subscribers never received because they fell behind and retention removed them.*
   delivered**. Iggy acknowledges more than Fibre, but its subscribers cannot keep up.
 - **With two feed handlers publishing every message**, Fibre keeps one copy of **335k msg/s**,
   10× NATS JetStream, the only other system here that deduplicates across producers.
-- In the replay **every system delivered all 38.2 million messages to both subscribers**, but
+- In the real-time load **every system delivered all 38.2 million messages to both subscribers**, but
   RabbitMQ fell minutes behind the feed.
 
 ## The three scenarios
 
 | | What it asks | How |
 |---|---|---|
-| [**Replay**](#1-replay-the-crash-at-market-pace) | How does each system behave when the market crashes? | 18 minutes at the recorded rates: 35k msg/s on average, 210k/s in the busiest 100 ms. 3 cores for the system, 1 for the client. |
+| [**Real-time load**](#1-real-time-load-a-feed-spike-at-market-pace) | How does each system behave when a feed suddenly spikes? A hypothetical scenario: the message rate triples within a minute and stays high. | 18 minutes at calibrated market rates: 35k msg/s on average, 210k/s in the busiest 100 ms. 3 cores for the system, 1 for the client. |
 | [**Saturation**](#2-saturation-how-much-can-it-take) | How much can it take? | The same messages, as fast as the system acknowledges them: 8 publishers, up to 200k unacknowledged. 2 cores for the system, 2 for the client. 3 runs × 5 minutes. |
 | [**Duplicate feeds**](#3-two-feed-handlers-one-copy) | Can it deduplicate an A/B feed? | Saturation with every message published twice, by two independent sets of publishers. |
 
-## 1. Replay: the crash at market pace
+## 1. Real-time load: a feed spike at market pace
 
 15 measured minutes after 3 minutes of warm-up: 38.2 million messages, each delivered to two
-subscribers. The cascade starts 10 minutes in and triples the message rate within a minute.
+subscribers. The spike starts 10 minutes in and triples the message rate within a minute.
 Latency is measured open-loop, from the moment a message was due: a system that pushes back pays
 for it.
 
 ![End-to-end latency by system](docs/img/replay-1x-latency.svg)
 
 <!-- TABLE -->
-| System | e2e p50 (ms) | e2e p99 | e2e p99.9 | e2e max | p99, calm minutes | p99, cascade minutes | publish ack p99 | delivered |
+| System | e2e p50 (ms) | e2e p99 | e2e p99.9 | e2e max | p99, calm minutes | p99, spike minutes | publish ack p99 | delivered |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
 | harness floor (no broker) | 0.04 | 0.24 | 2.00 | 67.3 | 0.17 | 0.19 | 0.08 | all, in order |
 | Fibre | 1.40 | 15.4 | 66.2 | 185 | 4.64 | 18.1 | 20.4 | all, in order |
@@ -73,16 +73,16 @@ for it.
 
 How to read it:
 
-- **Calm** and **cascade**: the median of the per-minute p99s before and after the cascade starts.
+- **Calm** and **spike**: the median of the per-minute p99s before and after the spike starts.
 - **Publish ack**: from the moment a message was due to the broker's durable acknowledgement.
 - **Harness floor**: the same run with no broker, which is what the benchmark client adds on its own.
 
 What it shows:
 
-- **Fibre, Iggy, Redpanda and Kafka** stay under 41 ms p99 through the cascade. Fibre's tail is
+- **Fibre, Iggy, Redpanda and Kafka** stay under 41 ms p99 through the spike. Fibre's tail is
   half of the next one's, on about 40% of their CPU.
-- **Valkey** has the fastest median (0.79 ms), but its p99 grows 16× once the cascade starts.
-- **QuestDB, Pulsar, NATS and Valkey** reach 0.5–1.5 s p99 in the cascade.
+- **Valkey** has the fastest median (0.79 ms), but its p99 grows 16× once the spike starts.
+- **QuestDB, Pulsar, NATS and Valkey** reach 0.5–1.5 s p99 in the spike.
 - **RabbitMQ** saturates its brokers and the client's core, and falls more than two minutes
   behind. Pulsar also saturated the client's core (⚠ below). Their Go clients cost the most
   CPU per message, so part of their latency is on the client side.
@@ -115,7 +115,7 @@ wherever a system kept up. What differs is the CPU and memory that took.
 - A **busiest second** above 84k/s means the system delivered a backlog in a burst.
 - **⚠** marks a run where the client was saturated.
 
-![p99 latency of each second through the replay](docs/img/replay-1x-timeline.svg)
+![p99 latency of each second through the real-time load](docs/img/replay-1x-timeline.svg)
 
 There is one run per system, so treat a few milliseconds' difference in the medians as noise
 and the tails as the signal. Everything, including per-second and per-minute data and every
@@ -170,10 +170,10 @@ stream, Iggy 1.5 GB per topic, and Valkey 200k entries per stream.
 - **QuestDB** ingests 132k msg/s on a single node. **Valkey** reaches 86k: its primary is
   single-threaded and waits for a replica on every batch.
 - Latency at saturation is mostly queueing behind the 200,000 outstanding messages. Use the
-  replay to compare latency.
+  real-time load to compare latency.
 
 Fibre runs its multi-threaded runtime here, its documented setting for peak throughput. The
-replay uses its default, single-threaded runtime.
+real-time load uses its default, single-threaded runtime.
 
 ## 3. Two feed handlers, one copy
 
@@ -208,21 +208,21 @@ acknowledged ÷ 2), over 3 runs of 5 minutes.
 
 ## Why Kafka is slow at the market's pace and fast at saturation
 
-Kafka's brokers use **fewer cores at 594k msg/s (1.62 of 2) than at the replay's 38k msg/s (2.73
+Kafka's brokers use **fewer cores at 594k msg/s (1.62 of 2) than in the real-time load at 38k msg/s (2.73
 of 3)**. Its cost follows produce requests, not messages, and how much a request carries depends
 on the load. The driver can count what the producers write (`-opt batch_stats=true`).
-[`scripts/kafka-analysis.sh`](scripts/kafka-analysis.sh) runs it on 4 minutes of the replay
-around the cascade start, and on 2 minutes of saturation
+[`scripts/kafka-analysis.sh`](scripts/kafka-analysis.sh) runs it on 4 minutes of the real-time load
+around the spike start, and on 2 minutes of saturation
 ([`results/kafka-analysis/`](results/kafka-analysis/)):
 
 | Kafka | msg/s (10 s averages) | produce requests/s | records per batch | broker cores | CPU per message | e2e p50 |
 |---|---:|---:|---:|---:|---:|---:|
-| replay, linger 1 ms (as benchmarked) | 13k → 69k | ~5,500, flat | 3 → 10 | 2.82 of 3 | 60 µs | 11.4 ms |
-| replay, linger 5 ms (the Java client's default) | 13k → 69k | ~2,100, flat | 5 → 15 | 2.24 of 3 | 48 µs | 5.9 ms |
+| real-time load, linger 1 ms (as benchmarked) | 13k → 69k | ~5,500, flat | 3 → 10 | 2.82 of 3 | 60 µs | 11.4 ms |
+| real-time load, linger 5 ms (the Java client's default) | 13k → 69k | ~2,100, flat | 5 → 15 | 2.24 of 3 | 48 µs | 5.9 ms |
 | saturation | 684k | ~1,100 | ~200 | 1.67 of 2 | 2.4 µs | 173 ms |
 
-**At the replay's pace**, the brokers are CPU-bound on produce requests (plus the replicas' and
-subscribers' fetches), whatever the message rate. When the cascade triples the rate, batches
+**At the real-time load's pace**, the brokers are CPU-bound on produce requests (plus the replicas' and
+subscribers' fetches), whatever the message rate. When the spike triples the rate, batches
 grow instead and messages wait. Symbol keys spread each topic over 6 partitions, so a 1 ms window
 holds only a few records per partition.
 
@@ -230,7 +230,7 @@ holds only a few records per partition.
 the cost per request all but vanishes. Full batches written sequentially are what Kafka is built
 for.
 
-The benchmark gives every client that has a batching window 1 ms. That costs Kafka in the replay;
+The benchmark gives every client that has a batching window 1 ms. That costs Kafka in the real-time load;
 the Java client's default, 5 ms, halves its median. On the same window, minutes 2–4:
 
 | | linger 1 ms: p50 / per-minute p99 / broker cores | linger 5 ms: p50 / per-minute p99 / broker cores |
@@ -243,22 +243,22 @@ either setting uses well under half of Kafka's CPU.
 
 ## The setup
 
-### What is replayed
+### What is generated
 
-The stream is synthesised from a profile calibrated on public data. Only the small derived
-profile ships with the repository, not exchange data.
+The stream is synthesised from a small profile calibrated on public exchange data: per-symbol
+rates, sizes and how bursts cluster. No exchange data ships with the repository.
 
-| Channel | Rate in the replay | Size | Calibrated on |
+| Channel | Rate in the real-time load | Size | Shape |
 |---|---|---|---|
-| **Trades** (`@trade`) | 3.8k–20k/s, in bursts of fills from one taker order | ~125 B | per-minute trade counts and price paths (Binance klines); fills and sizes from raw trades |
-| **Quotes** (`@bookTicker`) | 2.3 per trade: 9k–46k/s | ~135 B | Binance bookTicker files |
-| **L2** (`@depth` diffs) | ~19/s per symbol, ~960/s | 0.3–9 KB (about 50 levels) | Tardis.dev incremental L2 samples |
+| **Trades** | 3.8k–20k/s, in bursts of fills from one taker order | ~125 B | trade counts and price paths per minute; fills and sizes per order |
+| **Quotes** (best bid/offer) | 2.3 per trade: 9k–46k/s | ~135 B | quote-to-trade ratio |
+| **L2** (order-book diffs) | ~19/s per symbol, ~960/s | 0.3–9 KB (about 50 levels) | incremental book updates |
 | **All** | 35k/s average, 67k/s busiest minute, 210k/s busiest 100 ms | 7 MB/s average | |
 
 Bursts are correlated across symbols, as in the data: a lognormal burst factor per 100 ms with
 a market-wide component.
 
-![Message rate over the replay](docs/img/replay-1x-rate.svg)
+![Message rate over the real-time load](docs/img/replay-1x-rate.svg)
 
 ### The systems
 
@@ -284,7 +284,7 @@ RocketMQ, Aeron, AutoMQ, WarpStream and others.
 
 The benchmark ran on one 4-vCPU, 15 GB VM:
 
-- **Cores**: all of a system's containers share the same cores (3 in the replay, 2 at
+- **Cores**: all of a system's containers share the same cores (3 in the real-time load, 2 at
   saturation), however many containers it runs. The client has the rest.
 - **Memory**: each node is capped at 3 GB.
 - **Network**: the three nodes of a cluster share one host and one disk. Round trips are tens of
@@ -298,7 +298,7 @@ configuration, how the client keeps out of the way, and the limitations.
 
 You need Linux, Docker with Compose, 4 vCPUs, 15 GB of memory, and Go 1.26+.
 
-One system, one replay (about 20 minutes):
+One system, one real-time load run (about 20 minutes):
 
 ```bash
 scripts/run.sh fibre
@@ -318,7 +318,7 @@ scripts/run-all.sh saturate kafka fibre
 Useful flags for `scripts/run.sh <system> [flags]`:
 
 - `-minutes 3 -warmup 1`: a quick run.
-- `-offset 11`: start at the cascade.
+- `-offset 11`: start at the spike.
 - `-scale 2`: double every rate.
 - `-opt key=value`: a driver option, such as `-opt linger=5ms`.
 
@@ -330,7 +330,7 @@ To see the generated feed without a broker:
 go run ./cmd/mdgen -samples 2
 ```
 
-To rebuild the profile from public data, or calibrate another day or venue:
+To rebuild the profile from public data, or calibrate another day or venue (data sources: `docs/METHODOLOGY.md`):
 
 ```bash
 python3 calibrate/calibrate.py --day 2025-10-10 --window 21:05 --minutes 15
@@ -340,8 +340,8 @@ python3 calibrate/calibrate.py --day 2025-10-10 --window 21:05 --minutes 15
 
 | Path | What |
 |---|---|
-| `calibrate/calibrate.py` | builds a profile from Binance Vision and Tardis.dev public data |
-| `profiles/` | the calibrated profile the replay uses |
+| `calibrate/calibrate.py` | builds a profile from public exchange data |
+| `profiles/` | the calibrated profile the real-time load uses |
 | `internal/gen` | the market-data generator |
 | `internal/bench` | pacing, measurement, results |
 | `internal/drivers` | one file per system |

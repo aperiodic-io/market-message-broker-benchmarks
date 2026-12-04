@@ -21,7 +21,7 @@ Also measured:
   order" if it arrives after a later message of the same symbol and channel.
 - **Resources**: CPU, memory and disk writes of every broker container, from its cgroup, once
   a second, over the measured window.
-- **The busiest minute**: p99 over the minute with the most scheduled messages (the crash).
+- **The busiest minute**: p99 over the minute with the most scheduled messages (the spike).
 
 Latencies are recorded in HdrHistograms (1 µs to 10 minutes, 3 significant digits) and
 merged across subscribers.
@@ -30,10 +30,11 @@ merged across subscribers.
 
 ### Source data
 
-The generator replays **Binance USD-M futures on 10 October 2025, 21:02–21:20 UTC**: the start
-of the largest liquidation cascade in crypto history (about $19B liquidated that day). The
-window opens quietly, and trade counts jump 3–4× within a minute at 21:12 and stay there.
-The **50 most traded symbols** of the day are replayed (ETHUSDT, BTCUSDT, SOLUSDT ... EIGENUSDT).
+The generator models **Binance USD-M futures on 10 October 2025, 21:02–21:20 UTC**, a day and
+window chosen because the window opens quietly and trade counts then jump 3–4× within a minute
+at 21:12 and stay there: a hypothetical feed spike with realistic shape. The calibration data
+is public (Binance Vision and Tardis.dev); only the derived profile ships here. The **50 most
+traded symbols** of the day are generated (ETHUSDT, BTCUSDT, SOLUSDT ... EIGENUSDT).
 
 The profile (`profiles/binance-usdm-2025-10-10.json`) is built by `calibrate/calibrate.py`
 from public data only:
@@ -127,8 +128,8 @@ queued while the previous request is in flight:
 
 ## The saturation scenario
 
-The replay asks what a system feels like at the market's own rate. The saturation scenario asks
-how much it can take: the same messages (the replay's 38.2 million, looped with fresh sequence
+The real-time load asks what a system feels like at the market's own rate. The saturation scenario asks
+how much it can take: the same messages (the real-time load's 38.2 million, looped with fresh sequence
 numbers so every message stays unique), the same topics and two subscribers, but sent **as fast
 as the system takes them**.
 
@@ -140,7 +141,7 @@ as the system takes them**.
   variation per second.
 - **Back-pressure sets the pace.** **8 publishers** send whenever there is room for more, with up
   to **200,000 messages unacknowledged**. A system's throughput is the rate at which it
-  acknowledges (durably, in the same durability class as the replay) and delivers. Kafka's
+  acknowledges (durably, in the same durability class as the real-time load) and delivers. Kafka's
   throughput was the same with 100,000 and 200,000 outstanding; Fibre's rose with the window
   (latency-bound), and 200,000 is where its gains flattened.
 - **The client must not be the limit.** The client gets **2 cores** and the system **2** (CPUs
@@ -149,7 +150,7 @@ as the system takes them**.
   counting every message and checking every message for loss, duplication and order. Each result
   records the client's CPU; a saturated client is flagged.
 - **Fibre is tuned at both layers for this scenario**, as its README advises for peak
-  throughput: the multi-threaded runtime (the replay uses its default, single-threaded one),
+  throughput: the multi-threaded runtime (the real-time load uses its default, single-threaded one),
   and its Go client's non-blocking acknowledgement API (`Reap`, `Oldest`, `Reaped`), so that
   the driver learns of each ack without blocking on `Sync`.
 - **Retention is capped** so that minutes at full speed fit the disk: Kafka and Redpanda 128 MB
@@ -200,7 +201,7 @@ a run whose client was saturated.
 How the client keeps its own cost and jitter down:
 
 - The messages of a scenario are generated once, before the clock starts, into a file every
-  run of that scenario replays (byte-identical input for every system; reading it back costs
+  run of that scenario plays back (byte-identical input for every system; reading it back costs
   a fraction of generating it).
 - One pacer thread hands every message to its publisher at its scheduled time. It sleeps with
   a raw `nanosleep` (Go's timers wake up to 1 ms late) on its own OS thread at nice -20, does not
@@ -224,11 +225,11 @@ measurement. Each finding below changed the benchmark:
 |---|---|
 | L2 messages were drawn in proportion to trades. In the data, BTC and ETH both send ~19 L2 messages a second although their trade counts differ by 1.7×: Binance batches depth diffs at a fixed cadence. | L2 is a fixed cadence per symbol; busier books put more levels in each message. |
 | Tardis's `quotes` for Binance futures turned out to be top-of-book reconstructed at the L2 cadence (~20/s), not the real-time `@bookTicker` stream a trading system subscribes to. That understated quote traffic about 5×. | Quotes are calibrated on Binance's own bookTicker files: 2.3 updates per trade (BTC ~400/s on average). |
-| Bursts were drawn per second, independently for each symbol. A liquidation cascade hits every book at once, and bursts are sharper at 100 ms than at 1 s. | 100 ms burst intensity, with a market-wide factor every symbol shares; log-sd 0.44 and correlation 0.52, fitted to the raw trades by the method of moments. |
+| Bursts were drawn per second, independently for each symbol. A feed spike hits every book at once, and bursts are sharper at 100 ms than at 1 s. | 100 ms burst intensity, with a market-wide factor every symbol shares; log-sd 0.44 and correlation 0.52, fitted to the raw trades by the method of moments. |
 | Sequence numbers were assigned before events were sorted by time, which made in-order delivery look reordered. | Numbered in publish order; a unit test checks it. |
 | The harness's own latency was too high (p99.9 10 ms, max 47 ms with no broker). Go's timers wake up to 1 ms late; a spinning pacer starved the network poller, which delayed every client's acks and reads by up to 10 ms (and showed up as a 10–40 ms median for every system); scheduled garbage collections made the pacer late. | Raw `nanosleep` on a dedicated high-priority thread; no spinning; garbage collection only near a memory limit; messages pre-generated. Floor now about 0.05 ms median, 0.5 ms p99. |
-| The client was saturated at the crash peak: one core could not generate, publish and consume ~60k msg/s. Every system's latency would then have measured the client. | 4 publishers instead of 8 (one venue rarely needs more feed handlers, and fewer connections batch better), per-second statistics summarised on the fly instead of kept as full histograms, messages pre-generated, and the client's CPU recorded and checked in every run. |
-| With "send immediately" batching, clients and brokers spent their CPU on many tiny batches whatever the message rate (CPU barely changed between half and full rate). Feed handlers in production batch for a moment. | Every client that has a batching window uses 1 ms (Kafka 4's own Java client defaults to 5 ms). At the crash peak this took Fibre's p99 from 171 ms to 10 ms and halved its broker CPU. |
+| The client was saturated at the spike's peak: one core could not generate, publish and consume ~60k msg/s. Every system's latency would then have measured the client. | 4 publishers instead of 8 (one venue rarely needs more feed handlers, and fewer connections batch better), per-second statistics summarised on the fly instead of kept as full histograms, messages pre-generated, and the client's CPU recorded and checked in every run. |
+| With "send immediately" batching, clients and brokers spent their CPU on many tiny batches whatever the message rate (CPU barely changed between half and full rate). Feed handlers in production batch for a moment. | Every client that has a batching window uses 1 ms (Kafka 4's own Java client defaults to 5 ms). At the spike's peak this took Fibre's p99 from 171 ms to 10 ms and halved its broker CPU. |
 
 ## Limitations
 
@@ -238,13 +239,13 @@ measurement. Each finding below changed the benchmark:
   every replicated write. The kernel of the test VM has no `netem`, so this was not emulated.
   Absolute latencies are therefore lower than a real deployment's; the comparison between
   systems is what this measures.
-- **One replay run per system.** Each run is 18 minutes; a second run of the same system
+- **One real-time load run per system.** Each run is 18 minutes; a second run of the same system
   differs by a few percent at the median and more in the tails. Saturation numbers are the median of three runs.
 - **Partitions and linger.** Kafka-style systems pay per produce request. With 6 partitions
-  per topic, symbol keys and a 1 ms linger, Kafka's batches carry 3–10 records at the replay's
+  per topic, symbol keys and a 1 ms linger, Kafka's batches carry 3–10 records at the real-time load's
   rates (measured: `-opt batch_stats=true`, `scripts/kafka-analysis.sh`), and its brokers are
   CPU-bound at about 5,500 produce requests a second. With its Java client's default 5 ms linger
-  its median halves and its cascade p99 drops from about 33 ms to 20 ms; Fibre at 5 ms keeps a
+  its median halves and its p99 during the spike drops from about 33 ms to 20 ms; Fibre at 5 ms keeps a
   similar tail, a higher median (3.3 ms) and less CPU. The README's Kafka analysis has the
   numbers.
 - **Replica placement.** No system was tuned beyond the settings above. Each vendor's tuning
