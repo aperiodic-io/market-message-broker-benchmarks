@@ -3,7 +3,7 @@
 # means 2 copies in memory.
 x-node: &node
   image: valkey/valkey:9.0
-  cpuset: "0-2"
+  cpuset: "${BROKER_CPUS:-0-2}"
   mem_limit: 3g
 services:
   valkey-0: {<<: *node, hostname: valkey-0, container_name: valkey-0, command: [valkey-server, --appendonly, "yes", --appendfsync, everysec, --save, "", --maxmemory, 2500mb, --protected-mode, "no", --io-threads, "2"]}

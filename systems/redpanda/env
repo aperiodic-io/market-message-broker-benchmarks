@@ -1,1 +1,2 @@
 BROKERS=redpanda-0:9092,redpanda-1:9092,redpanda-2:9092
+SATURATE_OPTS="-opt retention.bytes=134217728 -opt topic.config=segment.bytes:33554432"

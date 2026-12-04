@@ -33,6 +33,9 @@ trap cleanup EXIT
 "$root/scripts/build.sh" >/dev/null
 mkdir -p "$root/.cache/messages"
 docker rm -f mdbench >/dev/null 2>&1 || true
+# saturation runs write far faster than the replay: each system's env caps its retention
+satopts=""
+for a in "$@"; do if [ "$a" = -saturate ]; then satopts="${SATURATE_OPTS:-}"; fi; done
 down
 docker network rm mdb >/dev/null 2>&1 || true
 echo "== $label: starting $system" >&2
@@ -40,12 +43,12 @@ echo "== $label: starting $system" >&2
 [ -x "$dir/post-up.sh" ] && "$dir/post-up.sh"
 containers=$("${compose[@]}" ps --format '{{.Name}}' | sort | tr '\n' ' ')
 
-docker run -d --name mdbench --network mdb --cap-add SYS_NICE ${BENCH_GOGC:+-e GOGC=$BENCH_GOGC} --cpuset-cpus "${BENCH_CPUS:-3}" --memory 4g \
-  -v "$root/bin/${BENCH_BIN:-mdbench}:/usr/local/bin/mdbench:ro" -v "$root/profiles:/profiles:ro" -v "$work:/out" \
+docker run -d --name mdbench --network mdb --cap-add SYS_NICE --cpuset-cpus "${BENCH_CPUS:-3}" --memory 4g \
+  -v "$root/bin/mdbench:/usr/local/bin/mdbench:ro" -v "$root/profiles:/profiles:ro" -v "$work:/out" \
   -v "$root/.cache/messages:/cache" \
-  "${BENCH_IMAGE:-public.ecr.aws/docker/library/debian:bookworm-slim}" \
+  public.ecr.aws/docker/library/debian:bookworm-slim \
   mdbench -system "${DRIVER:-$system}" -label "$label" -brokers "$BROKERS" -cache /cache \
-  -profile "/profiles/${PROFILE:-binance-usdm-2025-10-10.json}" -out /out/result.json ${OPTS:-} "$@" >/dev/null
+  -profile "/profiles/${PROFILE:-binance-usdm-2025-10-10.json}" -out /out/result.json ${OPTS:-} $satopts "$@" >/dev/null
 python3 "$root/scripts/sample.py" "$work/resources.csv" $containers mdbench &
 sampler=$!
 docker logs -f mdbench &

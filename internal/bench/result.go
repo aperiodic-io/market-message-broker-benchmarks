@@ -2,6 +2,7 @@ package bench
 
 import (
 	"math"
+	"sort"
 	"time"
 
 	"github.com/HdrHistogram/hdrhistogram-go"
@@ -34,6 +35,16 @@ type Result struct {
 	PeakRate   int64   `json:"peak_msgs_per_s"` // busiest second, as scheduled
 	AvgMBps    float64 `json:"avg_mb_per_s"`
 
+	// Mode is "replay" (on schedule) or "saturate" (as fast as the system takes it).
+	Mode     string `json:"mode"`
+	InFlight int    `json:"in_flight,omitempty"`
+	// DupFeeds is how many feed handlers publish every message (2: each message is sent twice,
+	// with the same dedup id, and the system is expected to keep one).
+	DupFeeds int `json:"dup_feeds,omitempty"`
+	// Throughput over the measured window, per second: sent, acknowledged by the system, and
+	// delivered to subscriber 0.
+	Throughput Throughput `json:"throughput"`
+
 	// End to end: intended send time -> consumer received, over the measured window, all
 	// consumers merged.
 	E2E        Percentiles            `json:"e2e"`
@@ -55,6 +66,23 @@ type Result struct {
 	Resources map[string]any `json:"resources,omitempty"`
 }
 
+// Throughput is messages (and MB) per second over the measured window.
+type Throughput struct {
+	Sent          float64 `json:"sent_per_s"`
+	Acked         float64 `json:"acked_per_s"`
+	Delivered     float64 `json:"delivered_per_s"` // to subscriber 0
+	AckedMBps     float64 `json:"acked_mb_per_s"`
+	DeliveredPeak int64   `json:"delivered_peak_per_s"` // busiest second
+	AckedPeak     int64   `json:"acked_peak_per_s"`
+	AckedMin      int64   `json:"acked_min_per_s"` // quietest second of the window
+	// Steadiness over the window: acknowledged per second over 10-second windows, its 5th
+	// percentile (a sustained floor) and coefficient of variation per second.
+	Acked10sP5 float64 `json:"acked_10s_p5_per_s"`
+	AckedCV    float64 `json:"acked_cv"`
+	// With duplicated feed handlers: unique messages acknowledged per second (copies / feeds).
+	UniqueAcked float64 `json:"unique_acked_per_s,omitempty"`
+}
+
 // ConsumerResult is what one subscriber saw over the whole run.
 type ConsumerResult struct {
 	Received   int64 `json:"received"`
@@ -70,6 +98,7 @@ type Second struct {
 	T        int     `json:"t"`
 	Sent     int64   `json:"sent"`
 	Received int64   `json:"recv"`
+	Acked    int64   `json:"acked"` // acknowledgements in this second (saturation runs)
 	P50      float64 `json:"p50_ms"`
 	P99      float64 `json:"p99_ms"`
 	Max      float64 `json:"max_ms"`
@@ -97,6 +126,8 @@ func summarize(o Options, p *gen.Profile, start, measureFrom, end, drained time.
 	}
 	ack, late := newHist(), newHist()
 	perSec := make([]int64, seconds)
+	ackSec := make([]int64, seconds)
+	var ackedBytes int64
 	for _, s := range stats {
 		s.mu.Lock()
 		r.Sent += s.sent
@@ -110,7 +141,9 @@ func summarize(o Options, p *gen.Profile, start, measureFrom, end, drained time.
 		late.Merge(s.late)
 		for i := range perSec {
 			perSec[i] += s.perSec[i]
+			ackSec[i] += s.ackSec[i]
 		}
+		ackedBytes += s.ackedBytes
 		s.mu.Unlock()
 	}
 	r.Ack, r.SendLateness = pct(ack), pct(late)
@@ -123,6 +156,61 @@ func summarize(o Options, p *gen.Profile, start, measureFrom, end, drained time.
 	}
 	r.AvgRate = math.Round(float64(measured) / float64(r.MeasuredSec))
 	r.AvgMBps = math.Round(float64(r.SentBytes)/float64(seconds)/1e6*100) / 100
+	r.Mode = "replay"
+	if o.Saturate {
+		r.Mode, r.InFlight = "saturate", o.InFlight
+	}
+	w0, w1 := r.WarmupSec, min(seconds, r.WarmupSec+r.MeasuredSec)
+	var sentW, ackW, delW int64
+	r.Throughput.AckedMin = -1
+	for i := w0; i < w1; i++ {
+		sentW += perSec[i]
+		ackW += ackSec[i]
+		r.Throughput.AckedPeak = max(r.Throughput.AckedPeak, ackSec[i])
+		if r.Throughput.AckedMin < 0 || ackSec[i] < r.Throughput.AckedMin {
+			r.Throughput.AckedMin = ackSec[i]
+		}
+		if i < len(recs[0].perSecond) {
+			n := recs[0].perSecond[i].count
+			delW += n
+			r.Throughput.DeliveredPeak = max(r.Throughput.DeliveredPeak, n)
+		}
+	}
+	if span := float64(w1 - w0); span > 0 {
+		r.Throughput.Sent = math.Round(float64(sentW) / span)
+		r.Throughput.Acked = math.Round(float64(ackW) / span)
+		r.Throughput.Delivered = math.Round(float64(delW) / span)
+		if r.Acked > 0 {
+			// bytes acknowledged in the window, at the run's average acknowledged message size
+			r.Throughput.AckedMBps = math.Round(float64(ackW)*float64(r.SentBytes)/float64(max(1, r.Sent))/span/1e6*100) / 100
+		}
+	}
+	_ = ackedBytes
+	if span := w1 - w0; span >= 10 {
+		var wins []float64
+		for i := w0; i+10 <= w1; i++ {
+			var n int64
+			for j := i; j < i+10; j++ {
+				n += ackSec[j]
+			}
+			wins = append(wins, float64(n)/10)
+		}
+		sort.Float64s(wins)
+		r.Throughput.Acked10sP5 = math.Round(wins[len(wins)*5/100])
+		mean := float64(ackW) / float64(span)
+		var ss float64
+		for i := w0; i < w1; i++ {
+			d := float64(ackSec[i]) - mean
+			ss += d * d
+		}
+		if mean > 0 {
+			r.Throughput.AckedCV = math.Round(math.Sqrt(ss/float64(span))/mean*1000) / 1000
+		}
+	}
+	if o.DupFeeds > 1 {
+		r.DupFeeds = o.DupFeeds
+		r.Throughput.UniqueAcked = math.Round(r.Throughput.Acked / float64(o.DupFeeds))
+	}
 
 	all := newHist()
 	var chans [gen.NumChannels]*hdrhistogram.Histogram
@@ -136,7 +224,7 @@ func summarize(o Options, p *gen.Profile, start, measureFrom, end, drained time.
 			chans[i].Merge(rec.perChannel[i])
 		}
 		r.Consumer = append(r.Consumer, ConsumerResult{
-			Received: rec.received, Unique: rec.unique, Missing: max(0, r.Acked-rec.unique),
+			Received: rec.received, Unique: rec.unique, Missing: max(0, r.Acked/int64(max(1, o.DupFeeds))-rec.unique),
 			Duplicates: rec.duplicates, Reordered: rec.reordered, Malformed: rec.malformed,
 		})
 		rec.mu.Unlock()
@@ -153,7 +241,7 @@ func summarize(o Options, p *gen.Profile, start, measureFrom, end, drained time.
 	for s := 0; s < seconds+int(r.DrainSec)+1 && s < len(rec.perSecond); s++ {
 		sec := Second{T: s}
 		if s < len(perSec) {
-			sec.Sent = perSec[s]
+			sec.Sent, sec.Acked = perSec[s], ackSec[s]
 		}
 		ss := rec.perSecond[s]
 		sec.Received, sec.P50, sec.P99, sec.Max = ss.count, ss.p50, ss.p99, ss.max

@@ -1,0 +1,284 @@
+package drivers
+
+import (
+	"context"
+	"fmt"
+	"strconv"
+	"sync"
+	"time"
+
+	fibre "github.com/aperiodic-io/precog-client/go"
+
+	"github.com/aperiodic-io/market-message-broker-benchmarks/internal/driver"
+)
+
+// fibreDriver publishes to Fibre with its Go client.
+//
+// Topology: one stream per channel ("md.trades", ...). Fibre has no partitions: a stream is
+// made of writer logs, each ordered, and every producer shard is one writer of each stream,
+// so a symbol's messages (always from the same shard) stay in order. A batch is acknowledged
+// once 2 of the 3 nodes hold it (the cluster's config). Each (shard, stream) producer runs in
+// its own goroutine: it takes everything queued, sends it as one batch and keeps up to 8
+// batches in flight (the client's pipelining), without payload compression.
+//
+// Subscribers: a live feed (Client.Follow) of the three streams per subscriber, or with
+// -opt read=poll a cursor-based Consumer per stream polling from the beginning.
+type fibreDriver struct {
+	cfg    driver.Config
+	nodes  []string
+	token  string
+	linger time.Duration
+}
+
+func init() { driver.Register("fibre", newFibre) }
+
+func newFibre(c driver.Config) (driver.Driver, error) {
+	var nodes []string
+	for _, b := range c.Split() {
+		nodes = append(nodes, "tcp://"+b)
+	}
+	linger, err := time.ParseDuration(c.Opt("linger", "1ms"))
+	if err != nil {
+		return nil, err
+	}
+	return &fibreDriver{cfg: c, nodes: nodes, token: c.Opt("token", "in-cluster"), linger: linger}, nil
+}
+
+func (d *fibreDriver) Setup(ctx context.Context) error {
+	deadline := time.Now().Add(3 * time.Minute)
+	for {
+		err := func() error {
+			cl, err := fibre.Connect(d.nodes, d.token)
+			if err != nil {
+				return err
+			}
+			defer cl.Close()
+			for _, t := range d.cfg.Topics {
+				p := cl.Producer(t, "setup")
+				p.Send(uint64(time.Now().UnixMicro()), nil, []byte("warmup"))
+				cctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+				err := p.Sync(cctx)
+				cancel()
+				if err != nil {
+					return err
+				}
+			}
+			return nil
+		}()
+		if err == nil {
+			return nil
+		}
+		if time.Now().After(deadline) {
+			return fmt.Errorf("fibre not ready: %w", err)
+		}
+		time.Sleep(time.Second)
+	}
+}
+
+func (d *fibreDriver) NewProducer(ctx context.Context, id int) (driver.Producer, error) {
+	cl, err := fibre.Connect(d.nodes, d.token)
+	if err != nil {
+		return nil, err
+	}
+	p := &fibreProducer{cl: cl}
+	for _, t := range d.cfg.Topics {
+		w := &fibreWriter{p: cl.Producer(t, "shard-"+strconv.Itoa(id)), q: make(chan fibreMsg, 1<<16), linger: d.linger}
+		w.p.SetCompression(d.cfg.Opt("compression", "false") == "true")
+		p.writers = append(p.writers, w)
+		p.wg.Add(1)
+		go func() { defer p.wg.Done(); w.run() }()
+	}
+	return p, nil
+}
+
+type fibreMsg struct {
+	v     []byte
+	dedup []byte // the message's dedup id (duplicated feed handlers), or nil
+	done  func(error)
+}
+
+type fibreProducer struct {
+	cl      *fibre.Client
+	writers []*fibreWriter
+	wg      sync.WaitGroup
+}
+
+func (p *fibreProducer) Send(m driver.Message, done func(error)) {
+	p.writers[m.Topic].q <- fibreMsg{m.Value, m.DedupID, done}
+}
+
+func (p *fibreProducer) Flush() {}
+
+func (p *fibreProducer) Close() error {
+	for _, w := range p.writers {
+		close(w.q)
+	}
+	p.wg.Wait()
+	return p.cl.Close()
+}
+
+type fibreWriter struct {
+	p      *fibre.Producer
+	q      chan fibreMsg
+	linger time.Duration
+	// done callbacks of the batches in flight, oldest first
+	flying [][]func(error)
+}
+
+func (w *fibreWriter) run() {
+	ctx := context.Background()
+	finish := func() {
+		err := w.p.Sync(ctx)
+		for _, b := range w.flying {
+			for _, d := range b {
+				d(err)
+			}
+		}
+	}
+	// release reports the n oldest batches in flight to their senders
+	release := func(n int, err error) {
+		for ; n > 0 && len(w.flying) > 0; n-- {
+			for _, d := range w.flying[0] {
+				d(err)
+			}
+			w.flying = w.flying[1:]
+		}
+	}
+	for {
+		// take the acks that have arrived (the client's Reap: without it, a batch's ack is seen
+		// only when Flush needs its slot, or on Sync)
+		if n, err := w.p.Reap(); n > 0 {
+			release(n, err)
+		}
+		// nothing queued: wait for the next message or the oldest batch's ack, whichever first
+		var m fibreMsg
+		var ok bool
+		if oldest := w.p.Oldest(); oldest != nil {
+			select {
+			case m, ok = <-w.q:
+			case err := <-oldest:
+				release(1, w.p.Reaped(err))
+				continue
+			}
+		} else {
+			m, ok = <-w.q
+		}
+		if !ok {
+			finish()
+			return
+		}
+		batch := []func(error){m.done}
+		now := uint64(time.Now().UnixMicro())
+		w.p.Send(now, m.dedup, m.v)
+		// collect for up to linger (like Kafka's linger.ms), or until the batch is full
+		var timer *time.Timer
+		var deadline <-chan time.Time
+		if w.linger > 0 {
+			timer = time.NewTimer(w.linger)
+			deadline = timer.C
+		}
+	drain:
+		for ok && !w.p.IsFull() {
+			if deadline == nil {
+				select {
+				case m, ok = <-w.q:
+				default:
+					break drain
+				}
+			} else {
+				select {
+				case m, ok = <-w.q:
+				case <-deadline:
+					break drain
+				}
+			}
+			if ok {
+				w.p.Send(now, m.dedup, m.v)
+				batch = append(batch, m.done)
+			}
+		}
+		if timer != nil {
+			timer.Stop()
+		}
+		before := w.p.InFlight()
+		err := w.p.Flush(ctx)
+		w.flying = append(w.flying, batch)
+		// batches the client reaped to make room were acknowledged (or failed: err)
+		for reaped := before + 1 - w.p.InFlight(); reaped > 0 && len(w.flying) > 0; reaped-- {
+			for _, d := range w.flying[0] {
+				d(err)
+			}
+			w.flying = w.flying[1:]
+		}
+		if !ok {
+			finish()
+			return
+		}
+	}
+}
+
+func (d *fibreDriver) Consume(ctx context.Context, id int, h driver.Handler) error {
+	cl, err := fibre.Connect(d.nodes, d.token)
+	if err != nil {
+		return err
+	}
+	if d.cfg.Opt("read", "follow") == "poll" {
+		var mu sync.Mutex
+		for _, t := range d.cfg.Topics {
+			c, err := cl.Consumer(ctx, t, "", fibre.Beginning())
+			if err != nil {
+				return err
+			}
+			go func() {
+				idle := 0
+				for ctx.Err() == nil {
+					evs, err := c.Poll(ctx, 4<<20)
+					if err != nil || len(evs) == 0 {
+						idle++
+						time.Sleep(time.Duration(min(idle, 10)) * 100 * time.Microsecond)
+						continue
+					}
+					idle = 0
+					mu.Lock()
+					for _, e := range evs {
+						h(e.Payload)
+					}
+					mu.Unlock()
+				}
+			}()
+		}
+		go func() { <-ctx.Done(); cl.Close() }()
+		return nil
+	}
+	f, err := cl.Follow(ctx, d.cfg.Topics)
+	if err != nil {
+		return err
+	}
+	// wait for the feed to confirm every stream before the run starts
+	members := 0
+	for members < len(d.cfg.Topics) {
+		_, ch, err := f.Next(ctx)
+		if err != nil {
+			return err
+		}
+		if ch != nil {
+			members += len(ch.Added)
+		}
+	}
+	go func() {
+		defer cl.Close()
+		defer f.Close()
+		for ctx.Err() == nil {
+			evs, _, err := f.Next(ctx)
+			if err != nil {
+				return
+			}
+			for _, e := range evs {
+				h(e.Payload)
+			}
+		}
+	}()
+	return nil
+}
+
+func (d *fibreDriver) Close() error { return nil }

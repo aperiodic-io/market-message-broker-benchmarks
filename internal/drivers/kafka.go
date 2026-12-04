@@ -4,8 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/twmb/franz-go/pkg/kadm"
@@ -118,8 +121,49 @@ func (k *kafka) client(extra []kgo.Opt) (*kgo.Client, error) {
 	return kgo.NewClient(append(opts, extra...)...)
 }
 
+// kafkaBatchStats counts what the producers wrote (-opt batch_stats=true): produce requests,
+// record batches and records, to show how many records a batch carries at a given rate.
+type kafkaBatchStats struct {
+	requests, batches, records, bytes atomic.Int64
+}
+
+func (s *kafkaBatchStats) OnProduceBatchWritten(_ kgo.BrokerMetadata, _ string, _ int32, m kgo.ProduceBatchMetrics) {
+	s.batches.Add(1)
+	s.records.Add(int64(m.NumRecords))
+	s.bytes.Add(int64(m.UncompressedBytes))
+}
+
+func (s *kafkaBatchStats) OnBrokerWrite(_ kgo.BrokerMetadata, key int16, _ int, _, _ time.Duration, err error) {
+	if key == 0 && err == nil { // Produce
+		s.requests.Add(1)
+	}
+}
+
+func (s *kafkaBatchStats) report() {
+	var r0, b0, n0 int64
+	for range time.Tick(10 * time.Second) {
+		r, b, n := s.requests.Load(), s.batches.Load(), s.records.Load()
+		dr, db, dn := r-r0, b-b0, n-n0
+		if db > 0 && dr > 0 {
+			log.Printf("kafka batches (last 10 s): %d records/s, %d produce requests/s, %d batches/s, %.1f records per batch, %.1f batches per request",
+				dn/10, dr/10, db/10, float64(dn)/float64(db), float64(db)/float64(dr))
+		}
+		r0, b0, n0 = r, b, n
+	}
+}
+
+var (
+	kafkaStats     = &kafkaBatchStats{}
+	kafkaStatsOnce sync.Once
+)
+
 func (k *kafka) NewProducer(ctx context.Context, id int) (driver.Producer, error) {
-	cl, err := k.client(nil)
+	var extra []kgo.Opt
+	if k.cfg.Opt("batch_stats", "") == "true" {
+		kafkaStatsOnce.Do(func() { go kafkaStats.report() })
+		extra = append(extra, kgo.WithHooks(kafkaStats))
+	}
+	cl, err := k.client(extra)
 	if err != nil {
 		return nil, err
 	}

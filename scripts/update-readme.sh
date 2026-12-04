@@ -1,18 +1,39 @@
 #!/usr/bin/env bash
-# Regenerate the charts and the results table, and put the table into README.md between
-# <!-- TABLE --> and <!-- /TABLE -->.
+# Regenerate a scenario's tables (results/<scenario>/README.md) and charts, and fill README.md's
+# tables between their markers:
+#   replay-1x:   <!-- TABLE --> (latency), <!-- TABLE-RES --> (CPU, memory, throughput)
+#   saturate:    <!-- TABLE-SAT -->
+#   saturate-dedup: <!-- TABLE-DEDUP -->
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 scenario=${1:-replay-1x}
-table=$(python3 "$root/scripts/report.py" --scenario "$scenario" "$root"/results/"$scenario"/*.json)
-printf '%s\n' "$table" > "$root/results/$scenario/README.md"
-# README.md holds the main scenario's table between <!-- TABLE --> markers and the 0.1x
-# scenario's between <!-- TABLE-0.1x --> markers
-case $scenario in replay-1x) mark=TABLE ;; replay-0.1x) mark=TABLE-0.1x ;; *) exit 0 ;; esac
-python3 - "$root/README.md" "$root/results/$scenario/README.md" "$mark" <<'PY'
+files=("$root"/results/"$scenario"/*.json)
+report() { python3 "$root/scripts/report.py" --scenario "$scenario" "$@" "${files[@]}"; }
+fill() {  # marker, table
+  python3 - "$root/README.md" "$1" "$2" <<'PY'
 import re, sys
-readme, table, mark = open(sys.argv[1]).read(), open(sys.argv[2]).read().strip(), sys.argv[3]
-out = re.sub(r"<!-- " + re.escape(mark) + r" -->.*?<!-- /" + re.escape(mark) + r" -->",
-             lambda _: "<!-- " + mark + " -->\n" + table + "\n<!-- /" + mark + " -->", readme, flags=re.S)
-open(sys.argv[1], "w").write(out)
+path, mark, table = sys.argv[1], sys.argv[2], sys.argv[3].strip()
+readme = open(path).read()
+pat = r"<!-- " + re.escape(mark) + r" -->.*?<!-- /" + re.escape(mark) + r" -->"
+if re.search(pat, readme, flags=re.S):
+    readme = re.sub(pat, lambda _: "<!-- " + mark + " -->\n" + table + "\n<!-- /" + mark + " -->", readme, flags=re.S)
+    open(path, "w").write(readme)
 PY
+}
+case $scenario in
+  saturate)
+    sat=$(report --table saturation --charts)
+    printf '%s\n' "$sat" > "$root/results/$scenario/README.md"
+    fill TABLE-SAT "$sat" ;;
+  saturate-dedup)
+    sat=$(report --table saturation)
+    printf '%s\n' "$sat" > "$root/results/$scenario/README.md"
+    fill TABLE-DEDUP "$sat" ;;
+  *)
+    if [ "$scenario" = replay-1x ]; then lat=$(report --charts); else lat=$(report); fi
+    res=$(report --table resources)
+    printf '## Latency\n\n%s\n\n## CPU, memory and throughput\n\n%s\n' "$lat" "$res" > "$root/results/$scenario/README.md"
+    case $scenario in
+      replay-1x) fill TABLE "$lat"; fill TABLE-RES "$res" ;;
+    esac ;;
+esac

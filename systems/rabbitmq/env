@@ -1,1 +1,2 @@
 BROKERS=rmq-0:5552,rmq-1:5552,rmq-2:5552
+SATURATE_OPTS="-opt max_mb=128"

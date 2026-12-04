@@ -1,26 +1,47 @@
 #!/usr/bin/env bash
-# Run the full suite: every system, one after the other (skipping those with results), each for the whole profile
-# (3 minutes of warm-up + 15 measured minutes). About 20 minutes per system.
+# Run a scenario for every system, one after the other (skipping runs that have results).
 #
 #   scripts/run-all.sh [scenario] [systems...]
 #
-# Scenarios: replay-1x (the market as it was), stress-4x (every rate x4: a desk taking
-# several venues). Results go to results/<scenario>/<system>.json.
+# Scenarios:
+#   replay-1x       the market as it was: 3 + 15 minutes per system (~20 minutes)
+#   saturate        as fast as each system takes the messages: RUNS (3) runs of 1 + 5 minutes
+#   saturate-dedup  the same with every message published by two feed handlers, deduplicated
+#                   by the system (NATS JetStream, Fibre)
+# Results go to results/<scenario>/<system>[-r<n>].json; then the tables and charts are made.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 scenario=${1:-replay-1x}; shift || true
 systems=("$@")
-[ ${#systems[@]} -gt 0 ] || systems=(null precog kafka redpanda nats pulsar rabbitmq iggy valkey questdb)
+runs=1
 case $scenario in
-  replay-1x) args=(-scale 1) ;;
-  stress-4x) args=(-scale 4) ;;
-  replay-0.1x) args=(-scale 0.1) ;;  # under Solace Standard's 10k msg/s licence cap
+  replay-1x) args=(-scale 1); default=(null fibre kafka redpanda nats pulsar rabbitmq iggy valkey questdb) ;;
+  saturate|saturate-dedup)
+    # The client gets 2 cores so that it is not the limit, the system the other 2. 8 publishers
+    # and up to SAT_IN_FLIGHT messages unacknowledged, so that no client-side pipeline caps a
+    # system. Fibre runs its multi-threaded runtime (its setting for peak throughput); the
+    # replays its default, single-threaded one.
+    export BROKER_CPUS=0-1 BENCH_CPUS=2-3
+    export FIBRE_RUNTIME=multi-thread
+    args=(-saturate -warmup 1 -minutes "${SAT_MINUTES:-5}" -drain 60s -shards 8 -in-flight "${SAT_IN_FLIGHT:-200000}")
+    runs=${RUNS:-3}
+    default=(null fibre kafka redpanda nats pulsar rabbitmq iggy valkey questdb)
+    if [ "$scenario" = saturate-dedup ]; then
+      args+=(-dup-feeds 2); default=(fibre nats)
+      export FIBRE_CONFIG=./cluster-dedup.json
+    fi ;;
   *) echo "unknown scenario $scenario" >&2; exit 1 ;;
 esac
+[ ${#systems[@]} -gt 0 ] || systems=("${default[@]}")
 mkdir -p "$root/results/$scenario"
 for s in "${systems[@]}"; do
-  # resume: a system with a result is not run again (FORCE=1 runs it anyway)
-  if [ -f "$root/results/$scenario/$s.json" ] && [ -z "${FORCE:-}" ]; then echo "== $s: have results/$scenario/$s.json" >&2; continue; fi
-  LABEL="$scenario/$s" "$root/scripts/run.sh" "$s" "${args[@]}" || echo "== $s failed" >&2
+  n=$runs
+  case $s in null) n=1 ;; esac  # the harness's own ceiling: one run
+  for i in $(seq 1 "$n"); do
+    label="$scenario/$s"; [ "$runs" -gt 1 ] && label="$scenario/$s-r$i"
+    # resume: a run with a result is not run again (FORCE=1 runs it anyway)
+    if [ -f "$root/results/$label.json" ] && [ -z "${FORCE:-}" ]; then echo "== have results/$label.json" >&2; continue; fi
+    LABEL="$label" "$root/scripts/run.sh" "$s" "${args[@]}" || echo "== $label failed" >&2
+  done
 done
 "$root/scripts/update-readme.sh" "$scenario"

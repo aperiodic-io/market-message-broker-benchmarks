@@ -1,12 +1,15 @@
-# Apache Iggy 0.10: 3 nodes in one Viewstamped Replication cluster (config.toml). The driver
+# Apache Iggy 0.10.1-edge.2, the newest build (a pre-release): 0.10.0, the latest release, ran out
+# of memory at 3 GB per node in this benchmark, and this build bounds its in-memory journals
+# (journal_memory_node_bytes_max, 1 GiB here). 3 nodes in one Viewstamped Replication cluster
+# (config.toml, made by make-config.py from Iggy's default; the Go SDK is from the same tag). The driver
 # creates the topics with replication factor 3 and durability "replicated": a send returns
 # once a quorum (2 of 3) committed it, without a stable-storage barrier.
 x-node: &node
-  image: apache/iggy:0.10.0
-  cpuset: "0-2"
+  image: ${IGGY_IMAGE:-apache/iggy:0.10.1-edge.2}
+  cpuset: "${BROKER_CPUS:-0-2}"
   mem_limit: 3g
   security_opt: ["seccomp=unconfined"]   # io_uring
-  volumes: ["./config.toml:/etc/iggy/config.toml:ro"]
+  volumes: ["${IGGY_CONFIG:-./config.toml}:/etc/iggy/config.toml:ro"]
   environment:
     IGGY_CONFIG_PATH: /etc/iggy/config.toml
     IGGY_ROOT_USERNAME: iggy

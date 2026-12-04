@@ -18,8 +18,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Display names and a fixed order (colours follow the system, never its rank).
 NAMES = {
-    "precog": "Precog", "kafka": "Apache Kafka", "redpanda": "Redpanda", "nats": "NATS JetStream",
-    "pulsar": "Apache Pulsar", "rabbitmq": "RabbitMQ Streams", "iggy": "Apache Iggy", "valkey": "Valkey Streams", "questdb": "QuestDB (1 node, 1 copy)", "solace": "Solace PubSub+ Standard (HA)",
+    "fibre": "Fibre", "kafka": "Apache Kafka", "redpanda": "Redpanda", "nats": "NATS JetStream",
+    "pulsar": "Apache Pulsar", "rabbitmq": "RabbitMQ Streams", "iggy": "Apache Iggy", "valkey": "Valkey Streams", "questdb": "QuestDB (1 node, 1 copy)",
     "null": "harness floor (no broker)",
 }
 # Three percentile series: categorical slots 1-3 (validate all-pairs in light and dark).
@@ -54,12 +54,12 @@ def fmt_ms(v):
     return f"{v:.2f}"
 
 
-def client_cell(res):
+def client_cell(res, cores=1):
     c = (res or {}).get("client") or {}
     if not c:
         return ""
     b = c.get("cpu_cores_busiest_10s", c.get("cpu_cores", 0))
-    return f"{b:.2f}" + (" ⚠ saturated" if b >= 0.97 else "")
+    return f"{b:.2f}" + (" ⚠ saturated" if b >= 0.97 * cores else "")
 
 
 def phases(r):
@@ -71,36 +71,129 @@ def phases(r):
     return med([x["p99_ms"] for x in m if x["sent"] <= hot]), med([x["p99_ms"] for x in m if x["sent"] > hot])
 
 
+def name(r):
+    b = r["label"].split("/")[-1]
+    import re
+    b = re.sub(r"-r\d+$", "", b)
+    return NAMES.get(b, NAMES.get(r["system"], r["label"]))
+
+
+def delivered_cell(r):
+    c = r["consumer"]
+    missing = max(x["missing"] for x in c)
+    dups = max(x["duplicates"] for x in c)
+    reord = max(x["reordered"] for x in c)
+    if missing == 0 and dups == 0 and reord == 0 and r["failed"] == 0:
+        return "all, in order"
+    parts = []
+    if missing:
+        parts.append(f"**{missing:,} missing**")
+    if dups:
+        parts.append(f"{dups:,} duplicates")
+    if reord:
+        parts.append(f"{reord:,} out of order")
+    if r["failed"]:
+        parts.append(f"{r['failed']:,} publishes failed")
+    return ", ".join(parts)
+
+
+def window(r):
+    """Delivered messages per second at subscriber 0 over the measured window: average and peak."""
+    t = r["timeline"][r["warmup_s"]:r["warmup_s"] + r["measured_s"]]
+    recv = [s["recv"] for s in t]
+    return (sum(recv) / len(recv) if recv else 0), max(recv, default=0)
+
+
+def fmt_rate(v):
+    return f"{v / 1000:,.0f}k" if v >= 10000 else f"{v / 1000:,.1f}k"
+
+
+def broker(r, key, fmt):
+    res = r.get("resources") or {}
+    if r["system"] == "null" or res.get(key) is None:
+        return "–"
+    return fmt(res[key])
+
+
 def table(rs):
+    """Latency of a replay."""
     out = []
-    out.append("| System | e2e p50 (ms) | e2e p99 | e2e p99.9 | e2e max | p99, calm minutes | p99, cascade minutes | publish ack p99 | delivered | broker CPU (cores of 3) | client CPU, busiest 10 s (of 1) |")
-    out.append("|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|")
+    out.append("| System | e2e p50 (ms) | e2e p99 | e2e p99.9 | e2e max | p99, calm minutes | p99, cascade minutes | publish ack p99 | delivered |")
+    out.append("|---|---:|---:|---:|---:|---:|---:|---:|---|")
     for r in sorted(rs, key=lambda r: (not ok(r), r["e2e"]["p99_ms"] or 1e9)):
-        res = r.get("resources", {})
-        c = r["consumer"]
-        missing = max(x["missing"] for x in c)
-        dups = max(x["duplicates"] for x in c)
-        reord = max(x["reordered"] for x in c)
-        if missing == 0 and dups == 0 and reord == 0 and r["failed"] == 0:
-            delivered = "all, in order"
-        else:
-            parts = []
-            if missing:
-                parts.append(f"**{missing:,} missing**")
-            if dups:
-                parts.append(f"{dups:,} duplicates")
-            if reord:
-                parts.append(f"{reord:,} out of order")
-            if r["failed"]:
-                parts.append(f"{r['failed']:,} publishes failed")
-            delivered = ", ".join(parts)
         ack = r["ack"]["p99_ms"] if r["ack"]["count"] else None
         calm, cascade = phases(r)
-        out.append("| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
-            NAMES.get(r["label"], NAMES.get(r["system"], r["label"])),
-            fmt_ms(r["e2e"]["p50_ms"]), fmt_ms(r["e2e"]["p99_ms"]), fmt_ms(r["e2e"]["p999_ms"]), fmt_ms(r["e2e"]["max_ms"]),
-            fmt_ms(calm), fmt_ms(cascade), fmt_ms(ack), delivered,
-            f"{res['broker_cpu_cores']:.2f}" if res and r["system"] != "null" else "–", client_cell(res)))
+        out.append("| {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
+            name(r), fmt_ms(r["e2e"]["p50_ms"]), fmt_ms(r["e2e"]["p99_ms"]), fmt_ms(r["e2e"]["p999_ms"]),
+            fmt_ms(r["e2e"]["max_ms"]), fmt_ms(calm), fmt_ms(cascade), fmt_ms(ack), delivered_cell(r)))
+    return "\n".join(out)
+
+
+def resources_table(rs, cores=3):
+    """CPU, memory and throughput of a replay (every system is offered the same messages)."""
+    out = []
+    out.append(f"| System | delivered msg/s, average | delivered msg/s, busiest second | MB/s | broker CPU (cores of {cores}) | broker CPU per message (µs) | broker memory, peak | client CPU, busiest 10 s (of 1) |")
+    out.append("|---|---:|---:|---:|---:|---:|---:|---:|")
+    for r in sorted(rs, key=lambda r: ((r.get("resources") or {}).get("cpu_us_per_msg") or 0) if r["system"] != "null" else -1):
+        avg, peak = window(r)
+        out.append("| {} | {} | {} | {} | {} | {} | {} | {} |".format(
+            name(r), fmt_rate(avg), fmt_rate(peak), f"{r['avg_mb_per_s']:.1f}",
+            broker(r, "broker_cpu_cores", lambda v: f"{v:.2f}"), broker(r, "cpu_us_per_msg", lambda v: f"{v:.0f}"),
+            broker(r, "broker_mem_peak_mb", lambda v: f"{v / 1024:.1f} GiB"), client_cell(r.get("resources"))))
+    return "\n".join(out)
+
+
+def base(r):
+    """A run's label without its scenario and run number: the row it belongs to."""
+    import re
+    return re.sub(r"-r\d+$", "", r["label"].split("/")[-1])
+
+
+def by_system(rs):
+    """Saturation runs grouped by row (label without the run number), each group sorted by
+    acknowledged msg/s."""
+    groups = {}
+    for r in rs:
+        groups.setdefault(base(r), []).append(r)
+    for g in groups.values():
+        g.sort(key=lambda r: r["throughput"]["acked_per_s"])
+    return groups
+
+
+def worst_delivery(g):
+    """The delivery cell of the run that lost or duplicated the most."""
+    def badness(r):
+        c = r["consumer"]
+        return (max(x["missing"] for x in c), max(x["duplicates"] for x in c), r["failed"])
+    return delivered_cell(max(g, key=badness))
+
+
+def saturation_table(rs, cores=2, client_cores=2):
+    """Saturation runs: as fast as each system takes the messages; the median of the runs."""
+    groups = by_system(rs)
+    dedup = any(r.get("dup_feeds", 1) > 1 for r in rs)
+    rate = "unique msg/s (copies acked / 2)" if dedup else "acknowledged msg/s"
+    out = [f"| System | {rate}, median of runs | range across runs | MB/s | sustained floor (worst 10 s, p5) | variation per second | delivered msg/s (subscriber 0) | e2e p50 (ms) | e2e p99 | broker CPU (cores of {cores}) | broker CPU per message (µs) | broker memory (RSS), peak | delivered, worst run | client CPU, busiest 10 s (of {client_cores}) |",
+           "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|"]
+    def key(g):
+        return -g[len(g) // 2]["throughput"]["acked_per_s"]
+    for sys_, g in sorted(groups.items(), key=lambda kv: key(kv[1])):
+        r = g[len(g) // 2]  # the median run
+        t = r["throughput"]
+        div = max(1, r.get("dup_feeds", 1))
+        acked = [x["throughput"]["acked_per_s"] / div for x in g]
+        rng = f"{fmt_rate(min(acked))}–{fmt_rate(max(acked))} ({len(g)} runs)" if len(g) > 1 else "1 run"
+        res = r.get("resources") or {}
+        mem = "broker_rss_peak_mb" if res.get("broker_rss_peak_mb") else "broker_mem_peak_mb"
+        out.append("| {} | **{}** | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
+            name(r), fmt_rate(t["acked_per_s"] / div), rng, f"{t['acked_mb_per_s'] / div:.0f}",
+            fmt_rate(t.get("acked_10s_p5_per_s", 0) / div) if t.get("acked_10s_p5_per_s") else "–",
+            f"{t['acked_cv'] * 100:.0f}%" if t.get("acked_cv") is not None else "–",
+            fmt_rate(t["delivered_per_s"]), fmt_ms(r["e2e"]["p50_ms"]), fmt_ms(r["e2e"]["p99_ms"]),
+            broker(r, "broker_cpu_cores", lambda v: f"{v:.2f}"),
+            broker(r, "cpu_us_per_msg", lambda v: f"{v * div:.1f}"),
+            broker(r, mem, lambda v: f"{v / 1024:.1f} GiB"), worst_delivery(g),
+            client_cell(res, client_cores)))
     return "\n".join(out)
 
 
@@ -258,14 +351,68 @@ def rate_chart(r, title, subtitle):
     return svg_doc(w, h, "".join(b), title, subtitle)
 
 
+def throughput_chart(rs, title, subtitle):
+    """One bar per system: acknowledged messages per second at saturation (one series)."""
+    groups = by_system([r for r in rs if r["system"] != "null"])
+    rs = sorted([g[len(g) // 2] for g in groups.values()], key=lambda r: -r["throughput"]["acked_per_s"])
+    lo = {base(r): groups[base(r)][0]["throughput"]["acked_per_s"] for r in rs}
+    hi = {base(r): groups[base(r)][-1]["throughput"]["acked_per_s"] for r in rs}
+    left, right, top, row, w = 230, 110, 70, 30, 860
+    h = top + row * len(rs) + 40
+    vmax = max(hi.values()) * 1.05
+    xs = lambda v: left + v / vmax * (w - left - right)
+    b = [f'<text x="20" y="28" font-size="17" font-weight="600" fill="{TEXT}">{esc(title)}</text>',
+         f'<text x="20" y="48" font-size="12.5" fill="{TEXT2}">{esc(subtitle)}</text>']
+    step = 10 ** math.floor(math.log10(vmax / 4))
+    for m in (1, 2, 5, 10):
+        if vmax / (step * m) <= 6:
+            step *= m
+            break
+    v = 0
+    while v <= vmax:
+        b.append(f'<line x1="{xs(v):.1f}" x2="{xs(v):.1f}" y1="{top - 6}" y2="{top + row * len(rs)}" stroke="{GRID}" stroke-width="1"/>')
+        b.append(f'<text x="{xs(v):.1f}" y="{top + row * len(rs) + 16}" font-size="11" fill="{TEXT2}" text-anchor="middle">{v / 1000:g}k</text>')
+        v += step
+    for i, r in enumerate(rs):
+        y = top + row * i
+        t = r["throughput"]["acked_per_s"]
+        b.append(f'<text x="{left - 12}" y="{y + row / 2 + 4}" font-size="13" fill="{TEXT}" text-anchor="end">{esc(name(r))}</text>')
+        bw = max(2, xs(t) - left)
+        b.append(f'<path d="M{left},{y + 7} h{bw - 4:.1f} a4,4 0 0 1 4,4 v{row - 22} a4,4 0 0 1 -4,4 h-{bw - 4:.1f} z" fill="#257de0"><title>{esc(name(r))}: {t:,.0f} msg/s</title></path>')
+        k = base(r)
+        if hi[k] > lo[k]:
+            # the range across runs
+            b.append(f'<line x1="{xs(lo[k]):.1f}" x2="{xs(hi[k]):.1f}" y1="{y + row / 2}" y2="{y + row / 2}" stroke="{TEXT}" stroke-width="1.5"/>')
+            for v in (lo[k], hi[k]):
+                b.append(f'<line x1="{xs(v):.1f}" x2="{xs(v):.1f}" y1="{y + row / 2 - 5}" y2="{y + row / 2 + 5}" stroke="{TEXT}" stroke-width="1.5"/>')
+        b.append(f'<text x="{max(left + bw, xs(hi[k])) + 8:.1f}" y="{y + row / 2 + 4}" font-size="12" fill="{TEXT}">{t / 1000:,.0f}k msg/s</text>')
+    b.append(f'<text x="{w - 20}" y="{h - 6}" font-size="11" fill="{TEXT2}" text-anchor="end">acknowledged messages per second: bar the median run, whiskers the range across runs</text>')
+    return svg_doc(w, h, "".join(b), title, subtitle)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--scenario", default="replay-1x")
     ap.add_argument("--title", default="End-to-end latency")
     ap.add_argument("--subtitle", default="from scheduled send to subscriber, 15 measured minutes, both subscribers")
+    ap.add_argument("--table", default="latency", choices=["latency", "resources", "saturation"])
+    ap.add_argument("--charts", action="store_true", help="also write the charts (docs/img)")
     ap.add_argument("files", nargs="+")
     a = ap.parse_args()
     rs = load(a.files)
+    if a.table == "saturation":
+        if a.charts:
+            with open(os.path.join(ROOT, "docs", "img", f"{a.scenario}-throughput.svg"), "w") as f:
+                f.write(throughput_chart(rs, "Throughput at saturation",
+                                         "the replay's messages as fast as each system takes them; 2 cores for the system, 2 for the client"))
+        print(saturation_table(rs))
+        return
+    if a.table == "resources":
+        print(resources_table(rs))
+        return
+    if not a.charts:
+        print(table(rs))
+        return
     img = os.path.join(ROOT, "docs", "img")
     os.makedirs(img, exist_ok=True)
     with open(os.path.join(img, f"{a.scenario}-latency.svg"), "w") as f:

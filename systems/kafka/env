@@ -1,1 +1,3 @@
 BROKERS=kafka-0:9092,kafka-1:9092,kafka-2:9092
+# saturation runs: 128 MB per partition (x 18 partitions x 3 copies), in 32 MB segments
+SATURATE_OPTS="-opt retention.bytes=134217728 -opt topic.config=segment.bytes:33554432"

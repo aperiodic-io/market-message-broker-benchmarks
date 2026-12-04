@@ -3,7 +3,7 @@
 # minutes by default (sync_interval), not per message.
 x-node: &node
   image: nats:2.12-alpine
-  cpuset: "0-2"
+  cpuset: "${BROKER_CPUS:-0-2}"
   mem_limit: 3g
   environment: {GOMEMLIMIT: 2500MiB}
 services:

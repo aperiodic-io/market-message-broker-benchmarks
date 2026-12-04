@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"strconv"
 	"sync"
 	"time"
 
@@ -89,11 +90,15 @@ func (d *iggyDriver) Setup(ctx context.Context) error {
 	if d.cfg.Opt("durability", "replicated") == "persisted" {
 		dur = iggcon.DurabilityPersisted
 	}
-	size := uint64(4 << 30)
+	// retention: a cap per topic, in segments small enough for Iggy to enforce it (it keeps at
+	// least one sealed segment per partition)
+	mb, _ := strconv.ParseUint(d.cfg.Opt("max_topic_mb", "1536"), 10, 64)
+	size := mb << 20
+	seg := uint64(64 << 20)
 	for t := range d.cfg.Topics {
 		for {
 			_, err := d.cl.CreateTopic(ctx, iggyStream, d.cfg.Topics[t], &iggcon.TopicOptions{
-				PartitionsCount: &parts, ReplicationFactor: &rf, Durability: &dur, MaxTopicSize: &size,
+				PartitionsCount: &parts, ReplicationFactor: &rf, Durability: &dur, MaxTopicSize: &size, SegmentSize: &seg,
 			})
 			if err == nil {
 				break
