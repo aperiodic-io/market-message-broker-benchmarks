@@ -39,8 +39,12 @@ for s in "${systems[@]}"; do
   case $s in null) n=1 ;; esac  # the harness's own ceiling: one run
   for i in $(seq 1 "$n"); do
     label="$scenario/$s"; [ "$runs" -gt 1 ] && label="$scenario/$s-r$i"
-    # resume: a run with a result is not run again (FORCE=1 runs it anyway)
-    if [ -f "$root/results/$label.json" ] && [ -z "${FORCE:-}" ]; then echo "== have results/$label.json" >&2; continue; fi
+    # Resume only results from the normalized batching policy, at the same settings.
+    # Old results omit defaults and used different adapter batching; rerun them.
+    if [ -f "$root/results/$label.json" ] && [ -z "${FORCE:-}" ] && \
+      python3 "$root/scripts/check-batching.py" "$root/results/$label.json" "${BATCH_LINGER:-1ms}" "${BATCH_BYTES:-65536}"; then
+      echo "== have results/$label.json" >&2; continue
+    fi
     LABEL="$label" "$root/scripts/run.sh" "$s" "${args[@]}" || echo "== $label failed" >&2
   done
 done

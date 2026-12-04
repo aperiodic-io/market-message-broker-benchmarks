@@ -107,11 +107,16 @@ with the disk written behind. That is Kafka's default, and how most market-data 
 
 ### Clients
 
-Each driver uses the system's recommended Go client and its idiomatic asynchronous,
-batching publish path, without compression (to keep CPU comparable). Every client batches
-for **at most 1 ms** where it has such a setting (Kafka's `linger.ms`, Pulsar's
-`BatchingMaxPublishDelay`, and the same in the Fibre driver); the others send what has
-queued while the previous request is in flight:
+Each driver uses the system's Go client without compression. Current code normalizes
+`-opt linger=1ms` and `-opt batch_bytes=65536` across producers that can batch.
+The options are validated before broker access and written to every new result. The SDKs
+for Kafka/Redpanda and Pulsar apply the policy natively; Fibre, Iggy, RabbitMQ, Valkey and
+QuestDB use a common adapter collector. NATS `PublishAsync` is per-message and has no
+corresponding multi-record batch API. [Batching details and caveats](BATCHING.md).
+
+The published tables predate this correction. In those runs Iggy and Valkey only drained
+queued messages, RabbitMQ used dynamic batching, and message-count limits differed.
+They must be rerun before comparing rankings under the corrected policy.
 
 | System | Client | Publish | Subscribe |
 |---|---|---|---|
@@ -119,8 +124,8 @@ queued while the previous request is in flight:
 | Kafka, Redpanda | franz-go 1.22 | async `Produce`, linger 1 ms, idempotent | direct assignment of all partitions |
 | NATS | nats.go 1.56 `jetstream` | `PublishAsync`, up to 16k pending | ordered consumer per stream |
 | Pulsar | pulsar-client-go 0.21 | `SendAsync`, batching with 1 ms max delay | exclusive subscription per subscriber, acks grouped |
-| RabbitMQ | rabbitmq-stream-go-client 1.10 | `Send` (dynamic batching), confirms | consumer per stream from the first offset |
-| Iggy | iggy/foreign/go 0.10 | per (publisher, partition) lane, everything queued as one `SendMessages` | long poll per partition |
+| RabbitMQ | rabbitmq-stream-go-client 1.10 | `BatchSend`, common collector, confirms | consumer per stream from the first offset |
+| Iggy | iggy/foreign/go 0.10 | per (publisher, partition) lane, common collector then `SendMessages` | long poll per partition |
 | Valkey | valkey-go 1.0 | pipelined `XADD`s + `WAIT 1`, one batch in flight per publisher | `XREAD BLOCK` over all keys |
 | QuestDB | go-questdb-client 4.3 (ILP over HTTP), pgx 5 | what arrives within 1 ms as one HTTP request per publisher, acked once committed to the WAL | per table, SQL queries for the rows past each publisher's last sequence number (no subscriptions in QuestDB) |
 

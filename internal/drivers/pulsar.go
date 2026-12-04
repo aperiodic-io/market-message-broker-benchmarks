@@ -119,12 +119,25 @@ func (d *pulsarDriver) Setup(ctx context.Context) error {
 }
 
 func (d *pulsarDriver) producer(t int, name string) (pulsar.Producer, error) {
-	return d.client.CreateProducer(pulsar.ProducerOptions{
+	opts, err := d.producerOptions(t, name)
+	if err != nil {
+		return nil, err
+	}
+	return d.client.CreateProducer(opts)
+}
+
+func (d *pulsarDriver) producerOptions(t int, name string) (pulsar.ProducerOptions, error) {
+	b, err := d.cfg.Batching()
+	if err != nil {
+		return pulsar.ProducerOptions{}, err
+	}
+	return pulsar.ProducerOptions{
 		Topic:                   d.topic(t),
 		Name:                    d.cfg.Topics[t] + "-" + name,
-		BatchingMaxPublishDelay: time.Millisecond,
-		BatchingMaxMessages:     10000,
-		BatchingMaxSize:         1 << 20,
+		BatchingMaxPublishDelay: b.Linger,
+		DisableBatching:         b.Linger == 0,
+		BatchingMaxMessages:     driver.MaxBatchRecords,
+		BatchingMaxSize:         uint(b.MaxBytes),
 		MaxPendingMessages:      1 << 16,
 		CompressionType:         pulsar.NoCompression,
 		SendTimeout:             60 * time.Second,
@@ -133,7 +146,7 @@ func (d *pulsarDriver) producer(t int, name string) (pulsar.Producer, error) {
 			fmt.Sscan(m.Properties["p"], &p)
 			return p % int(md.NumPartitions())
 		},
-	})
+	}, nil
 }
 
 type pulsarProducer struct{ ps []pulsar.Producer }

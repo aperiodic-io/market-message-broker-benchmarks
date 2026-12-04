@@ -10,7 +10,12 @@ mkdir -p "$root/results/kafka-analysis/raw"
 log="$root/results/kafka-analysis/raw/batch-stats.log"
 run() {
   local label=$1 sys=$2; shift 2
-  if [ -f "$root/results/kafka-analysis/$label.json" ] && [ -z "${FORCE:-}" ]; then return; fi
+  local linger=${BATCH_LINGER:-1ms} bytes=${BATCH_BYTES:-65536} arg
+  for arg in "$@"; do
+    case "$arg" in linger=*) linger=${arg#linger=};; batch_bytes=*) bytes=${arg#batch_bytes=};; esac
+  done
+  if [ -f "$root/results/kafka-analysis/$label.json" ] && [ -z "${FORCE:-}" ] && \
+    python3 "$root/scripts/check-batching.py" "$root/results/kafka-analysis/$label.json" "$linger" "$bytes"; then return; fi
   LABEL=kafka-analysis/$label "$root/scripts/run.sh" "$sys" "$@" 2>&1 | grep -E '^== |kafka batches|saturated|: replay|wrote' >> "$log" || echo "== $label failed" >> "$log"
 }
 window=(-warmup 1 -minutes 4 -offset 9)

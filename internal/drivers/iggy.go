@@ -21,7 +21,7 @@ import (
 // replication factor 3 and durability "replicated" (a send returns once the partition's VSR
 // group committed it on a quorum, 2 of 3, without a stable-storage barrier). The Go SDK's
 // SendMessages is synchronous, so each (shard, topic, partition) has a sender goroutine that
-// takes everything queued for it and sends it as one batch: one batch in flight per partition
+// collects using the common linger and byte target: one batch in flight per partition
 // lane and shard, which keeps each symbol in order. Subscribers: one long poll per partition
 // (up to 1000 messages, 100 ms wait), continuing from the last offset, storing nothing.
 type iggyDriver struct {
@@ -118,17 +118,22 @@ type iggyMsg struct {
 }
 
 type iggyProducer struct {
-	cl    iggcon.Client
-	lanes [][]chan iggyMsg // [topic][partition]
-	wg    sync.WaitGroup
+	cl       iggcon.Client
+	lanes    [][]chan iggyMsg // [topic][partition]
+	wg       sync.WaitGroup
+	batching driver.Batching
 }
 
 func (d *iggyDriver) NewProducer(ctx context.Context, id int) (driver.Producer, error) {
+	b, err := d.cfg.Batching()
+	if err != nil {
+		return nil, err
+	}
 	cl, err := iggyClient(ctx, d.cfg)
 	if err != nil {
 		return nil, err
 	}
-	p := &iggyProducer{cl: cl}
+	p := &iggyProducer{cl: cl, batching: b}
 	for t := range d.cfg.Topics {
 		var row []chan iggyMsg
 		for part := range d.cfg.Partitions {
@@ -148,20 +153,8 @@ func (d *iggyDriver) NewProducer(ctx context.Context, id int) (driver.Producer, 
 func (p *iggyProducer) lane(topic iggcon.Identifier, part uint32, q chan iggyMsg) {
 	ctx := context.Background()
 	partitioning := iggcon.PartitionId(part)
-	for m := range q {
-		batch := []iggyMsg{m}
-	drain:
-		for len(batch) < 4096 {
-			select {
-			case m, ok := <-q:
-				if !ok {
-					break drain
-				}
-				batch = append(batch, m)
-			default:
-				break drain
-			}
-		}
+	r := batchReader[iggyMsg]{q: q, policy: p.batching, size: func(m iggyMsg) int { return len(m.v) }}
+	for batch := r.next(); len(batch) > 0; batch = r.next() {
 		msgs := make([]iggcon.IggyMessage, 0, len(batch))
 		var err error
 		for _, b := range batch {

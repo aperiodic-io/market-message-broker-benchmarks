@@ -18,16 +18,16 @@ import (
 // made of writer logs, each ordered, and every producer shard is one writer of each stream,
 // so a symbol's messages (always from the same shard) stay in order. A batch is acknowledged
 // once 2 of the 3 nodes hold it (the cluster's config). Each (shard, stream) producer runs in
-// its own goroutine: it takes everything queued, sends it as one batch and keeps up to 8
+// its own goroutine: it batches using the common linger and byte target and keeps up to 8
 // batches in flight (the client's pipelining), without payload compression.
 //
 // Subscribers: a live feed (Client.Follow) of the three streams per subscriber, or with
 // -opt read=poll a cursor-based Consumer per stream polling from the beginning.
 type fibreDriver struct {
-	cfg    driver.Config
-	nodes  []string
-	token  string
-	linger time.Duration
+	cfg      driver.Config
+	nodes    []string
+	token    string
+	batching driver.Batching
 }
 
 func init() { driver.Register("fibre", newFibre) }
@@ -37,11 +37,11 @@ func newFibre(c driver.Config) (driver.Driver, error) {
 	for _, b := range c.Split() {
 		nodes = append(nodes, "tcp://"+b)
 	}
-	linger, err := time.ParseDuration(c.Opt("linger", "1ms"))
+	b, err := c.Batching()
 	if err != nil {
 		return nil, err
 	}
-	return &fibreDriver{cfg: c, nodes: nodes, token: c.Opt("token", "in-cluster"), linger: linger}, nil
+	return &fibreDriver{cfg: c, nodes: nodes, token: c.Opt("token", "in-cluster"), batching: b}, nil
 }
 
 func (d *fibreDriver) Setup(ctx context.Context) error {
@@ -82,7 +82,7 @@ func (d *fibreDriver) NewProducer(ctx context.Context, id int) (driver.Producer,
 	}
 	p := &fibreProducer{cl: cl}
 	for _, t := range d.cfg.Topics {
-		w := &fibreWriter{p: cl.Producer(t, "shard-"+strconv.Itoa(id)), q: make(chan fibreMsg, 1<<16), linger: d.linger}
+		w := &fibreWriter{p: cl.Producer(t, "shard-"+strconv.Itoa(id)), q: make(chan fibreMsg, 1<<16), batching: d.batching}
 		w.p.SetCompression(d.cfg.Opt("compression", "false") == "true")
 		p.writers = append(p.writers, w)
 		p.wg.Add(1)
@@ -118,15 +118,22 @@ func (p *fibreProducer) Close() error {
 }
 
 type fibreWriter struct {
-	p      *fibre.Producer
-	q      chan fibreMsg
-	linger time.Duration
+	p        *fibre.Producer
+	q        chan fibreMsg
+	batching driver.Batching
 	// done callbacks of the batches in flight, oldest first
 	flying [][]func(error)
 }
 
 func (w *fibreWriter) run() {
 	ctx := context.Background()
+	r := batchReader[fibreMsg]{q: w.q, policy: w.batching, size: func(m fibreMsg) int {
+		n := 14 + len(m.v)
+		if len(m.dedup) > 0 {
+			n += 8
+		}
+		return n
+	}}
 	finish := func() {
 		err := w.p.Sync(ctx)
 		for _, b := range w.flying {
@@ -153,7 +160,10 @@ func (w *fibreWriter) run() {
 		// nothing queued: wait for the next message or the oldest batch's ack, whichever first
 		var m fibreMsg
 		var ok bool
-		if oldest := w.p.Oldest(); oldest != nil {
+		if r.pending != nil {
+			m, ok = *r.pending, true
+			r.pending = nil
+		} else if oldest := w.p.Oldest(); oldest != nil {
 			select {
 			case m, ok = <-w.q:
 			case err := <-oldest:
@@ -167,38 +177,13 @@ func (w *fibreWriter) run() {
 			finish()
 			return
 		}
-		batch := []func(error){m.done}
+		r.pending = &m
+		msgs := r.next()
+		batch := make([]func(error), 0, len(msgs))
 		now := uint64(time.Now().UnixMicro())
-		w.p.Send(now, m.dedup, m.v)
-		// collect for up to linger (like Kafka's linger.ms), or until the batch is full
-		var timer *time.Timer
-		var deadline <-chan time.Time
-		if w.linger > 0 {
-			timer = time.NewTimer(w.linger)
-			deadline = timer.C
-		}
-	drain:
-		for ok && !w.p.IsFull() {
-			if deadline == nil {
-				select {
-				case m, ok = <-w.q:
-				default:
-					break drain
-				}
-			} else {
-				select {
-				case m, ok = <-w.q:
-				case <-deadline:
-					break drain
-				}
-			}
-			if ok {
-				w.p.Send(now, m.dedup, m.v)
-				batch = append(batch, m.done)
-			}
-		}
-		if timer != nil {
-			timer.Stop()
+		for _, m := range msgs {
+			w.p.Send(now, m.dedup, m.v)
+			batch = append(batch, m.done)
 		}
 		before := w.p.InFlight()
 		err := w.p.Flush(ctx)
@@ -209,10 +194,6 @@ func (w *fibreWriter) run() {
 				d(err)
 			}
 			w.flying = w.flying[1:]
-		}
-		if !ok {
-			finish()
-			return
 		}
 	}
 }

@@ -57,7 +57,7 @@ func main() {
 	cache := flag.String("cache", "", "pre-generate the messages into this directory and replay them (keeps the generator off the client's core during the run)")
 	drain := flag.Duration("drain", 2*time.Minute, "longest wait for consumers to catch up at the end")
 	out := flag.String("out", "", "write the result JSON here (default stdout)")
-	flag.Var(o, "opt", "driver option key=value (repeatable)")
+	flag.Var(o, "opt", "driver option key=value (repeatable; common: linger=1ms, batch_bytes=65536)")
 	cpuprofile := flag.String("cpuprofile", "", "write a CPU profile here")
 	flag.Parse()
 	if *cpuprofile != "" {
@@ -83,6 +83,11 @@ func main() {
 		Brokers: *brokers, Topics: []string{"md.trades", "md.quotes", "md.l2"}, Partitions: *partitions, Consumers: *consumers,
 		Replicas: *replicas, AckReplicas: *ackReplicas, Options: o,
 	}
+	cfg, err = cfg.Normalize()
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("producer batching: linger=%s batch_bytes=%s (NATS publishes individual messages)", cfg.Options["linger"], cfg.Options["batch_bytes"])
 	d, err := driver.New(*system, cfg)
 	if err != nil {
 		log.Fatal(err)

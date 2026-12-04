@@ -7,6 +7,12 @@ pushes each one as hard as it will go. Every broker runs as a **3-node cluster t
 a message once 2 nodes hold it**, on the same hardware budget, and the clock runs from the
 moment the exchange would have sent each message to the moment a subscriber has it.
 
+**Batching correction:** the tables below are historical runs from before the normalized
+batching policy. Kafka and Redpanda already shared 1 ms linger and a 1 MiB batch limit,
+but the other adapters used different limits and some had no linger. Current code uses
+one shared policy; [the audit](docs/BATCHING.md) explains the differences and how to rerun.
+The old rankings have not been revalidated with the corrected adapters.
+
 ## At a glance
 
 | System | Real-time load p99 | p99 during the spike | Broker CPU in the real-time load (cores of 3) | Max throughput (msg/s) | Lost at max throughput |
@@ -230,7 +236,8 @@ holds only a few records per partition.
 the cost per request all but vanishes. Full batches written sequentially are what Kafka is built
 for.
 
-The benchmark gives every client that has a batching window 1 ms. That costs Kafka in the real-time load;
+These historical runs gave clients with a configured batching window 1 ms; Iggy, Valkey and
+RabbitMQ used queue draining or dynamic batching instead. That costs Kafka in the real-time load;
 the Java client's default, 5 ms, halves its median. On the same window, minutes 2–4:
 
 | | linger 1 ms: p50 / per-minute p99 / broker cores | linger 5 ms: p50 / per-minute p99 / broker cores |
