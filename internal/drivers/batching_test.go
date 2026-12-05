@@ -1,0 +1,135 @@
+package drivers
+
+import (
+	"reflect"
+	"testing"
+	"time"
+
+	"github.com/aperiodic-io/market-message-broker-benchmarks/internal/driver"
+	"github.com/aperiodic-io/market-message-broker-benchmarks/internal/gen"
+	fibre "github.com/aperiodic-io/precog-client/go"
+	"github.com/twmb/franz-go/pkg/kgo"
+)
+
+func TestDefaultByteTargetPrecedesRecordCeiling(t *testing.T) {
+	b, err := (driver.Config{}).Batching()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if driver.MaxBatchRecords != fibre.MaxBatchEvents {
+		t.Fatal("shared record ceiling no longer matches Fibre SDK")
+	}
+	if b.MaxBytes/gen.HeaderLen >= driver.MaxBatchRecords {
+		t.Fatal("default allows record-count ceilings to bias the comparison")
+	}
+}
+
+func TestEveryDriverRejectsInvalidBatchingBeforeConnecting(t *testing.T) {
+	for _, name := range driver.Names() {
+		for _, options := range []map[string]string{{"linger": "-1ms"}, {"batch_bytes": "0"}} {
+			if _, err := driver.New(name, driver.Config{Options: options}); err == nil {
+				t.Errorf("%s accepted %v", name, options)
+			}
+		}
+	}
+}
+
+func TestBatchReaderPreservesOrderAndLimits(t *testing.T) {
+	for _, linger := range []time.Duration{0, time.Hour} {
+		q := make(chan string, 5)
+		for _, v := range []string{"aa", "bbb", "c", "oversized", "dd"} {
+			q <- v
+		}
+		close(q)
+		r := batchReader[string]{q: q, policy: driver.Batching{Linger: linger, MaxBytes: 4}, size: func(s string) int { return len(s) }}
+		var got [][]string
+		for b := r.next(); len(b) > 0; b = r.next() {
+			got = append(got, b)
+		}
+		want := [][]string{{"aa"}, {"bbb", "c"}, {"oversized"}, {"dd"}}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("linger %v: got %v, want %v", linger, got, want)
+		}
+	}
+}
+
+func TestBatchReaderLingerAndClose(t *testing.T) {
+	q := make(chan int, 3)
+	q <- 1
+	r := batchReader[int]{q: q, policy: driver.Batching{Linger: 20 * time.Millisecond, MaxBytes: 10}, size: func(int) int { return 1 }}
+	start := time.Now()
+	if got := r.next(); !reflect.DeepEqual(got, []int{1}) {
+		t.Fatal(got)
+	}
+	if elapsed := time.Since(start); elapsed < r.policy.Linger {
+		t.Fatalf("flushed before linger: %v", elapsed)
+	}
+	q <- 2
+	q <- 3
+	close(q)
+	if got := r.next(); !reflect.DeepEqual(got, []int{2, 3}) {
+		t.Fatalf("close lost records: %v", got)
+	}
+	if got := r.next(); got != nil {
+		t.Fatal(got)
+	}
+}
+
+func TestBatchReaderZeroLingerAndSafetyCeiling(t *testing.T) {
+	q := make(chan int, 5000)
+	for i := range 5000 {
+		q <- i
+	}
+	r := batchReader[int]{q: q, policy: driver.Batching{MaxBytes: 1 << 20}, size: func(int) int { return 1 }}
+	if n := len(r.next()); n != 4096 {
+		t.Fatalf("safety ceiling: %d", n)
+	}
+	if n := len(r.next()); n != 904 {
+		t.Fatalf("zero linger did not drain immediately: %d", n)
+	}
+	close(q)
+}
+
+func TestNativeProducerPolicies(t *testing.T) {
+	for _, linger := range []string{"0", "1ms", "5ms"} {
+		c, err := (driver.Config{Topics: []string{"test"}, Options: map[string]string{"linger": linger, "batch_bytes": "65536"}}).Normalize()
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := c.Batching()
+		for _, system := range []string{"kafka", "redpanda"} {
+			d, err := driver.New(system, c)
+			if err != nil {
+				t.Fatal(err)
+			}
+			k := d.(*kafka)
+			cl, err := k.client(nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := cl.OptValue(kgo.ProducerLinger); got != b.Linger {
+				t.Errorf("%s linger %v != %v", system, got, b.Linger)
+			}
+			if got := cl.OptValue(kgo.ProducerBatchMaxBytes); got != int32(b.MaxBytes) {
+				t.Errorf("%s batch bytes %v != %v", system, got, b.MaxBytes)
+			}
+			cl.Close()
+			d.Close()
+		}
+		p := &pulsarDriver{cfg: c}
+		opts, err := p.producerOptions(0, "test")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if opts.BatchingMaxPublishDelay != b.Linger || opts.BatchingMaxSize != uint(b.MaxBytes) || opts.DisableBatching != (b.Linger == 0) {
+			t.Fatalf("pulsar does not honor policy: %+v", opts)
+		}
+		f, err := newFibre(c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if f.(*fibreDriver).batching != b {
+			t.Fatal("fibre does not honor policy")
+		}
+	}
+}

@@ -15,7 +15,8 @@ import (
 //
 // Topology: a primary and two replicas (asynchronous replication, AOF with fsync every
 // second). One stream key per (channel, partition), "md.trades:3", capped with
-// XADD MAXLEN ~ (in memory). Each producer shard pipelines everything queued as XADDs followed
+// XADD MAXLEN ~ (in memory). Each producer shard collects using the common linger and byte
+// target, then pipelines XADDs followed
 // by WAIT <ack-replicas - 1>, so a batch counts as acknowledged once one replica has it as well
 // as the primary (2 copies). One batch in flight per shard, which keeps each symbol in order.
 // Subscribers: XREAD BLOCK over every stream key, on the primary.
@@ -80,18 +81,23 @@ type valkeyMsg struct {
 }
 
 type valkeyProducer struct {
-	v    *valkeyStreams
-	cl   valkey.Client
-	q    chan valkeyMsg
-	stop chan struct{}
+	v        *valkeyStreams
+	cl       valkey.Client
+	q        chan valkeyMsg
+	stop     chan struct{}
+	batching driver.Batching
 }
 
 func (v *valkeyStreams) NewProducer(ctx context.Context, id int) (driver.Producer, error) {
+	b, err := v.cfg.Batching()
+	if err != nil {
+		return nil, err
+	}
 	cl, err := valkeyClient(v.cfg)
 	if err != nil {
 		return nil, err
 	}
-	p := &valkeyProducer{v: v, cl: cl, q: make(chan valkeyMsg, 1<<16), stop: make(chan struct{})}
+	p := &valkeyProducer{v: v, cl: cl, batching: b, q: make(chan valkeyMsg, 1<<16), stop: make(chan struct{})}
 	go p.run()
 	return p, nil
 }
@@ -100,20 +106,8 @@ func (p *valkeyProducer) run() {
 	defer close(p.stop)
 	ctx := context.Background()
 	replicas := int64(p.v.cfg.AckReplicas - 1)
-	for m := range p.q {
-		batch := []valkeyMsg{m}
-	drain:
-		for len(batch) < 4096 {
-			select {
-			case m, ok := <-p.q:
-				if !ok {
-					break drain
-				}
-				batch = append(batch, m)
-			default:
-				break drain
-			}
-		}
+	r := batchReader[valkeyMsg]{q: p.q, policy: p.batching, size: func(m valkeyMsg) int { return len(m.v) }}
+	for batch := r.next(); len(batch) > 0; batch = r.next() {
 		cmds := make(valkey.Commands, 0, len(batch)+1)
 		for _, m := range batch {
 			cmds = append(cmds, p.cl.B().Xadd().Key(m.key).Maxlen().Almost().Threshold(p.v.maxLen).Id("*").

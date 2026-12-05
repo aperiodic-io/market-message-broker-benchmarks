@@ -8,6 +8,7 @@
 # writes from its cgroup, writes results/<label>.json, and tears the system down.
 # Environment: LABEL (default: the system), KEEP=1 leaves the system running,
 # BENCH_CPUS (default 3), BROKER_CPUS (default 0-2; also edit the compose files).
+# BATCH_LINGER (default 1ms), BATCH_BYTES (default 65536), shared by every driver.
 set -euo pipefail
 system=$1; shift
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -48,7 +49,8 @@ docker run -d --name mdbench --network mdb --cap-add SYS_NICE --cpuset-cpus "${B
   -v "$root/.cache/messages:/cache" \
   public.ecr.aws/docker/library/debian:bookworm-slim \
   mdbench -system "${DRIVER:-$system}" -label "$label" -brokers "$BROKERS" -cache /cache \
-  -profile "/profiles/${PROFILE:-binance-usdm-2025-10-10.json}" -out /out/result.json ${OPTS:-} $satopts "$@" >/dev/null
+  -profile "/profiles/${PROFILE:-binance-usdm-2025-10-10.json}" -out /out/result.json \
+  -opt "linger=${BATCH_LINGER:-1ms}" -opt "batch_bytes=${BATCH_BYTES:-65536}" ${OPTS:-} $satopts "$@" >/dev/null
 python3 "$root/scripts/sample.py" "$work/resources.csv" $containers mdbench &
 sampler=$!
 docker logs -f mdbench &

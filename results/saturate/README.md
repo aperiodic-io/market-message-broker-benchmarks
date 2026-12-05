@@ -1,12 +1,12 @@
-| System | acknowledged msg/s, median of runs | range across runs | MB/s | sustained floor (worst 10 s, p5) | variation per second | delivered msg/s (subscriber 0) | e2e p50 (ms) | e2e p99 | broker CPU (cores of 2) | broker CPU per message (µs) | broker memory (RSS), peak | delivered, worst run | client CPU, busiest 10 s (of 2) |
+| System | acknowledged msg/s, median of runs | range across runs | MB/s | sustained floor (worst 10 s, p5) | variation per second | delivered msg/s (subscriber 0) | e2e p50 (ms) | e2e p99 | broker CPU (cores of 2) | broker CPU per message (µs) | broker memory (RSS), peak | delivery defects, maxima across runs | client CPU, busiest 10 s (of 2) |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
-| harness floor (no broker) | **1,270k** | 1 run | 257 | 1,186k | 9% | 1,270k | 11.7 | 53.9 | – | – | – | all, in order | 1.90 |
-| Apache Kafka | **594k** | 540k–602k (3 runs) | 121 | 523k | 31% | 594k | 231 | 1.2 s | 1.62 | 2.7 | 11.6 GiB | all, in order | 1.69 |
-| Apache Iggy | **529k** | 523k–530k (3 runs) | 107 | 480k | 30% | 384k | 1.4 s | 30.3 s | 1.73 | 3.3 | 6.3 GiB | **48,605,844 missing** | 1.34 |
-| Fibre | **497k** | 471k–501k (3 runs) | 101 | 432k | 14% | 497k | 183 | 1.1 s | 0.91 | 1.8 | 2.9 GiB | all, in order | 1.62 |
-| Redpanda | **492k** | 473k–518k (3 runs) | 100 | 388k | 36% | 492k | 247 | 1.5 s | 1.23 | 2.5 | 15.7 GiB | all, in order | 1.47 |
-| RabbitMQ Streams | **315k** | 306k–327k (3 runs) | 64 | 277k | 24% | 157k | 24.3 s | 76.0 s | 1.78 | 5.6 | 5.8 GiB | **60,631,257 missing** | 1.82 |
-| Apache Pulsar | **143k** | 128k–153k (3 runs) | 30 | – | 43% | 144k | 2.4 s | 51.2 s | 0.72 | 5.0 | 5.1 GiB | **5,642,466 missing**, 369,785 duplicates, 172 out of order, 200,000 publishes failed | 1.97 ⚠ saturated |
-| QuestDB (1 node, 1 copy) | **132k** | 101k–134k (3 runs) | 27 | 115k | 21% | 132k | 113 | 3.5 s | 1.88 | 14.3 | 3.3 GiB | all, in order | 0.80 |
-| Valkey Streams | **86k** | 83k–87k (3 runs) | 18 | 58k | 42% | 62k | 17.4 s | 31.0 s | 1.97 | 22.9 | 8.9 GiB | **8,130,555 missing** | 0.50 |
-| NATS JetStream | **69k** | 66k–75k (3 runs) | 14 | 59k | 27% | 63k | 359 | 158.3 s | 1.96 | 28.6 | 7.1 GiB | **8,592,686 missing**, 1 publishes failed | 0.96 |
+| harness floor (no broker) | **1,071k** | 1 run | 217 | 955k | 13% | 1,071k | 1.49 | 50.2 | – | – | – | all, in order | 1.94 |
+| Redpanda | **427k** | 420k–433k (3 runs) | 86 | 384k | 10% | 427k | 67.1 | 5.2 s | 1.87 | 4.4 | 7.8 GiB | all, in order | 1.64 |
+| Fibre | **383k** | 381k–384k (3 runs) | 78 | 333k | 10% | 383k | 45.1 | 1.6 s | 1.21 | 3.2 | 2.9 GiB | all, in order | 1.26 |
+| RabbitMQ Streams | **320k** | 319k–326k (3 runs) | 65 | 291k | 10% | 152k | 21.7 s | 81.9 s | 1.99 | 6.2 | 2.9 GiB | **58,860,826 missing** | 1.72 |
+| Apache Iggy | **307k** | 302k–307k (3 runs) | 62 | 268k | 11% | 307k | 36.6 | 781 | 1.98 | 6.4 | 6.6 GiB | all, in order | 1.49 |
+| Apache Kafka | **297k** | 295k–303k (3 runs) | 61 | 134k | 27% | 297k | 102 | 7.4 s | 1.94 | 6.5 | 5.2 GiB | all, in order | 1.56 |
+| Apache Pulsar | **136k** | 134k–141k (3 runs) | 28 | 116k | 20% | 146k | 561 | 50.4 s | 1.57 | 11.6 | 5.3 GiB | **131 missing**, 267,624 duplicates | 2.00 ⚠ saturated |
+| QuestDB (1 node, 1 copy) | **69k** | 69k–70k (3 runs) | 15 | 52k | 20% | 69k | 114 | 6.8 s | 1.99 | 28.6 | 3.4 GiB | all, in order | 0.85 |
+| NATS JetStream | **48k** | 45k–49k (3 runs) | 10 | 44k | 35% | 40k | 1.1 s | 209.1 s | 1.99 | 41.1 | 6.1 GiB | **3,717,354 missing**, 2 publishes failed | 0.95 |
+| Valkey Streams | **48k** | 47k–49k (3 runs) | 10 | 29k | 36% | 48k | 92.6 | 11.2 s | 1.98 | 41.1 | 7.2 GiB | all, in order | 0.60 |

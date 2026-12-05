@@ -86,6 +86,10 @@ func New(name string, c Config) (Driver, error) {
 	if !ok {
 		return nil, fmt.Errorf("unknown driver %q (have %s)", name, strings.Join(Names(), ", "))
 	}
+	c, err := c.Normalize()
+	if err != nil {
+		return nil, err
+	}
 	return f(c)
 }
 

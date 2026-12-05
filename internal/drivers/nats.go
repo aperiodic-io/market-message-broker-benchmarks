@@ -90,8 +90,14 @@ func (n *natsJS) NewProducer(ctx context.Context, id int) (driver.Producer, erro
 	if err != nil {
 		return nil, err
 	}
-	p := &natsProducer{n: n, nc: nc, js: js, acks: make(chan natsPending, 1<<16)}
+	b, err := n.cfg.Batching()
+	if err != nil {
+		nc.Close()
+		return nil, err
+	}
+	p := &natsProducer{n: n, nc: nc, js: js, acks: make(chan natsPending, 1<<16), queue: make(chan natsMessage, 1<<16), stopped: make(chan struct{}), batching: b}
 	go p.reap()
+	go p.run()
 	return p, nil
 }
 
@@ -100,14 +106,35 @@ type natsPending struct {
 	done func(error)
 }
 
-type natsProducer struct {
-	n    *natsJS
-	nc   *nats.Conn
-	js   jetstream.JetStream
-	acks chan natsPending
+type natsMessage struct {
+	m    driver.Message
+	done func(error)
 }
 
-func (p *natsProducer) Send(m driver.Message, done func(error)) {
+type natsProducer struct {
+	n        *natsJS
+	nc       *nats.Conn
+	js       jetstream.JetStream
+	acks     chan natsPending
+	queue    chan natsMessage
+	stopped  chan struct{}
+	batching driver.Batching
+}
+
+func (p *natsProducer) Send(m driver.Message, done func(error)) { p.queue <- natsMessage{m, done} }
+
+func (p *natsProducer) run() {
+	defer close(p.stopped)
+	r := batchReader[natsMessage]{q: p.queue, policy: p.batching, size: func(m natsMessage) int { return len(m.m.Value) }}
+	for batch := r.next(); len(batch) > 0; batch = r.next() {
+		for _, msg := range batch {
+			p.publish(msg.m, msg.done)
+		}
+		p.nc.Flush()
+	}
+}
+
+func (p *natsProducer) publish(m driver.Message, done func(error)) {
 	subj := p.n.subject(m.Topic, m.Partition) + "." + string(m.Key)
 	var opts []jetstream.PublishOpt
 	if m.DedupID != nil {
@@ -150,6 +177,8 @@ func natsDedupErr(err error) error {
 func (p *natsProducer) Flush() {}
 
 func (p *natsProducer) Close() error {
+	close(p.queue)
+	<-p.stopped
 	select {
 	case <-p.js.PublishAsyncComplete():
 	case <-time.After(30 * time.Second):

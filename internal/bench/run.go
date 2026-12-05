@@ -50,6 +50,11 @@ type Options struct {
 
 // Run runs the workload and returns its result.
 func Run(ctx context.Context, d driver.Driver, o Options) (*Result, error) {
+	var err error
+	o.Driver, err = o.Driver.Normalize()
+	if err != nil {
+		return nil, err
+	}
 	p := *o.Profile
 	full := *o.Profile // the whole scenario: what a saturation run loops over
 	if o.Saturate {

@@ -19,7 +19,8 @@ import (
 // Topology: one stream per (channel, partition), "md.trades-3" (what a super stream is made
 // of), each replicated on the 3 nodes (initial cluster size = cluster size); a publish is
 // confirmed once a majority of the replicas has it. Producer: one per stream and shard with
-// the client's dynamic batching, no sub-entry compression. Subscribers: one consumer per
+// explicit BatchSend using the common linger and byte target, no sub-entry compression.
+// Subscribers: one consumer per
 // stream from the first offset.
 type rabbitStreams struct {
 	cfg driver.Config
@@ -34,7 +35,8 @@ func rabbitEnv(c driver.Config) (*stream.Environment, error) {
 		uris = append(uris, "rabbitmq-stream://guest:guest@"+b+"/")
 	}
 	return stream.NewEnvironment(stream.NewEnvironmentOptions().SetUris(uris).
-		SetMaxProducersPerClient(32).SetMaxConsumersPerClient(32).SetRPCTimeout(30 * time.Second))
+		SetMaxProducersPerClient(32).SetMaxConsumersPerClient(32).SetRPCTimeout(30 * time.Second).
+		SetRequestedMaxFrameSize(4 << 20))
 }
 
 func newRabbit(c driver.Config) (driver.Driver, error) {
@@ -79,12 +81,18 @@ func (r *rabbitStreams) Setup(ctx context.Context) error {
 
 type rabbitProducer struct {
 	ps      [][]*stream.Producer // [topic][partition]
+	lanes   [][]chan rabbitMsg
+	wg      sync.WaitGroup
 	mu      sync.Mutex
 	pending map[message.StreamMessage]func(error)
 	env     *stream.Environment
 }
 
 func (r *rabbitStreams) NewProducer(ctx context.Context, id int) (driver.Producer, error) {
+	b, err := r.cfg.Batching()
+	if err != nil {
+		return nil, err
+	}
 	env, err := rabbitEnv(r.cfg)
 	if err != nil {
 		return nil, err
@@ -92,16 +100,22 @@ func (r *rabbitStreams) NewProducer(ctx context.Context, id int) (driver.Produce
 	rp := &rabbitProducer{pending: map[message.StreamMessage]func(error){}, env: env}
 	for t := range r.cfg.Topics {
 		var row []*stream.Producer
+		var lanes []chan rabbitMsg
 		for p := range r.cfg.Partitions {
-			pr, err := env.NewProducer(r.name(t, p), stream.NewProducerOptions().SetBatchSize(1000).SetQueueSize(10000).
+			pr, err := env.NewProducer(r.name(t, p), stream.NewProducerOptions().SetQueueSize(10000).
 				SetClientProvidedName(fmt.Sprintf("shard-%d", id)))
 			if err != nil {
 				return nil, err
 			}
 			go rp.confirms(pr.NotifyPublishConfirmation())
 			row = append(row, pr)
+			q := make(chan rabbitMsg, 1<<14)
+			lanes = append(lanes, q)
+			rp.wg.Add(1)
+			go func() { defer rp.wg.Done(); rp.lane(pr, q, b) }()
 		}
 		rp.ps = append(rp.ps, row)
+		rp.lanes = append(rp.lanes, lanes)
 	}
 	return rp, nil
 }
@@ -125,22 +139,54 @@ func (rp *rabbitProducer) confirms(ch stream.ChannelPublishConfirm) {
 	}
 }
 
+type rabbitMsg struct {
+	v    []byte
+	done func(error)
+}
+
 func (rp *rabbitProducer) Send(m driver.Message, done func(error)) {
-	msg := amqp.NewMessage(m.Value)
-	rp.mu.Lock()
-	rp.pending[msg] = done
-	rp.mu.Unlock()
-	if err := rp.ps[m.Topic][m.Partition].Send(msg); err != nil {
+	rp.lanes[m.Topic][m.Partition] <- rabbitMsg{m.Value, done}
+}
+
+func (rp *rabbitProducer) lane(pr *stream.Producer, q <-chan rabbitMsg, b driver.Batching) {
+	r := batchReader[rabbitMsg]{q: q, policy: b, size: func(m rabbitMsg) int { return len(m.v) }}
+	for batch := r.next(); len(batch) > 0; batch = r.next() {
+		msgs := make([]message.StreamMessage, 0, len(batch))
 		rp.mu.Lock()
-		delete(rp.pending, msg)
+		for _, m := range batch {
+			msg := amqp.NewMessage(m.v)
+			rp.pending[msg] = m.done
+			msgs = append(msgs, msg)
+		}
 		rp.mu.Unlock()
-		done(err)
+		if err := pr.BatchSend(msgs); err != nil {
+			// SDK failures can also trigger a confirmation. Remove callbacks under
+			// the same lock as confirms so each message completes exactly once.
+			var failed []func(error)
+			rp.mu.Lock()
+			for _, msg := range msgs {
+				if done := rp.pending[msg]; done != nil {
+					delete(rp.pending, msg)
+					failed = append(failed, done)
+				}
+			}
+			rp.mu.Unlock()
+			for _, done := range failed {
+				done(err)
+			}
+		}
 	}
 }
 
 func (rp *rabbitProducer) Flush() {}
 
 func (rp *rabbitProducer) Close() error {
+	for _, row := range rp.lanes {
+		for _, q := range row {
+			close(q)
+		}
+	}
+	rp.wg.Wait()
 	deadline := time.Now().Add(30 * time.Second)
 	for time.Now().Before(deadline) {
 		rp.mu.Lock()

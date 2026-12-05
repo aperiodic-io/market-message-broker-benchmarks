@@ -23,8 +23,8 @@ import (
 //
 // Producer: acks=all (the leader waits for the in-sync replicas, and the topic's
 // min.insync.replicas is the number of acked copies), idempotent, records partitioned by
-// symbol, no compression, linger 1 ms (the benchmark's batching window for every client that
-// has one; Kafka 4's own Java client defaults to 5 ms). Consumer: direct assignment of every partition, from the start, no group.
+// symbol, no compression, and the common linger / byte target (1 ms / 64 KiB).
+// Consumer: direct assignment of every partition, from the start, no group.
 type kafka struct {
 	cfg   driver.Config
 	admin *kgo.Client
@@ -102,21 +102,18 @@ func (k *kafka) Setup(ctx context.Context) error {
 }
 
 func (k *kafka) client(extra []kgo.Opt) (*kgo.Client, error) {
+	b, err := k.cfg.Batching()
+	if err != nil {
+		return nil, err
+	}
 	opts := []kgo.Opt{
 		kgo.SeedBrokers(k.cfg.Split()...),
 		kgo.RequiredAcks(kgo.AllISRAcks()),
 		kgo.RecordPartitioner(kgo.ManualPartitioner()),
 		kgo.ProducerBatchCompression(kgo.NoCompression()),
-		kgo.ProducerLinger(time.Millisecond),
+		kgo.ProducerLinger(b.Linger),
 		kgo.MaxBufferedRecords(1 << 20),
-		kgo.ProducerBatchMaxBytes(1 << 20),
-	}
-	if v := k.cfg.Opt("linger", ""); v != "" {
-		d, err := time.ParseDuration(v)
-		if err != nil {
-			return nil, err
-		}
-		opts = append(opts, kgo.ProducerLinger(d))
+		kgo.ProducerBatchMaxBytes(int32(b.MaxBytes)),
 	}
 	return kgo.NewClient(append(opts, extra...)...)
 }

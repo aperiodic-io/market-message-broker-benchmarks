@@ -12,19 +12,20 @@ import (
 
 // Result is one run, as written to results/<system>.json.
 type Result struct {
-	System      string            `json:"system"`
-	Label       string            `json:"label"`
-	Profile     string            `json:"profile"`
-	StartedAt   time.Time         `json:"started_at"`
-	Symbols     int               `json:"symbols"`
-	Partitions  int               `json:"partitions"`
-	Shards      int               `json:"producer_shards"`
-	Consumers   int               `json:"consumers"`
-	Scale       float64           `json:"scale"`
-	WarmupSec   int               `json:"warmup_s"`
-	MeasuredSec int               `json:"measured_s"`
-	DrainSec    float64           `json:"drain_s"`
-	Options     map[string]string `json:"options,omitempty"`
+	System                string            `json:"system"`
+	Label                 string            `json:"label"`
+	Profile               string            `json:"profile"`
+	StartedAt             time.Time         `json:"started_at"`
+	Symbols               int               `json:"symbols"`
+	Partitions            int               `json:"partitions"`
+	Shards                int               `json:"producer_shards"`
+	Consumers             int               `json:"consumers"`
+	Scale                 float64           `json:"scale"`
+	WarmupSec             int               `json:"warmup_s"`
+	MeasuredSec           int               `json:"measured_s"`
+	DrainSec              float64           `json:"drain_s"`
+	Options               map[string]string `json:"options,omitempty"`
+	BatchingPolicyVersion int               `json:"batching_policy_version"`
 
 	Sent       int64   `json:"sent"`
 	SentBytes  int64   `json:"sent_bytes"`
@@ -122,7 +123,8 @@ func summarize(o Options, p *gen.Profile, start, measureFrom, end, drained time.
 		Symbols: len(p.Symbols), Partitions: o.Driver.Partitions, Shards: o.Shards, Consumers: o.Consumers,
 		Scale: o.Scale, WarmupSec: p.WarmupMinutes * 60, MeasuredSec: p.Minutes * 60,
 		DrainSec: math.Round(drained.Sub(end).Seconds()*10) / 10, Options: o.Driver.Options,
-		E2EChannel: map[string]Percentiles{},
+		BatchingPolicyVersion: 1,
+		E2EChannel:            map[string]Percentiles{},
 	}
 	ack, late := newHist(), newHist()
 	perSec := make([]int64, seconds)

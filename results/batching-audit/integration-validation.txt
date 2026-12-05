@@ -1,0 +1,30 @@
+=== fibre live integration ===
+=== RUN   TestBrokerBatchingIntegration
+=== RUN   TestBrokerBatchingIntegration/defaults
+=== RUN   TestBrokerBatchingIntegration/larger-batches
+=== RUN   TestBrokerBatchingIntegration/zero-linger
+--- PASS: TestBrokerBatchingIntegration (0.99s)
+    --- PASS: TestBrokerBatchingIntegration/defaults (0.37s)
+    --- PASS: TestBrokerBatchingIntegration/larger-batches (0.31s)
+    --- PASS: TestBrokerBatchingIntegration/zero-linger (0.32s)
+PASS
+=== rabbit live integration ===
+=== RUN   TestBrokerBatchingIntegration
+=== RUN   TestBrokerBatchingIntegration/defaults
+=== RUN   TestBrokerBatchingIntegration/larger-batches
+=== RUN   TestBrokerBatchingIntegration/zero-linger
+--- PASS: TestBrokerBatchingIntegration (1.97s)
+    --- PASS: TestBrokerBatchingIntegration/defaults (0.64s)
+    --- PASS: TestBrokerBatchingIntegration/larger-batches (0.71s)
+    --- PASS: TestBrokerBatchingIntegration/zero-linger (0.62s)
+PASS
+=== valkey live integration ===
+=== RUN   TestBrokerBatchingIntegration
+=== RUN   TestBrokerBatchingIntegration/defaults
+=== RUN   TestBrokerBatchingIntegration/larger-batches
+=== RUN   TestBrokerBatchingIntegration/zero-linger
+--- PASS: TestBrokerBatchingIntegration (15.78s)
+    --- PASS: TestBrokerBatchingIntegration/defaults (14.85s)
+    --- PASS: TestBrokerBatchingIntegration/larger-batches (0.42s)
+    --- PASS: TestBrokerBatchingIntegration/zero-linger (0.51s)
+PASS
