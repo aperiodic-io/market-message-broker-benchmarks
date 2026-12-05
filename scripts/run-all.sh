@@ -43,7 +43,7 @@ for s in "${systems[@]}"; do
     # Resume only results from the normalized batching policy, at the same settings.
     # Old results omit defaults and used different adapter batching; rerun them.
     if [ -f "$root/results/$label.json" ] && [ -z "${FORCE:-}" ] && \
-      python3 "$root/scripts/check-batching.py" "$root/results/$label.json" "${BATCH_LINGER:-0s}" "${BATCH_BYTES:-1048576}"; then
+      python3 "$root/scripts/check-batching.py" "$root/results/$label.json" "${BATCH_LINGER:-0s}" "${BATCH_BYTES:-1048576}" "${BATCH_RECORDS:-4096}"; then
       echo "== have results/$label.json" >&2
       if [ "$scenario" = saturate-dedup ]; then
         python3 "$root/scripts/check-integrity.py" "$root/results/$label.json" || failed=1

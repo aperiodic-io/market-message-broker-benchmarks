@@ -15,8 +15,8 @@ type Batching struct {
 	MaxRecords int           `json:"max_records"`
 }
 
-// MaxBatchRecords matches Fibre's fixed SDK safety ceiling. The default byte
-// target is reached first for every benchmark record.
+// MaxBatchRecords is Fibre's fixed SDK safety ceiling and the default for
+// adapter collectors. Small payloads can reach this count before the byte cap.
 const MaxBatchRecords = 4096
 
 func (c Config) Batching() (Batching, error) {

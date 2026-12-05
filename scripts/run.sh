@@ -86,7 +86,7 @@ docker run -d --name mdbench --network mdb --cap-add SYS_NICE --cpuset-cpus "${B
   public.ecr.aws/docker/library/debian:bookworm-slim \
   mdbench -system "${DRIVER:-$system}" -label "$label" -brokers "$BROKERS" -cache /cache \
   -profile "/profiles/${PROFILE:-binance-usdm-2025-10-10.json}" -out /out/result.json \
-  -opt "linger=${BATCH_LINGER:-0}" -opt "batch_bytes=${BATCH_BYTES:-1048576}" ${OPTS:-} $satopts "$@" >/dev/null
+  -opt "linger=${BATCH_LINGER:-0}" -opt "batch_bytes=${BATCH_BYTES:-1048576}" -opt "batch_records=${BATCH_RECORDS:-4096}" ${OPTS:-} $satopts "$@" >/dev/null
 (
   while true; do
     available=$(df -Pk "$root" | awk 'NR==2 {print $4}')
