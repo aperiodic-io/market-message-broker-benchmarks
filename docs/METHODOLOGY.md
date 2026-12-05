@@ -114,15 +114,16 @@ for Kafka/Redpanda and Pulsar apply the policy natively; Fibre, Iggy, RabbitMQ, 
 QuestDB and NATS use a common adapter collector. NATS then publishes individual
 messages because its API has no corresponding multi-record batch operation. [Batching details and caveats](BATCHING.md).
 
-The published tables predate this correction. In those runs Iggy and Valkey only drained
-queued messages, RabbitMQ used dynamic batching, and message-count limits differed.
-They must be rerun before comparing rankings under the corrected policy.
+The December 5 tables use this corrected policy. Earlier results used different
+limits and batching behavior; see the audit for historical comparisons. Kafka
+and Redpanda had their replay retention lowered during the run due to disk pressure,
+as documented in the README.
 
 | System | Client | Publish | Subscribe |
 |---|---|---|---|
 | Fibre | fibre-client (module `precog-client/go`) | per (publisher, stream) writer: what arrives within 1 ms goes out as one batch, up to 8 in flight | live feed (`Follow`) of the 3 streams |
 | Kafka, Redpanda | franz-go 1.22 | async `Produce`, linger 1 ms, idempotent | direct assignment of all partitions |
-| NATS | nats.go 1.56 `jetstream` | `PublishAsync`, up to 16k pending | ordered consumer per stream |
+| NATS | nats.go 1.56 `jetstream` | common collector, then individual `PublishAsync` calls, up to 16k pending | ordered consumer per stream |
 | Pulsar | pulsar-client-go 0.21 | `SendAsync`, batching with 1 ms max delay | exclusive subscription per subscriber, acks grouped |
 | RabbitMQ | rabbitmq-stream-go-client 1.10 | `BatchSend`, common collector, confirms | consumer per stream from the first offset |
 | Iggy | iggy/foreign/go 0.10 | per (publisher, partition) lane, common collector then `SendMessages` | long poll per partition |
@@ -251,8 +252,8 @@ measurement. Each finding below changed the benchmark:
   rates (measured: `-opt batch_stats=true`, `scripts/kafka-analysis.sh`), and its brokers are
   CPU-bound at about 5,500 produce requests a second. With its Java client's default 5 ms linger
   its median halves and its p99 during the spike drops from about 33 ms to 20 ms; Fibre at 5 ms keeps a
-  similar tail, a higher median (3.3 ms) and less CPU. The README's Kafka analysis has the
-  numbers.
+  similar tail, a higher median (3.3 ms) and less CPU. These are historical 1 MiB
+  results from [the earlier analysis](../results/kafka-analysis/), not the December rerun.
 - **Replica placement.** No system was tuned beyond the settings above. Each vendor's tuning
   guide could improve its numbers; the drivers accept options (`-opt key=value`) to try.
 - **Crypto, one venue.** The profile is one exchange's top 50 symbols. A desk that takes many

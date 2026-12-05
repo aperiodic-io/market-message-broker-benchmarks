@@ -72,9 +72,8 @@ LINGERS='1ms' BATCH_SIZES='65536 1048576' scripts/batching-audit.sh fibre iggy
 ```
 
 The audit writes separate results under `results/batching-audit/`; it does not
-replace the published tables. Those tables and earlier Kafka analysis remain
-historical evidence from before this correction. A full rerun is required to
-publish a corrected ranking. Short local runs verify behavior and investigate
+replace the published tables. The earlier Kafka analysis remains historical evidence from before this correction.
+The full December 5 rerun and its limitations are documented in the README. Short local runs verify behavior and investigate
 sensitivity; their rates should not be substituted into the original ranking.
 
 ## Validation

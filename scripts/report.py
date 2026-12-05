@@ -161,11 +161,11 @@ def by_system(rs):
 
 
 def worst_delivery(g):
-    """The delivery cell of the run that lost or duplicated the most."""
-    def badness(r):
-        c = r["consumer"]
-        return (max(x["missing"] for x in c), max(x["duplicates"] for x in c), r["failed"])
-    return delivered_cell(max(g, key=badness))
+    """Maximum of each delivery defect over all runs and subscribers."""
+    consumers = [c for r in g for c in r["consumer"]]
+    aggregate = {"consumer": [{key: max(c[key] for c in consumers) for key in ("missing", "duplicates", "reordered")}],
+                 "failed": max(r["failed"] for r in g)}
+    return delivered_cell(aggregate)
 
 
 def saturation_table(rs, cores=2, client_cores=2):
@@ -173,7 +173,7 @@ def saturation_table(rs, cores=2, client_cores=2):
     groups = by_system(rs)
     dedup = any(r.get("dup_feeds", 1) > 1 for r in rs)
     rate = "unique msg/s (copies acked / 2)" if dedup else "acknowledged msg/s"
-    out = [f"| System | {rate}, median of runs | range across runs | MB/s | sustained floor (worst 10 s, p5) | variation per second | delivered msg/s (subscriber 0) | e2e p50 (ms) | e2e p99 | broker CPU (cores of {cores}) | broker CPU per message (µs) | broker memory (RSS), peak | delivered, worst run | client CPU, busiest 10 s (of {client_cores}) |",
+    out = [f"| System | {rate}, median of runs | range across runs | MB/s | sustained floor (worst 10 s, p5) | variation per second | delivered msg/s (subscriber 0) | e2e p50 (ms) | e2e p99 | broker CPU (cores of {cores}) | broker CPU per message (µs) | broker memory (RSS), peak | delivery defects, maxima across runs | client CPU, busiest 10 s (of {client_cores}) |",
            "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|"]
     def key(g):
         return -g[len(g) // 2]["throughput"]["acked_per_s"]
