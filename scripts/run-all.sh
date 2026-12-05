@@ -19,10 +19,11 @@ execution_failed=0
 case $scenario in
   replay-1x) args=(-scale 1); default=(null fibre kafka redpanda nats pulsar rabbitmq iggy valkey questdb) ;;
   saturate|saturate-dedup)
-    # The client gets 2 cores so that it is not the limit, the system the other 2. 8 publishers
-    # and up to SAT_IN_FLIGHT messages unacknowledged, so that no client-side pipeline caps a
-    # system. Keep each broker runtime fixed across scenarios.
-    export BROKER_CPUS=0-1 BENCH_CPUS=2-3
+    # Keep the caller's CPU allocation across scenarios; the small defaults
+    # preserve the legacy stress-test setup when no allocation is supplied.
+    # Eight publishers and up to SAT_IN_FLIGHT unacknowledged messages exercise
+    # throughput, but this closed-loop test is not a market-data latency SLA.
+    export BROKER_CPUS=${BROKER_CPUS:-0-1} BENCH_CPUS=${BENCH_CPUS:-2-3}
     args=(-saturate -warmup 1 -minutes "${SAT_MINUTES:-5}" -drain 60s -shards 8 -in-flight "${SAT_IN_FLIGHT:-200000}")
     runs=${RUNS:-3}
     default=(null fibre kafka redpanda nats pulsar rabbitmq iggy valkey questdb)
