@@ -23,7 +23,7 @@ but Pulsar hardcoded 1 ms and the other drivers ignored it.
 | Valkey | drain queue immediately, at most 4,096 commands, no byte target | common collector then pipelined `XADD` + `WAIT` |
 | RabbitMQ Streams | dynamic SDK batching, at most 1,000 messages; no linger | common collector then explicit `BatchSend` |
 | QuestDB | 1 ms, at most 10,000 rows, no byte target | common collector then HTTP flush |
-| NATS JetStream | individual `PublishAsync` calls | unchanged: no equivalent multi-record publish API |
+| NATS JetStream | individual `PublishAsync` calls | common collector, then individual `PublishAsync` calls and connection flush |
 
 The shared defaults are **1 ms linger and 64 KiB per batch**. At 64 KiB, the
 24-byte benchmark header alone ensures fewer than 4,096 records fit, making

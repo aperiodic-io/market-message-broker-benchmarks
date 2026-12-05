@@ -87,7 +87,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	log.Printf("producer batching: linger=%s batch_bytes=%s (NATS publishes individual messages)", cfg.Options["linger"], cfg.Options["batch_bytes"])
+	log.Printf("producer batching: linger=%s batch_bytes=%s (NATS batches submissions but publishes individual messages)", cfg.Options["linger"], cfg.Options["batch_bytes"])
 	d, err := driver.New(*system, cfg)
 	if err != nil {
 		log.Fatal(err)

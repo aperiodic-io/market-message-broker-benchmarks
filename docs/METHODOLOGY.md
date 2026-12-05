@@ -111,8 +111,8 @@ Each driver uses the system's Go client without compression. Current code normal
 `-opt linger=1ms` and `-opt batch_bytes=65536` across producers that can batch.
 The options are validated before broker access and written to every new result. The SDKs
 for Kafka/Redpanda and Pulsar apply the policy natively; Fibre, Iggy, RabbitMQ, Valkey and
-QuestDB use a common adapter collector. NATS `PublishAsync` is per-message and has no
-corresponding multi-record batch API. [Batching details and caveats](BATCHING.md).
+QuestDB and NATS use a common adapter collector. NATS then publishes individual
+messages because its API has no corresponding multi-record batch operation. [Batching details and caveats](BATCHING.md).
 
 The published tables predate this correction. In those runs Iggy and Valkey only drained
 queued messages, RabbitMQ used dynamic batching, and message-count limits differed.
