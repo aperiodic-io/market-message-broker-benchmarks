@@ -24,6 +24,7 @@ func TestBatchingPolicy(t *testing.T) {
 	for _, o := range []map[string]string{
 		{"linger": "-1ms"}, {"linger": "bad"}, {"linger": ""},
 		{"batch_bytes": "0"}, {"batch_bytes": "1023"}, {"batch_bytes": "33554433"}, {"batch_bytes": "bad"},
+		{"batch_records": "0"}, {"batch_records": "1048577"}, {"batch_records": "bad"},
 	} {
 		if _, err := (Config{Options: o}).Normalize(); err == nil {
 			t.Errorf("accepted %v", o)
