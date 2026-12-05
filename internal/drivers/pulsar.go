@@ -137,7 +137,7 @@ func (d *pulsarDriver) producerOptions(t int, name string) (pulsar.ProducerOptio
 		Name:                    d.cfg.Topics[t] + "-" + name,
 		BatchingMaxPublishDelay: b.Linger,
 		DisableBatching:         b.Linger == 0,
-		BatchingMaxMessages:     driver.MaxBatchRecords,
+		BatchingMaxMessages:     uint(b.MaxRecords),
 		BatchingMaxSize:         uint(b.MaxBytes),
 		MaxPendingMessages:      1 << 16,
 		CompressionType:         pulsar.NoCompression,

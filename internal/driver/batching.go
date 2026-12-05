@@ -10,8 +10,9 @@ import (
 // Batching is the common producer policy. Byte limits apply to encoded records in
 // native SDKs and payloads in adapter batchers; protocol overhead differs.
 type Batching struct {
-	Linger   time.Duration `json:"linger_ns"`
-	MaxBytes int           `json:"max_bytes"`
+	Linger     time.Duration `json:"linger_ns"`
+	MaxBytes   int           `json:"max_bytes"`
+	MaxRecords int           `json:"max_records"`
 }
 
 // MaxBatchRecords matches Fibre's fixed SDK safety ceiling. The default byte
@@ -29,6 +30,10 @@ func (c Config) Batching() (Batching, error) {
 	if err != nil || b.MaxBytes < 1024 || b.MaxBytes > 32<<20 {
 		return b, fmt.Errorf("batch_bytes must be between 1024 and 33554432")
 	}
+	b.MaxRecords, err = strconv.Atoi(c.Opt("batch_records", "4096"))
+	if err != nil || b.MaxRecords < 1 || b.MaxRecords > 1<<20 {
+		return b, fmt.Errorf("batch_records must be between 1 and 1048576")
+	}
 	return b, nil
 }
 
@@ -45,5 +50,6 @@ func (c Config) Normalize() (Config, error) {
 	}
 	c.Options["linger"] = b.Linger.String()
 	c.Options["batch_bytes"] = strconv.Itoa(b.MaxBytes)
+	c.Options["batch_records"] = strconv.Itoa(b.MaxRecords)
 	return c, nil
 }

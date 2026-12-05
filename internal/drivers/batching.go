@@ -38,9 +38,11 @@ func (r *batchReader[T]) next() []T {
 		defer timer.Stop()
 		deadline = timer.C
 	}
-	// Match the fixed safety ceiling in Fibre's SDK. Kafka has no record-count
-	// setting; its encoded-byte ceiling is the corresponding native limit.
-	for bytes < r.policy.MaxBytes && len(batch) < driver.MaxBatchRecords {
+	maxRecords := r.policy.MaxRecords
+	if maxRecords == 0 {
+		maxRecords = driver.MaxBatchRecords
+	}
+	for bytes < r.policy.MaxBytes && len(batch) < maxRecords {
 		var m T
 		var ok bool
 		if deadline == nil {

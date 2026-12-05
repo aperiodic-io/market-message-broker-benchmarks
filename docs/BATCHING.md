@@ -37,6 +37,9 @@ the SDK record-count ceiling irrelevant to the default comparison. Override with
 when using the shell runners. The common option now accepts 1 KiB through 32 MiB;
 Fibre separately rejects targets above its SDK's 1 MiB limit. Other clients and
 brokers can impose their own limits. Invalid settings fail before broker setup.
+`batch_records` defaults to 4,096 for the adapter collectors and Pulsar and can
+be raised per run; Fibre enforces its own 4,096-record ceiling. Kafka and
+Redpanda use their native encoded-byte limit rather than this record count.
 `linger=0` drains only queued records in adapter collectors; Pulsar disables
 batching because its SDK interprets a zero delay as its default delay.
 

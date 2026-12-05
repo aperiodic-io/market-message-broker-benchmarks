@@ -27,6 +27,28 @@ func TestFibreBatchLimitDoesNotConstrainOtherDrivers(t *testing.T) {
 	if _, err := newFibre(cfg); err == nil {
 		t.Fatal("Fibre accepted a target above its SDK limit")
 	}
+	cfg.Options = map[string]string{"batch_records": "8192"}
+	if _, err := cfg.Normalize(); err != nil {
+		t.Fatalf("common batching rejected an 8192-record target: %v", err)
+	}
+	if _, err := newFibre(cfg); err == nil {
+		t.Fatal("Fibre accepted a record limit above its SDK limit")
+	}
+}
+
+func TestBatchReaderHonorsCustomRecordLimit(t *testing.T) {
+	q := make(chan int, 5)
+	for i := 0; i < 5; i++ {
+		q <- i
+	}
+	close(q)
+	r := batchReader[int]{q: q, policy: driver.Batching{MaxBytes: 100, MaxRecords: 3}, size: func(int) int { return 1 }}
+	if got := r.next(); !reflect.DeepEqual(got, []int{0, 1, 2}) {
+		t.Fatalf("first batch: %v", got)
+	}
+	if got := r.next(); !reflect.DeepEqual(got, []int{3, 4}) {
+		t.Fatalf("second batch: %v", got)
+	}
 }
 
 func TestBatchReaderPreservesOrderAndLimits(t *testing.T) {
