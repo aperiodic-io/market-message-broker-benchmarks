@@ -24,6 +24,7 @@ for pattern in args.paths:
                  and client is not None and limit is not None and client < limit and broker is not None
                  and r["e2e"]["count"] > 0 and not defects)
         points.append({"path":str(path), "system":r["system"], "linger":r["options"]["linger"],
+                       "effective_linger": "none (async publish)" if r["system"] in ("nats", "nats-core") else r["options"]["linger"],
                        "scale":r["scale"], "acked_per_s":r["throughput"]["acked_per_s"],
                        "p99_ms":r["e2e"]["p99_ms"], "broker_cores":broker,
                        "client_busiest_cores":client, "defects":defects, "valid":valid,
