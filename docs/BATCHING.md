@@ -34,8 +34,9 @@ The December 5 shared defaults were **1 ms linger and 64 KiB per batch**. At 64 
 24-byte benchmark header alone ensures fewer than 4,096 records fit, making
 the SDK record-count ceiling irrelevant to the default comparison. Override with
 `-opt linger=5ms -opt batch_bytes=1048576`, or set `BATCH_LINGER` and `BATCH_BYTES`
-when using the shell runners. `batch_bytes` accepts 1 KiB through 1 MiB: Fibre's
-SDK cannot honor a larger target. Invalid settings fail before broker setup.
+when using the shell runners. The common option now accepts 1 KiB through 32 MiB;
+Fibre separately rejects targets above its SDK's 1 MiB limit. Other clients and
+brokers can impose their own limits. Invalid settings fail before broker setup.
 `linger=0` drains only queued records in adapter collectors; Pulsar disables
 batching because its SDK interprets a zero delay as its default delay.
 

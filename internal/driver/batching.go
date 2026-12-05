@@ -26,9 +26,8 @@ func (c Config) Batching() (Batching, error) {
 		return b, fmt.Errorf("linger must be a non-negative duration: %q", c.Opt("linger", "0"))
 	}
 	b.MaxBytes, err = strconv.Atoi(c.Opt("batch_bytes", "1048576"))
-	// Fibre has a fixed 1 MiB ceiling; reject values it cannot honor.
-	if err != nil || b.MaxBytes < 1024 || b.MaxBytes > 1<<20 {
-		return b, fmt.Errorf("batch_bytes must be between 1024 and 1048576")
+	if err != nil || b.MaxBytes < 1024 || b.MaxBytes > 32<<20 {
+		return b, fmt.Errorf("batch_bytes must be between 1024 and 33554432")
 	}
 	return b, nil
 }

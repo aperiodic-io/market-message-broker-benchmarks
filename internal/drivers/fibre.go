@@ -41,6 +41,9 @@ func newFibre(c driver.Config) (driver.Driver, error) {
 	if err != nil {
 		return nil, err
 	}
+	if b.MaxBytes > 1<<20 {
+		return nil, fmt.Errorf("fibre batch_bytes cannot exceed 1048576")
+	}
 	return &fibreDriver{cfg: c, nodes: nodes, token: c.Opt("token", "in-cluster"), batching: b}, nil
 }
 

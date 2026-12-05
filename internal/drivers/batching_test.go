@@ -19,6 +19,16 @@ func TestEveryDriverRejectsInvalidBatchingBeforeConnecting(t *testing.T) {
 	}
 }
 
+func TestFibreBatchLimitDoesNotConstrainOtherDrivers(t *testing.T) {
+	cfg := driver.Config{Options: map[string]string{"batch_bytes": "2097152"}}
+	if _, err := cfg.Normalize(); err != nil {
+		t.Fatalf("common batching rejected a 2 MiB target: %v", err)
+	}
+	if _, err := newFibre(cfg); err == nil {
+		t.Fatal("Fibre accepted a target above its SDK limit")
+	}
+}
+
 func TestBatchReaderPreservesOrderAndLimits(t *testing.T) {
 	for _, linger := range []time.Duration{0, time.Hour} {
 		q := make(chan string, 5)
