@@ -31,9 +31,9 @@ type iggyDriver struct {
 
 func init() { driver.Register("iggy", newIggy) }
 
-func iggyClient(ctx context.Context, c driver.Config) (iggcon.Client, error) {
+func iggyClient(ctx context.Context, c driver.Config, index int) (iggcon.Client, error) {
 	cl, err := iggy.NewIggyClient(iggy.WithTcp(
-		tcp.WithServerAddress(c.Split()[0]),
+		tcp.WithServerAddress(c.Split()[index%len(c.Split())]),
 		tcp.WithAutoLogin(tcp.NewUsernamePasswordCredentials(c.Opt("user", "iggy"), c.Opt("password", "iggy"))),
 		tcp.WithNoDelay(true),
 	))
@@ -51,7 +51,7 @@ func newIggy(c driver.Config) (driver.Driver, error) {
 	var err error
 	for range 90 {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		cl, err = iggyClient(ctx, c)
+		cl, err = iggyClient(ctx, c, 0)
 		cancel()
 		if err == nil {
 			break
@@ -129,7 +129,7 @@ func (d *iggyDriver) NewProducer(ctx context.Context, id int) (driver.Producer, 
 	if err != nil {
 		return nil, err
 	}
-	cl, err := iggyClient(ctx, d.cfg)
+	cl, err := iggyClient(ctx, d.cfg, id)
 	if err != nil {
 		return nil, err
 	}
@@ -180,8 +180,6 @@ func (p *iggyProducer) Send(m driver.Message, done func(error)) {
 	p.lanes[m.Topic][m.Partition] <- iggyMsg{m.Value, done}
 }
 
-func (p *iggyProducer) Flush() {}
-
 func (p *iggyProducer) Close() error {
 	for _, row := range p.lanes {
 		for _, q := range row {
@@ -193,11 +191,10 @@ func (p *iggyProducer) Close() error {
 }
 
 func (d *iggyDriver) Consume(ctx context.Context, id int, h driver.Handler) error {
-	cl, err := iggyClient(ctx, d.cfg)
+	cl, err := iggyClient(ctx, d.cfg, id)
 	if err != nil {
 		return err
 	}
-	var mu sync.Mutex
 	consumer := iggcon.DefaultConsumer()
 	opts := iggcon.WaitPollOptions(100 * time.Millisecond)
 	opts.Count = 1000
@@ -218,11 +215,9 @@ func (d *iggyDriver) Consume(ctx context.Context, id int, h driver.Handler) erro
 					if next, ok := pm.Continuation(); ok {
 						strategy = next
 					}
-					mu.Lock()
 					for _, m := range pm.Messages {
 						h(m.Payload)
 					}
-					mu.Unlock()
 				}
 			}(d.topicID(t), uint32(part))
 		}

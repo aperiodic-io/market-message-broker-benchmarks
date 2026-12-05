@@ -138,8 +138,6 @@ func (p *valkeyProducer) Send(m driver.Message, done func(error)) {
 	p.q <- valkeyMsg{p.v.key(m.Topic, m.Partition), m.Value, done}
 }
 
-func (p *valkeyProducer) Flush() {}
-
 func (p *valkeyProducer) Close() error {
 	close(p.q)
 	<-p.stop

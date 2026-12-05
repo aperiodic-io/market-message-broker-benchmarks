@@ -1,27 +1,27 @@
 # Market-data broker benchmark
 
-This benchmark replays 18 minutes of calibrated crypto-futures market data across
-50 symbols, then measures each system at saturation. The default producer policy
-is **1 ms linger and 64 KiB batch target**, without compression. Kafka and Redpanda
-use the same franz-go producer; other clients apply the common collector or their
-native settings. NATS collects on the same window and size before individually
-acknowledged JetStream publishes. Protocol overhead, batch scope, pipelining and
-durability differ; see [batching](docs/BATCHING.md) and [methodology](docs/METHODOLOGY.md).
+**The tables below are historical:** they use the December 5 1 ms / 64 KiB
+producer configuration and the previous NATS publisher. The current branch is
+being revised; these tables do not measure its producer paths. In particular,
+the prior NATS publisher performed a blocking flush after each collected batch.
+Do not use these numbers to rank the revised implementation until rerun.
 
-These are the December 5 normalized reruns. Each replay uses 3 minutes warm-up
-and 15 measured minutes; saturation has three runs of 1 minute warm-up and 5
-measured minutes, with two subscribers, eight publishers, and at most 200,000
-unacknowledged messages. Broker containers share 3 CPU cores for replay and 2 for
-saturation; the client gets 1 and 2 respectively. QuestDB is a single-node,
-single-copy comparison. Full results and resource samples are in `results/`.
+The current default is drain-only (zero linger), with a 1 MiB target. NATS
+publishes asynchronously without a timer or blocking per-batch flush. Kafka
+`acks=all` waits for all in-sync replicas, while `-opt acks=leader` is a
+separate lower-durability baseline; neither is an exact 2-of-3 quorum setting.
+Iggy, Valkey and QuestDB retain one in-flight batch per lane; batching scope,
+wire overhead and semantics differ by driver. QuestDB is single-copy and is not
+a replicated broker.
 
-**Interpretation:** Kafka and Redpanda's replay retention was reduced during the
-run after the first attempt filled the disk: 32 MiB per partition and 8 MiB
-segments, approximately 12 and 2 minutes into their respective replays. All
-replay subscribers nevertheless received all acknowledged messages. Other replay
-systems used their normal retention. Saturation retention is capped by system;
-unread records can be removed or remain unread when the drain deadline expires.
-The numbers describe this machine and run, not a universal ranking.
+`scripts/market-matrix.sh` is under development. The live rate sweep and durable
+batch-delay sweep must be interpreted separately. The test runs on a shared VM:
+`NETEM_US=200` in the matrix applies 200 µs per direction between broker
+containers, while three-node clusters can use separate two-core sets. The
+client has four dedicated cores and a run is invalid if its busiest 10-second
+window uses 1.6 or more cores. Clusters with other than three containers share
+the broker CPUs. This is not a substitute for dedicated hosts. The old replay's
+Kafka and Redpanda retention settings were changed mid-run due to disk pressure.
 
 ## Real-time load
 

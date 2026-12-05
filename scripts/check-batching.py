@@ -8,7 +8,7 @@ try:
         result = json.load(f)
     opts = result.get("options", {})
     matches = (
-        result.get("batching_policy_version") == 1
+        result.get("batching_policy_version") == 2
         and opts.get("linger") == sys.argv[2]
         and opts.get("batch_bytes") == sys.argv[3]
     )

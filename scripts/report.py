@@ -39,7 +39,7 @@ def load(paths):
 def ok(r):
     """A run counts as keeping up when nothing was lost and the consumers drained."""
     c = r["consumer"]
-    return all(x["missing"] == 0 for x in c) and r["failed"] == 0
+    return all(all(x.get(k, 0) == 0 for k in ("missing", "duplicates", "reordered", "malformed")) for x in c) and r["failed"] == 0
 
 
 def fmt_ms(v):

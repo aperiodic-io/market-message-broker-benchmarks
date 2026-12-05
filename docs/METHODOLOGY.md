@@ -1,5 +1,10 @@
 # Methodology
 
+**Historical methodology:** the published December 5 results use the earlier
+1 ms / 64 KiB policy. The revised branch defaults to zero linger / 1 MiB, uses
+asynchronous NATS, and offers a separate windowed rate sweep; it has not yet been
+fully rerun. The earlier claims below describe those historical runs.
+
 ## What is measured
 
 **End-to-end latency** of every message: from the time it was *meant* to be published to the

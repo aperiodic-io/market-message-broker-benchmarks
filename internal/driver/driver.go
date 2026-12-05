@@ -52,14 +52,12 @@ type Message struct {
 // A Producer is used by one goroutine.
 type Producer interface {
 	Send(m Message, done func(error))
-	// Flush is called after each burst of Sends that were due at the same time; clients
-	// that batch explicitly send their batch here, others do nothing.
-	Flush()
+
 	Close() error
 }
 
-// Handler receives every consumed message value. A consumer calls it from one goroutine
-// at a time.
+// Handler receives every consumed message value. Drivers may call it concurrently;
+// implementations must synchronize shared state.
 type Handler func(value []byte)
 
 // Driver is one broker.

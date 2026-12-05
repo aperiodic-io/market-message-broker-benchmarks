@@ -2,7 +2,6 @@ package driver
 
 import (
 	"testing"
-	"time"
 )
 
 func TestBatchingPolicy(t *testing.T) {
@@ -11,7 +10,7 @@ func TestBatchingPolicy(t *testing.T) {
 		t.Fatal(err)
 	}
 	b, _ := c.Batching()
-	if b.Linger != time.Millisecond || b.MaxBytes != 1<<16 || c.Options["linger"] != "1ms" || c.Options["batch_bytes"] != "65536" {
+	if b.Linger != 0 || b.MaxBytes != 1<<20 || c.Options["linger"] != "0s" || c.Options["batch_bytes"] != "1048576" {
 		t.Fatalf("defaults not recorded: %+v %+v", b, c.Options)
 	}
 	options := map[string]string{"linger": "5000us", "batch_bytes": "65536"}

@@ -49,16 +49,22 @@ func TestBrokerBatchingIntegration(t *testing.T) {
 			}); err != nil {
 				t.Fatal(err)
 			}
-			p, err := d.NewProducer(ctx, 0)
-			if err != nil {
-				t.Fatal(err)
-			}
+			var producers []driver.Producer
 			closed := false
 			defer func() {
 				if !closed {
-					_ = p.Close()
+					for _, p := range producers {
+						_ = p.Close()
+					}
 				}
 			}()
+			for id := range 3 {
+				p, err := d.NewProducer(ctx, id)
+				if err != nil {
+					t.Fatal(err)
+				}
+				producers = append(producers, p)
+			}
 			acked := make(chan error, count*2)
 			for i := range count {
 				v := make([]byte, 8192)
@@ -66,14 +72,14 @@ func TestBrokerBatchingIntegration(t *testing.T) {
 				v[20] = byte(i % 3)
 				binary.LittleEndian.PutUint64(v[gen.HeaderLen:], marker)
 				binary.LittleEndian.PutUint64(v[gen.HeaderLen+8:], uint64(i))
-				p.Send(driver.Message{Topic: i % 3, Partition: i % 2, Key: []byte("symbol"), Value: v}, func(err error) { acked <- err })
+				producers[i%len(producers)].Send(driver.Message{Topic: i % 3, Partition: i % 2, Key: []byte("symbol"), Value: v}, func(err error) { acked <- err })
 			}
-			p.Flush()
-			err = p.Close()
+			for _, p := range producers {
+				if err := p.Close(); err != nil {
+					t.Error(err)
+				}
+			}
 			closed = true
-			if err != nil {
-				t.Fatal(err)
-			}
 			for range count {
 				select {
 				case err := <-acked:

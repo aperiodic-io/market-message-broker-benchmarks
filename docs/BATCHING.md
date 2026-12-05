@@ -1,5 +1,10 @@
 # Producer batching audit
 
+**Historical audit:** the December 5 results below used the previous 1 ms / 64 KiB
+policy and NATS stop-and-wait publisher. Current code defaults to zero linger and
+a 1 MiB target, and NATS publishes asynchronously without a per-batch flush. The
+figures in this audit do not measure those revised paths.
+
 Kafka's high saturation throughput is consistent with amortizing each replicated
 produce request over many records. Linger is a maximum aggregation window, not a
 fixed sleep between requests, nor a guarantee that every broker emits equal-sized
@@ -14,7 +19,7 @@ but Pulsar hardcoded 1 ms and the other drivers ignored it.
 
 ## What differed
 
-| Producer | Before this correction | Current implementation |
+| Producer | Before December 5 correction | December 5 implementation |
 |---|---|---|
 | Kafka / Redpanda | 1 ms, 1 MiB encoded record batches | shared linger and byte target, native SDK |
 | Pulsar | hardcoded 1 ms, 1 MiB, 10,000 messages | shared linger and byte target, 4,096-message safety ceiling |
@@ -25,7 +30,7 @@ but Pulsar hardcoded 1 ms and the other drivers ignored it.
 | QuestDB | 1 ms, at most 10,000 rows, no byte target | common collector then HTTP flush |
 | NATS JetStream | individual `PublishAsync` calls | common collector, then individual `PublishAsync` calls and connection flush |
 
-The shared defaults are **1 ms linger and 64 KiB per batch**. At 64 KiB, the
+The December 5 shared defaults were **1 ms linger and 64 KiB per batch**. At 64 KiB, the
 24-byte benchmark header alone ensures fewer than 4,096 records fit, making
 the SDK record-count ceiling irrelevant to the default comparison. Override with
 `-opt linger=5ms -opt batch_bytes=1048576`, or set `BATCH_LINGER` and `BATCH_BYTES`
@@ -56,8 +61,8 @@ not describe the settings as equal requests or equal batch sizes.
 
 ## Reproduce
 
-All new JSON results record both effective options, including defaults, and
-`batching_policy_version: 1`. The suite reruns old results and results with
+December 5 JSON results record both effective options and
+`batching_policy_version: 1`; revised results use version 2. The suite reruns old results and results with
 different batching settings instead of silently resuming them.
 
 ```bash

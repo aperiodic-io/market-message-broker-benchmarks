@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -142,8 +143,7 @@ func (d *pulsarDriver) producerOptions(t int, name string) (pulsar.ProducerOptio
 		CompressionType:         pulsar.NoCompression,
 		SendTimeout:             60 * time.Second,
 		MessageRouter: func(m *pulsar.ProducerMessage, md pulsar.TopicMetadata) int {
-			var p int
-			fmt.Sscan(m.Properties["p"], &p)
+			p, _ := strconv.Atoi(m.Properties["p"])
 			return p % int(md.NumPartitions())
 		},
 	}, nil
@@ -176,8 +176,6 @@ func (p *pulsarProducer) Send(m driver.Message, done func(error)) {
 		&pulsar.ProducerMessage{Payload: m.Value, Key: string(m.Key), Properties: partitionProps[m.Partition]},
 		func(_ pulsar.MessageID, _ *pulsar.ProducerMessage, err error) { done(err) })
 }
-
-func (p *pulsarProducer) Flush() {}
 
 func (p *pulsarProducer) Close() error {
 	for _, pr := range p.ps {

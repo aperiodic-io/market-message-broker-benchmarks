@@ -107,8 +107,6 @@ func (p *fibreProducer) Send(m driver.Message, done func(error)) {
 	p.writers[m.Topic].q <- fibreMsg{m.Value, m.DedupID, done}
 }
 
-func (p *fibreProducer) Flush() {}
-
 func (p *fibreProducer) Close() error {
 	for _, w := range p.writers {
 		close(w.q)
@@ -204,7 +202,6 @@ func (d *fibreDriver) Consume(ctx context.Context, id int, h driver.Handler) err
 		return err
 	}
 	if d.cfg.Opt("read", "follow") == "poll" {
-		var mu sync.Mutex
 		for _, t := range d.cfg.Topics {
 			c, err := cl.Consumer(ctx, t, "", fibre.Beginning())
 			if err != nil {
@@ -220,11 +217,9 @@ func (d *fibreDriver) Consume(ctx context.Context, id int, h driver.Handler) err
 						continue
 					}
 					idle = 0
-					mu.Lock()
 					for _, e := range evs {
 						h(e.Payload)
 					}
-					mu.Unlock()
 				}
 			}()
 		}

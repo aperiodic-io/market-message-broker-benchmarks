@@ -21,14 +21,12 @@ const MaxBatchRecords = 4096
 func (c Config) Batching() (Batching, error) {
 	b := Batching{}
 	var err error
-	b.Linger, err = time.ParseDuration(c.Opt("linger", "1ms"))
+	b.Linger, err = time.ParseDuration(c.Opt("linger", "0"))
 	if err != nil || b.Linger < 0 {
-		return b, fmt.Errorf("linger must be a non-negative duration: %q", c.Opt("linger", "1ms"))
+		return b, fmt.Errorf("linger must be a non-negative duration: %q", c.Opt("linger", "0"))
 	}
-	b.MaxBytes, err = strconv.Atoi(c.Opt("batch_bytes", "65536"))
-	// The default 64 KiB fills before the 4096-record safety ceiling for
-	// benchmark records (which have at least a 24-byte header). Fibre has a
-	// fixed 1 MiB ceiling; reject overrides it cannot honor.
+	b.MaxBytes, err = strconv.Atoi(c.Opt("batch_bytes", "1048576"))
+	// Fibre has a fixed 1 MiB ceiling; reject values it cannot honor.
 	if err != nil || b.MaxBytes < 1024 || b.MaxBytes > 1<<20 {
 		return b, fmt.Errorf("batch_bytes must be between 1024 and 1048576")
 	}

@@ -14,20 +14,20 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 scenario=${1:-replay-1x}; shift || true
 systems=("$@")
 runs=1
+failed=0
+execution_failed=0
 case $scenario in
   replay-1x) args=(-scale 1); default=(null fibre kafka redpanda nats pulsar rabbitmq iggy valkey questdb) ;;
   saturate|saturate-dedup)
     # The client gets 2 cores so that it is not the limit, the system the other 2. 8 publishers
     # and up to SAT_IN_FLIGHT messages unacknowledged, so that no client-side pipeline caps a
-    # system. Fibre runs its multi-threaded runtime (its setting for peak throughput); the
-    # replays its default, single-threaded one.
+    # system. Keep each broker runtime fixed across scenarios.
     export BROKER_CPUS=0-1 BENCH_CPUS=2-3
-    export FIBRE_RUNTIME=multi-thread
     args=(-saturate -warmup 1 -minutes "${SAT_MINUTES:-5}" -drain 60s -shards 8 -in-flight "${SAT_IN_FLIGHT:-200000}")
     runs=${RUNS:-3}
     default=(null fibre kafka redpanda nats pulsar rabbitmq iggy valkey questdb)
     if [ "$scenario" = saturate-dedup ]; then
-      args+=(-dup-feeds 2); default=(fibre nats)
+      args+=(-dup-feeds 2 -unified -payload binary); default=(fibre nats)
       export FIBRE_CONFIG=./cluster-dedup.json
     fi ;;
   *) echo "unknown scenario $scenario" >&2; exit 1 ;;
@@ -42,10 +42,27 @@ for s in "${systems[@]}"; do
     # Resume only results from the normalized batching policy, at the same settings.
     # Old results omit defaults and used different adapter batching; rerun them.
     if [ -f "$root/results/$label.json" ] && [ -z "${FORCE:-}" ] && \
-      python3 "$root/scripts/check-batching.py" "$root/results/$label.json" "${BATCH_LINGER:-1ms}" "${BATCH_BYTES:-65536}"; then
-      echo "== have results/$label.json" >&2; continue
+      python3 "$root/scripts/check-batching.py" "$root/results/$label.json" "${BATCH_LINGER:-0s}" "${BATCH_BYTES:-1048576}"; then
+      echo "== have results/$label.json" >&2
+      if [ "$scenario" = saturate-dedup ]; then
+        python3 "$root/scripts/check-integrity.py" "$root/results/$label.json" || failed=1
+      fi
+      continue
     fi
-    LABEL="$label" "$root/scripts/run.sh" "$s" "${args[@]}" || echo "== $label failed" >&2
+    if LABEL="$label" "$root/scripts/run.sh" "$s" "${args[@]}"; then
+      if [ "$scenario" = saturate-dedup ]; then
+        python3 "$root/scripts/check-integrity.py" "$root/results/$label.json" | tee "$root/results/$label.integrity.txt" || failed=1
+      fi
+    else
+      echo "== $label failed" >&2
+      failed=1
+      execution_failed=1
+    fi
   done
 done
+if [ "$execution_failed" = 1 ]; then
+  echo "== incomplete scenario; leaving existing summary unchanged" >&2
+  exit 1
+fi
 "$root/scripts/update-readme.sh" "$scenario"
+exit "$failed"

@@ -80,12 +80,10 @@ func (r *rabbitStreams) Setup(ctx context.Context) error {
 }
 
 type rabbitProducer struct {
-	ps      [][]*stream.Producer // [topic][partition]
-	lanes   [][]chan rabbitMsg
-	wg      sync.WaitGroup
-	mu      sync.Mutex
-	pending map[message.StreamMessage]func(error)
-	env     *stream.Environment
+	ps    [][]*stream.Producer // [topic][partition]
+	lanes [][]*rabbitLane
+	wg    sync.WaitGroup
+	env   *stream.Environment
 }
 
 func (r *rabbitStreams) NewProducer(ctx context.Context, id int) (driver.Producer, error) {
@@ -97,22 +95,22 @@ func (r *rabbitStreams) NewProducer(ctx context.Context, id int) (driver.Produce
 	if err != nil {
 		return nil, err
 	}
-	rp := &rabbitProducer{pending: map[message.StreamMessage]func(error){}, env: env}
+	rp := &rabbitProducer{env: env}
 	for t := range r.cfg.Topics {
 		var row []*stream.Producer
-		var lanes []chan rabbitMsg
+		var lanes []*rabbitLane
 		for p := range r.cfg.Partitions {
 			pr, err := env.NewProducer(r.name(t, p), stream.NewProducerOptions().SetQueueSize(10000).
 				SetClientProvidedName(fmt.Sprintf("shard-%d", id)))
 			if err != nil {
 				return nil, err
 			}
-			go rp.confirms(pr.NotifyPublishConfirmation())
 			row = append(row, pr)
-			q := make(chan rabbitMsg, 1<<14)
-			lanes = append(lanes, q)
+			lane := &rabbitLane{q: make(chan rabbitMsg, 1<<14), pending: map[message.StreamMessage]func(error){}}
+			go lane.confirms(pr.NotifyPublishConfirmation())
+			lanes = append(lanes, lane)
 			rp.wg.Add(1)
-			go func() { defer rp.wg.Done(); rp.lane(pr, q, b) }()
+			go func() { defer rp.wg.Done(); lane.run(pr, b) }()
 		}
 		rp.ps = append(rp.ps, row)
 		rp.lanes = append(rp.lanes, lanes)
@@ -120,12 +118,13 @@ func (r *rabbitStreams) NewProducer(ctx context.Context, id int) (driver.Produce
 	return rp, nil
 }
 
-func (rp *rabbitProducer) confirms(ch stream.ChannelPublishConfirm) {
+func (lane *rabbitLane) confirms(ch stream.ChannelPublishConfirm) {
 	for batch := range ch {
-		rp.mu.Lock()
 		for _, c := range batch {
-			done := rp.pending[c.GetMessage()]
-			delete(rp.pending, c.GetMessage())
+			lane.mu.Lock()
+			done := lane.pending[c.GetMessage()]
+			delete(lane.pending, c.GetMessage())
+			lane.mu.Unlock()
 			if done == nil {
 				continue
 			}
@@ -135,8 +134,13 @@ func (rp *rabbitProducer) confirms(ch stream.ChannelPublishConfirm) {
 				done(fmt.Errorf("not confirmed: %v", c.GetError()))
 			}
 		}
-		rp.mu.Unlock()
 	}
+}
+
+type rabbitLane struct {
+	q       chan rabbitMsg
+	mu      sync.Mutex
+	pending map[message.StreamMessage]func(error)
 }
 
 type rabbitMsg struct {
@@ -145,32 +149,32 @@ type rabbitMsg struct {
 }
 
 func (rp *rabbitProducer) Send(m driver.Message, done func(error)) {
-	rp.lanes[m.Topic][m.Partition] <- rabbitMsg{m.Value, done}
+	rp.lanes[m.Topic][m.Partition].q <- rabbitMsg{m.Value, done}
 }
 
-func (rp *rabbitProducer) lane(pr *stream.Producer, q <-chan rabbitMsg, b driver.Batching) {
-	r := batchReader[rabbitMsg]{q: q, policy: b, size: func(m rabbitMsg) int { return len(m.v) }}
+func (lane *rabbitLane) run(pr *stream.Producer, b driver.Batching) {
+	r := batchReader[rabbitMsg]{q: lane.q, policy: b, size: func(m rabbitMsg) int { return len(m.v) }}
 	for batch := r.next(); len(batch) > 0; batch = r.next() {
 		msgs := make([]message.StreamMessage, 0, len(batch))
-		rp.mu.Lock()
+		lane.mu.Lock()
 		for _, m := range batch {
 			msg := amqp.NewMessage(m.v)
-			rp.pending[msg] = m.done
+			lane.pending[msg] = m.done
 			msgs = append(msgs, msg)
 		}
-		rp.mu.Unlock()
+		lane.mu.Unlock()
 		if err := pr.BatchSend(msgs); err != nil {
 			// SDK failures can also trigger a confirmation. Remove callbacks under
 			// the same lock as confirms so each message completes exactly once.
 			var failed []func(error)
-			rp.mu.Lock()
+			lane.mu.Lock()
 			for _, msg := range msgs {
-				if done := rp.pending[msg]; done != nil {
-					delete(rp.pending, msg)
+				if done := lane.pending[msg]; done != nil {
+					delete(lane.pending, msg)
 					failed = append(failed, done)
 				}
 			}
-			rp.mu.Unlock()
+			lane.mu.Unlock()
 			for _, done := range failed {
 				done(err)
 			}
@@ -178,20 +182,23 @@ func (rp *rabbitProducer) lane(pr *stream.Producer, q <-chan rabbitMsg, b driver
 	}
 }
 
-func (rp *rabbitProducer) Flush() {}
-
 func (rp *rabbitProducer) Close() error {
 	for _, row := range rp.lanes {
-		for _, q := range row {
-			close(q)
+		for _, lane := range row {
+			close(lane.q)
 		}
 	}
 	rp.wg.Wait()
 	deadline := time.Now().Add(30 * time.Second)
 	for time.Now().Before(deadline) {
-		rp.mu.Lock()
-		n := len(rp.pending)
-		rp.mu.Unlock()
+		n := 0
+		for _, row := range rp.lanes {
+			for _, lane := range row {
+				lane.mu.Lock()
+				n += len(lane.pending)
+				lane.mu.Unlock()
+			}
+		}
 		if n == 0 {
 			break
 		}
@@ -210,16 +217,13 @@ func (r *rabbitStreams) Consume(ctx context.Context, id int, h driver.Handler) e
 	if err != nil {
 		return err
 	}
-	var mu sync.Mutex
 	var cs []*stream.Consumer
 	for t := range r.cfg.Topics {
 		for p := range r.cfg.Partitions {
 			c, err := env.NewConsumer(r.name(t, p), func(_ stream.ConsumerContext, m *amqp.Message) {
-				mu.Lock()
 				for _, d := range m.Data {
 					h(d)
 				}
-				mu.Unlock()
 			}, stream.NewConsumerOptions().SetOffset(stream.OffsetSpecification{}.First()).
 				SetClientProvidedName(fmt.Sprintf("sub-%d", id)).SetCRCCheck(false))
 			if err != nil {

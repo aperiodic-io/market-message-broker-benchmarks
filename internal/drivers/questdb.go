@@ -146,8 +146,6 @@ func (p *questdbProducer) run() {
 	}
 }
 
-func (p *questdbProducer) Flush() {}
-
 func (p *questdbProducer) Close() error {
 	close(p.q)
 	<-p.stop

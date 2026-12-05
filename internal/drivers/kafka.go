@@ -23,7 +23,7 @@ import (
 //
 // Producer: acks=all (the leader waits for the in-sync replicas, and the topic's
 // min.insync.replicas is the number of acked copies), idempotent, records partitioned by
-// symbol, no compression, and the common linger / byte target (1 ms / 64 KiB).
+// symbol, no compression, and the common linger / byte target (0 ms / 1 MiB).
 // Consumer: direct assignment of every partition, from the start, no group.
 type kafka struct {
 	cfg   driver.Config
@@ -36,6 +36,9 @@ func init() {
 }
 
 func newKafka(c driver.Config) (driver.Driver, error) {
+	if acks := c.Opt("acks", "all"); acks != "all" && acks != "leader" {
+		return nil, fmt.Errorf("acks must be all or leader")
+	}
 	cl, err := kgo.NewClient(kgo.SeedBrokers(c.Split()...))
 	if err != nil {
 		return nil, err
@@ -114,6 +117,13 @@ func (k *kafka) client(extra []kgo.Opt) (*kgo.Client, error) {
 		kgo.ProducerLinger(b.Linger),
 		kgo.MaxBufferedRecords(1 << 20),
 		kgo.ProducerBatchMaxBytes(int32(b.MaxBytes)),
+	}
+	switch k.cfg.Opt("acks", "all") {
+	case "all":
+	case "leader":
+		opts = append(opts, kgo.RequiredAcks(kgo.LeaderAck()), kgo.DisableIdempotentWrite())
+	default:
+		return nil, fmt.Errorf("acks must be all or leader")
 	}
 	return kgo.NewClient(append(opts, extra...)...)
 }
@@ -205,8 +215,6 @@ func (p *kafkaProducer) Send(m driver.Message, done func(error)) {
 	p.cl.Produce(context.Background(), &kgo.Record{Topic: p.topics[m.Topic], Partition: int32(m.Partition), Key: m.Key, Value: m.Value},
 		func(_ *kgo.Record, err error) { done(err) })
 }
-
-func (p *kafkaProducer) Flush() {}
 
 func (p *kafkaProducer) Close() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

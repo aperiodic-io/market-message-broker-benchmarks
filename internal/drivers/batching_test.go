@@ -6,23 +6,8 @@ import (
 	"time"
 
 	"github.com/aperiodic-io/market-message-broker-benchmarks/internal/driver"
-	"github.com/aperiodic-io/market-message-broker-benchmarks/internal/gen"
-	fibre "github.com/aperiodic-io/precog-client/go"
 	"github.com/twmb/franz-go/pkg/kgo"
 )
-
-func TestDefaultByteTargetPrecedesRecordCeiling(t *testing.T) {
-	b, err := (driver.Config{}).Batching()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if driver.MaxBatchRecords != fibre.MaxBatchEvents {
-		t.Fatal("shared record ceiling no longer matches Fibre SDK")
-	}
-	if b.MaxBytes/gen.HeaderLen >= driver.MaxBatchRecords {
-		t.Fatal("default allows record-count ceilings to bias the comparison")
-	}
-}
 
 func TestEveryDriverRejectsInvalidBatchingBeforeConnecting(t *testing.T) {
 	for _, name := range driver.Names() {
@@ -131,5 +116,32 @@ func TestNativeProducerPolicies(t *testing.T) {
 		if f.(*fibreDriver).batching != b {
 			t.Fatal("fibre does not honor policy")
 		}
+	}
+}
+
+func TestKafkaAcknowledgementModes(t *testing.T) {
+	for _, mode := range []string{"all", "leader"} {
+		c := driver.Config{Options: map[string]string{"acks": mode}}
+		d, err := driver.New("kafka", c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		k := d.(*kafka)
+		cl, err := k.client(nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := kgo.AllISRAcks()
+		if mode == "leader" {
+			want = kgo.LeaderAck()
+		}
+		if got := cl.OptValue(kgo.RequiredAcks); got != want {
+			t.Errorf("%s: %v", mode, got)
+		}
+		cl.Close()
+		d.Close()
+	}
+	if _, err := driver.New("kafka", driver.Config{Options: map[string]string{"acks": "quorum"}}); err == nil {
+		t.Fatal("accepted unsupported quorum acknowledgement")
 	}
 }

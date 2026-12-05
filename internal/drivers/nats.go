@@ -22,9 +22,10 @@ import (
 // up to 16k outstanding per producer. Each subscriber reads every stream with an ordered
 // (ephemeral, flow-controlled, no-ack) consumer from the first message.
 type natsJS struct {
-	cfg driver.Config
-	nc  *nats.Conn
-	js  jetstream.JetStream
+	cfg      driver.Config
+	nc       *nats.Conn
+	js       jetstream.JetStream
+	prefixes [][]string
 }
 
 func init() { driver.Register("nats", newNATS) }
@@ -34,7 +35,15 @@ func newNATS(c driver.Config) (driver.Driver, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &natsJS{cfg: c, nc: nc, js: js}, nil
+	n := &natsJS{cfg: c, nc: nc, js: js}
+	for _, topic := range c.Topics {
+		row := make([]string, c.Partitions)
+		for i := range row {
+			row[i] = topic + "." + strconv.Itoa(i) + "."
+		}
+		n.prefixes = append(n.prefixes, row)
+	}
+	return n, nil
 }
 
 func natsConnect(c driver.Config) (*nats.Conn, jetstream.JetStream, error) {
@@ -46,7 +55,9 @@ func natsConnect(c driver.Config) (*nats.Conn, jetstream.JetStream, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	js, err := jetstream.New(nc, jetstream.WithPublishAsyncMaxPending(16384))
+	// The benchmark permits 200k unacknowledged messages across producers.
+	// A smaller per-client cap can fail an otherwise backpressured run early.
+	js, err := jetstream.New(nc, jetstream.WithPublishAsyncMaxPending(1<<18))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -90,14 +101,8 @@ func (n *natsJS) NewProducer(ctx context.Context, id int) (driver.Producer, erro
 	if err != nil {
 		return nil, err
 	}
-	b, err := n.cfg.Batching()
-	if err != nil {
-		nc.Close()
-		return nil, err
-	}
-	p := &natsProducer{n: n, nc: nc, js: js, acks: make(chan natsPending, 1<<16), queue: make(chan natsMessage, 1<<16), stopped: make(chan struct{}), batching: b}
+	p := &natsProducer{n: n, nc: nc, js: js, acks: make(chan natsPending, 1<<16), reaped: make(chan struct{}), stopping: make(chan struct{})}
 	go p.reap()
-	go p.run()
 	return p, nil
 }
 
@@ -106,36 +111,17 @@ type natsPending struct {
 	done func(error)
 }
 
-type natsMessage struct {
-	m    driver.Message
-	done func(error)
-}
-
 type natsProducer struct {
 	n        *natsJS
 	nc       *nats.Conn
 	js       jetstream.JetStream
 	acks     chan natsPending
-	queue    chan natsMessage
-	stopped  chan struct{}
-	batching driver.Batching
+	reaped   chan struct{}
+	stopping chan struct{}
 }
 
-func (p *natsProducer) Send(m driver.Message, done func(error)) { p.queue <- natsMessage{m, done} }
-
-func (p *natsProducer) run() {
-	defer close(p.stopped)
-	r := batchReader[natsMessage]{q: p.queue, policy: p.batching, size: func(m natsMessage) int { return len(m.m.Value) }}
-	for batch := r.next(); len(batch) > 0; batch = r.next() {
-		for _, msg := range batch {
-			p.publish(msg.m, msg.done)
-		}
-		p.nc.Flush()
-	}
-}
-
-func (p *natsProducer) publish(m driver.Message, done func(error)) {
-	subj := p.n.subject(m.Topic, m.Partition) + "." + string(m.Key)
+func (p *natsProducer) Send(m driver.Message, done func(error)) {
+	subj := p.n.prefixes[m.Topic][m.Partition] + string(m.Key)
 	var opts []jetstream.PublishOpt
 	if m.DedupID != nil {
 		// JetStream drops a message whose Nats-Msg-Id it has seen within the stream's window
@@ -152,12 +138,15 @@ func (p *natsProducer) publish(m driver.Message, done func(error)) {
 // reap reports the acks in publish order (JetStream acks a connection's publishes in order
 // per stream; waiting in order costs at most the reordering between streams).
 func (p *natsProducer) reap() {
+	defer close(p.reaped)
 	for a := range p.acks {
 		select {
 		case <-a.f.Ok():
 			a.done(nil)
 		case err := <-a.f.Err():
 			a.done(natsDedupErr(err))
+		case <-p.stopping:
+			a.done(fmt.Errorf("nats: producer closed before acknowledgement"))
 		}
 	}
 }
@@ -174,17 +163,15 @@ func natsDedupErr(err error) error {
 	return err
 }
 
-func (p *natsProducer) Flush() {}
-
 func (p *natsProducer) Close() error {
-	close(p.queue)
-	<-p.stopped
 	select {
 	case <-p.js.PublishAsyncComplete():
 	case <-time.After(30 * time.Second):
+		close(p.stopping)
 	}
 	close(p.acks)
 	p.nc.Close()
+	<-p.reaped
 	return nil
 }
 

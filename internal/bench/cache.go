@@ -21,14 +21,14 @@ import (
 //
 // File: "MDB1", then per event: At (i64), Sym (i32), Ch (u8), len (u32), payload.
 
-const cacheMagic = "MDB1"
+const cacheMagic = "MDB2"
 
-func cachePath(dir string, p *gen.Profile, scale float64, seed uint64) string {
-	return filepath.Join(dir, fmt.Sprintf("%s-s%g-w%d-m%d-t%d-seed%d.mdb", p.Name, scale, p.WarmupMinutes, p.Minutes, p.StartMs, seed))
+func cachePath(dir string, p *gen.Profile, scale float64, seed uint64, payload string) string {
+	return filepath.Join(dir, fmt.Sprintf("v2-%s-%s-s%g-w%d-m%d-t%d-seed%d.mdb", payload, p.Name, scale, p.WarmupMinutes, p.Minutes, p.StartMs, seed))
 }
 
 // ensureCache writes the scenario's messages to the cache file unless it is there.
-func ensureCache(path string, p *gen.Profile, scale float64, seed uint64) error {
+func ensureCache(path string, p *gen.Profile, scale float64, seed uint64, compact bool) error {
 	if _, err := os.Stat(path); err == nil {
 		return nil
 	}
@@ -43,6 +43,7 @@ func ensureCache(path string, p *gen.Profile, scale float64, seed uint64) error 
 	w := bufio.NewWriterSize(f, 4<<20)
 	w.WriteString(cacheMagic)
 	g := gen.New(p, 0, 1, scale, seed)
+	g.SetCompact(compact)
 	var hdr [17]byte
 	n := 0
 	for {
@@ -117,6 +118,13 @@ func replayPass(ctx context.Context, path string, feed chan<- []gen.Event, pass 
 				maxSeq[k] = max(maxSeq[k], seq)
 			} else {
 				binary.LittleEndian.PutUint64(payload[8:16], seq+pass*maxSeq[k])
+			}
+			allKey := uint64(binary.LittleEndian.Uint32(payload[16:20]))<<8 | 255
+			allSeq := binary.LittleEndian.Uint64(payload[24:32])
+			if pass == 0 {
+				maxSeq[allKey] = max(maxSeq[allKey], allSeq)
+			} else {
+				binary.LittleEndian.PutUint64(payload[24:32], allSeq+pass*maxSeq[allKey])
 			}
 		}
 		if s := at / gen.SliceNs; s != slice {
