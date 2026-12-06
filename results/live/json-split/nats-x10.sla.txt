@@ -1,0 +1,1 @@
+/root/market-message-broker-benchmarks/results/live/json-split/nats-x10.json: FAIL p99=438566.911ms client_cores=2.899 defects=[744330, 0, 0, 0] failed=0
