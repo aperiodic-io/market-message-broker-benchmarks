@@ -1,0 +1,1 @@
+/root/market-message-broker-benchmarks/results/live/json-split/questdb-x5.json: FAIL p99=822.783ms client_cores=2.912 defects=[0, 0, 0, 0] failed=0
