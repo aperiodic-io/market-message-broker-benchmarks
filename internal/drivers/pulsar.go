@@ -38,7 +38,10 @@ func newPulsar(c driver.Config) (driver.Driver, error) {
 		urls = append(urls, b)
 	}
 	l := logrus.New()
-	l.SetLevel(logrus.WarnLevel)
+	// Admission failures are reported through the callback and recorded by the
+	// benchmark. Avoid logging every rejected record during overload, which can
+	// otherwise dominate client CPU and fill disk with duplicate SDK messages.
+	l.SetLevel(logrus.PanicLevel)
 	cl, err := pulsar.NewClient(pulsar.ClientOptions{
 		URL: "pulsar://" + strings.Join(urls, ","), OperationTimeout: 60 * time.Second,
 		ConnectionTimeout: 10 * time.Second, Logger: plog.NewLoggerWithLogrus(l),
