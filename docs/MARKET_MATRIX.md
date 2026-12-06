@@ -17,3 +17,5 @@ This is one VM, not dedicated hardware. The matrix pins a three-node cluster to 
 Subscriber zero retains a global recorder mutex for exact per-second timeline statistics; other subscribers shard recorder state by symbol. The extra driver locks around the recorder were removed. The slow/late path and unified/binary paths require full multi-broker validation before publication. Do not mix the legacy 1 ms / 64 KiB results with the new profiles.
 
 Latency histograms cap individual observations at ten minutes. A reported latency at that ceiling is a lower bound, not a measurement of the true tail. Delivery counts and pacing lateness should be inspected alongside any overloaded run.
+
+Pulsar uses nonblocking admission to its SDK queue: a full queue or client memory budget fails the send instead of blocking the open-loop pacer indefinitely. Such failures invalidate an SLA point and are included in the result. A previous 5x attempt stalled in the SDK's memory reservation with a background context; it was stopped and must be rerun with this setting.

@@ -138,7 +138,7 @@ func TestNativeProducerPolicies(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if opts.BatchingMaxPublishDelay != b.Linger || opts.BatchingMaxSize != uint(b.MaxBytes) || opts.DisableBatching != (b.Linger == 0) {
+		if opts.BatchingMaxPublishDelay != b.Linger || opts.BatchingMaxSize != uint(b.MaxBytes) || opts.DisableBatching != (b.Linger == 0) || !opts.DisableBlockIfQueueFull {
 			t.Fatalf("pulsar does not honor policy: %+v", opts)
 		}
 		f, err := newFibre(c)

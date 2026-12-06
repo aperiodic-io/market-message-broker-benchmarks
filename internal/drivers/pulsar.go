@@ -140,6 +140,9 @@ func (d *pulsarDriver) producerOptions(t int, name string) (pulsar.ProducerOptio
 		BatchingMaxMessages:     uint(b.MaxRecords),
 		BatchingMaxSize:         uint(b.MaxBytes),
 		MaxPendingMessages:      1 << 16,
+		// A saturated SDK memory/queue limit must fail sends rather than block
+		// the open-loop pacer forever in SendAsync with a background context.
+		DisableBlockIfQueueFull: true,
 		CompressionType:         pulsar.NoCompression,
 		SendTimeout:             60 * time.Second,
 		MessageRouter: func(m *pulsar.ProducerMessage, md pulsar.TopicMetadata) int {
