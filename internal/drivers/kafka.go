@@ -117,6 +117,9 @@ func (k *kafka) client(extra []kgo.Opt) (*kgo.Client, error) {
 		kgo.ProducerLinger(b.Linger),
 		kgo.MaxBufferedRecords(1 << 20),
 		kgo.ProducerBatchMaxBytes(int32(b.MaxBytes)),
+		// Record cap from the vendored franz-go fork: batch_records=1 sends
+		// every record in its own batch, like the adapter collectors.
+		kgo.ProducerBatchMaxRecords(b.MaxRecords),
 	}
 	switch k.cfg.Opt("acks", "all") {
 	case "all":

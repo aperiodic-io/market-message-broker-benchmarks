@@ -216,3 +216,19 @@ func TestPulsarZeroLingerDisablesBatching(t *testing.T) {
 		t.Fatalf("pulsar unbatched options: disable=%v max=%d", o.DisableBatching, o.BatchingMaxMessages)
 	}
 }
+
+func TestKafkaHonorsRecordCap(t *testing.T) {
+	d, err := driver.New("kafka", driver.Config{Options: map[string]string{"linger": "0", "batch_records": "1"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	cl, err := d.(*kafka).client(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cl.Close()
+	if got := cl.OptValue(kgo.ProducerBatchMaxRecords); got != 1 {
+		t.Fatalf("franz-go record cap %v, want 1", got)
+	}
+}

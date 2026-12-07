@@ -42,12 +42,10 @@ for system in "${systems[@]}"; do
         find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete
       done ;;
     unbatched)
-      # No linger and no coalescing: each message goes to the SDK as its own send
-      # (batch_records=1) as soon as it is produced. batch_stats logs records per
-      # batch so the run shows whether a client still coalesced (franz-go has no
-      # record cap and coalesces records queued behind an in-flight request; NATS
-      # publishes and acknowledges each message, but its buffered writer coalesces
-      # socket writes and ignores the batching options).
+      # No linger and no coalescing: each message goes to the SDK as its own
+      # batch (batch_records=1) as soon as it is produced; franz-go honours this
+      # through the vendored fork. batch_stats logs records per batch to confirm
+      # it. NATS publishes and acknowledges each message but ignores these options.
       for scale in ${SCALES:-1 2 5 10}; do
         if ! LABEL="unbatched/$variant/$system-x$scale" BATCH_LINGER=0 BATCH_RECORDS=1 OPTS="${OPTS:-} -opt batch_stats=true" \
           "$root/scripts/run.sh" "$broker" -scale "$scale" -offset "${OFFSET:-9}" -warmup "${WARMUP:-1}" -minutes "${MINUTES:-1}" -consumers "${CONSUMERS:-2}" -drain 120s "${base_opts[@]}"; then

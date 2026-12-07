@@ -20,7 +20,10 @@ for pattern in args.paths:
         broker = resources.get("broker_cpu_cores")
         defects = r["failed"] + sum(sum(c.get(k, 0) for k in ("missing", "duplicates", "reordered", "malformed")) for c in r["consumer"])
         limit = client_limit(r, args.client_limit)
-        valid = (r.get("batching_policy_version") == 2 and r["warmup_s"] > 0
+        # v2 Kafka/Redpanda runs had no record cap; other drivers' v2 policy is unchanged in v3.
+        policy_ok = r.get("batching_policy_version") == 3 or (
+            r.get("batching_policy_version") == 2 and r["system"] not in ("kafka", "redpanda"))
+        valid = (policy_ok and r["warmup_s"] > 0
                  and client is not None and limit is not None and client < limit and broker is not None
                  and r["e2e"]["count"] > 0 and not defects)
         points.append({"path":str(path), "system":r["system"], "linger":r["options"]["linger"],

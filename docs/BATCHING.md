@@ -38,17 +38,22 @@ when using the shell runners. The common option now accepts 1 KiB through 32 MiB
 Fibre separately rejects targets above its SDK's 1 MiB limit. Other clients and
 brokers can impose their own limits. Invalid settings fail before broker setup.
 `batch_records` defaults to 4,096 for the adapter collectors and Pulsar and can
-be raised per run; Fibre enforces its own 4,096-record ceiling. Kafka and
-Redpanda use their native encoded-byte limit rather than this record count.
-`linger=0` drains only queued records in adapter collectors; Pulsar disables
+be raised per run; Fibre enforces its own 4,096-record ceiling. Since policy
+version 3, Kafka and Redpanda also apply it through `kgo.ProducerBatchMaxRecords`,
+added in the vendored franz-go fork under `third_party/franz-go`.
+`linger=0 batch_records=1` (`scripts/market-matrix.sh unbatched`) sends every
+record in its own batch for the adapter collectors, Fibre, Kafka and Redpanda;
+`-opt batch_stats=true` logs records per batch to confirm it. NATS ignores the
+batching options. `linger=0` alone drains only queued records in adapter collectors; Pulsar disables
 batching because its SDK interprets a zero delay as its default delay.
 
 The target is not identical on-wire bytes: Kafka and Pulsar count SDK-encoded
 records, Fibre counts event bytes, and the remaining collectors count payload
 bytes. Framing, keys and metadata differ. A single record over an adapter target
 is sent alone and remains subject to the broker's own message limit. Adapter
-collectors and Pulsar have a 4,096-record safety ceiling matching Fibre's SDK;
-franz-go has no corresponding record-count setting. Very small records can hit
+collectors, Pulsar and (from policy version 3) franz-go have a 4,096-record
+safety ceiling matching Fibre's SDK. Upstream franz-go has no record-count
+setting; the vendored fork adds one. Very small records can hit
 that ceiling before the byte target. These remaining API differences must be
 considered when interpreting results.
 

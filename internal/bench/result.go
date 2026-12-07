@@ -130,7 +130,7 @@ func summarize(o Options, p *gen.Profile, start, measureFrom, end, drained time.
 		Symbols: len(p.Symbols), Partitions: o.Driver.Partitions, Shards: o.Shards, Consumers: o.Consumers,
 		Scale: o.Scale, WarmupSec: p.WarmupMinutes * 60, MeasuredSec: p.Minutes * 60,
 		DrainSec: math.Round(drained.Sub(end).Seconds()*10) / 10, Options: o.Driver.Options,
-		BatchingPolicyVersion: 2,
+		BatchingPolicyVersion: 3, // 3: franz-go honours batch_records (vendored fork)
 		Unified:               o.Unified, PayloadFormat: o.PayloadFormat,
 		SlowConsumer: o.SlowConsumer, SlowDelayNS: int64(o.SlowDelay), LateConsumer: o.LateConsumer, LateAfterNS: int64(o.LateAfter),
 		E2EChannel: map[string]Percentiles{},

@@ -105,7 +105,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	log.Printf("producer batching: linger=%s batch_bytes=%s batch_records=%s (NATS ignores these and publishes individual messages; franz-go has no record cap)", cfg.Options["linger"], cfg.Options["batch_bytes"], cfg.Options["batch_records"])
+	log.Printf("producer batching: linger=%s batch_bytes=%s batch_records=%s (NATS ignores these and publishes individual messages)", cfg.Options["linger"], cfg.Options["batch_bytes"], cfg.Options["batch_records"])
 	d, err := driver.New(*system, cfg)
 	if err != nil {
 		log.Fatal(err)
