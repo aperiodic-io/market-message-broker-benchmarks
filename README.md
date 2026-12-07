@@ -18,8 +18,8 @@ a replicated broker.
 batch-delay sweep must be interpreted separately. The test runs on a shared VM:
 `NETEM_US=200` in the matrix applies 200 µs per direction between broker
 containers, while three-node clusters can use separate two-core sets. The
-client has four dedicated cores and a run is invalid if its busiest 10-second
-window uses 1.6 or more cores. Clusters with other than three containers share
+client has eight dedicated cores and a run is invalid if its busiest 10-second
+window uses 3.2 or more cores. Clusters with other than three containers share
 the broker CPUs. This is not a substitute for dedicated hosts. The old replay's
 Kafka and Redpanda retention settings were changed mid-run due to disk pressure.
 

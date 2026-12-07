@@ -13,6 +13,7 @@ import json
 import math
 import os
 import sys
+from cpu_budget import client_limit
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -54,12 +55,13 @@ def fmt_ms(v):
     return f"{v:.2f}"
 
 
-def client_cell(res, cores=1):
+def client_cell(res, cores=1, limit=None):
     c = (res or {}).get("client") or {}
     if not c:
         return ""
     b = c.get("cpu_cores_busiest_10s", c.get("cpu_cores", 0))
-    return f"{b:.2f}" + (" ⚠ saturated" if b >= 0.97 * cores else "")
+    threshold = limit if limit is not None else 0.97 * cores
+    return f"{b:.2f}" + (" ⚠ over budget" if b >= threshold else "")
 
 
 def phases(r):
@@ -83,7 +85,8 @@ def delivered_cell(r):
     missing = max(x["missing"] for x in c)
     dups = max(x["duplicates"] for x in c)
     reord = max(x["reordered"] for x in c)
-    if missing == 0 and dups == 0 and reord == 0 and r["failed"] == 0:
+    malformed = max(x.get("malformed", 0) for x in c)
+    if missing == 0 and dups == 0 and reord == 0 and malformed == 0 and r["failed"] == 0:
         return "all, in order"
     parts = []
     if missing:
@@ -92,6 +95,8 @@ def delivered_cell(r):
         parts.append(f"{dups:,} duplicates")
     if reord:
         parts.append(f"{reord:,} out of order")
+    if malformed:
+        parts.append(f"{malformed:,} malformed")
     if r["failed"]:
         parts.append(f"{r['failed']:,} publishes failed")
     return ", ".join(parts)
@@ -132,14 +137,14 @@ def table(rs):
 def resources_table(rs, cores=3):
     """CPU, memory and throughput of a real-time load run (every system is offered the same messages)."""
     out = []
-    out.append(f"| System | delivered msg/s, average | delivered msg/s, busiest second | MB/s | broker CPU (cores of {cores}) | broker CPU per message (µs) | broker memory, peak | client CPU, busiest 10 s (of 1) |")
+    out.append("| System | delivered msg/s, average | delivered msg/s, busiest second | MB/s | broker CPU (cores) | broker CPU per message (µs) | broker memory, peak | client CPU, busiest 10 s (cores) |")
     out.append("|---|---:|---:|---:|---:|---:|---:|---:|")
     for r in sorted(rs, key=lambda r: ((r.get("resources") or {}).get("cpu_us_per_msg") or 0) if r["system"] != "null" else -1):
         avg, peak = window(r)
         out.append("| {} | {} | {} | {} | {} | {} | {} | {} |".format(
             name(r), fmt_rate(avg), fmt_rate(peak), f"{r['avg_mb_per_s']:.1f}",
             broker(r, "broker_cpu_cores", lambda v: f"{v:.2f}"), broker(r, "cpu_us_per_msg", lambda v: f"{v:.0f}"),
-            broker(r, "broker_mem_peak_mb", lambda v: f"{v / 1024:.1f} GiB"), client_cell(r.get("resources"))))
+            broker(r, "broker_mem_peak_mb", lambda v: f"{v / 1024:.1f} GiB"), client_cell(r.get("resources"), limit=client_limit(r))))
     return "\n".join(out)
 
 
@@ -163,7 +168,7 @@ def by_system(rs):
 def worst_delivery(g):
     """Maximum of each delivery defect over all runs and subscribers."""
     consumers = [c for r in g for c in r["consumer"]]
-    aggregate = {"consumer": [{key: max(c[key] for c in consumers) for key in ("missing", "duplicates", "reordered")}],
+    aggregate = {"consumer": [{key: max(c.get(key, 0) for c in consumers) for key in ("missing", "duplicates", "reordered", "malformed")}],
                  "failed": max(r["failed"] for r in g)}
     return delivered_cell(aggregate)
 
@@ -173,7 +178,7 @@ def saturation_table(rs, cores=2, client_cores=2):
     groups = by_system(rs)
     dedup = any(r.get("dup_feeds", 1) > 1 for r in rs)
     rate = "unique msg/s (copies acked / 2)" if dedup else "acknowledged msg/s"
-    out = [f"| System | {rate}, median of runs | range across runs | MB/s | sustained floor (worst 10 s, p5) | variation per second | delivered msg/s (subscriber 0) | e2e p50 (ms) | e2e p99 | broker CPU (cores of {cores}) | broker CPU per message (µs) | broker memory (RSS), peak | delivery defects, maxima across runs | client CPU, busiest 10 s (of {client_cores}) |",
+    out = [f"| System | {rate}, median of runs | range across runs | MB/s | sustained floor (worst 10 s, p5) | variation per second | delivered msg/s (subscriber 0) | e2e p50 (ms) | e2e p99 | broker CPU (cores) | broker CPU per message (µs) | broker memory (RSS), peak | delivery defects, maxima across runs | client CPU, busiest 10 s (cores) |",
            "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|"]
     def key(g):
         return -g[len(g) // 2]["throughput"]["acked_per_s"]
@@ -193,7 +198,7 @@ def saturation_table(rs, cores=2, client_cores=2):
             broker(r, "broker_cpu_cores", lambda v: f"{v:.2f}"),
             broker(r, "cpu_us_per_msg", lambda v: f"{v * div:.1f}"),
             broker(r, mem, lambda v: f"{v / 1024:.1f} GiB"), worst_delivery(g),
-            client_cell(res, client_cores)))
+            client_cell(res, client_cores, client_limit(r))))
     return "\n".join(out)
 
 

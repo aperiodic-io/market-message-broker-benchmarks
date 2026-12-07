@@ -65,5 +65,5 @@ if [ "$execution_failed" = 1 ]; then
   echo "== incomplete scenario; leaving existing summary unchanged" >&2
   exit 1
 fi
-"$root/scripts/update-readme.sh" "$scenario"
+[ "${SKIP_SUMMARY:-0}" = 1 ] || "$root/scripts/update-readme.sh" "$scenario"
 exit "$failed"
