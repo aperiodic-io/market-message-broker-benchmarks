@@ -110,8 +110,8 @@ wait "$logger" 2>/dev/null || true
 cp "$work/mdbench.log" "$root/results/raw/$label.mdbench.log" 2>/dev/null || true
 docker rm mdbench >/dev/null
 [ "$code" = 0 ] || { echo "mdbench failed ($code)" >&2; exit 1; }
-kill "$sampler"; sampler=
-kill "$diskwatch"; diskwatch=
+kill "$sampler" 2>/dev/null || true; sampler=
+kill "$diskwatch" 2>/dev/null || true; diskwatch=
 "${compose[@]}" logs --no-color > "$root/results/raw/$label.log" 2>&1 || true
 python3 "$root/scripts/merge_resources.py" "$work/result.json" "$work/resources.csv" "$root/results/$label.json"
 python3 - "$root/results/$label.json" "${NETEM_US:-0}" "${BENCH_CPUS:-3}" "${PIN_THREE_NODES:-0}" <<'PY'
