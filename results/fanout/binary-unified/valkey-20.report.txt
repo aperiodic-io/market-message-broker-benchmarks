@@ -1,0 +1,3 @@
+/root/market-message-broker-benchmarks/results/fanout/binary-unified/valkey-20.json: FAIL; live p99=5840.895 ms; live defects=0; publish failures=0; client cores=2.045
+slow: received=199884 missing=3714944 reordered=0 p99=151781.375 ms
+late: received=2625464 missing=1289364 reordered=0 p99=31113.215 ms
