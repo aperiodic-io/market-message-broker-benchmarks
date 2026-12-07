@@ -1,0 +1,3 @@
+/root/market-message-broker-benchmarks/results/fanout/binary-unified/redpanda-20.json: INVALID_CLIENT_CPU; live p99=73.407 ms; live defects=0; publish failures=0; client cores=3.347
+slow: received=218179 missing=3696649 reordered=0 p99=0 ms
+late: received=3914828 missing=0 reordered=0 p99=33374.207 ms
