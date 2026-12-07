@@ -87,6 +87,7 @@ type rabbitProducer struct {
 }
 
 func (r *rabbitStreams) NewProducer(ctx context.Context, id int) (driver.Producer, error) {
+	enableBatchStats(r.cfg)
 	b, err := r.cfg.Batching()
 	if err != nil {
 		return nil, err

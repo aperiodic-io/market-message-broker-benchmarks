@@ -89,6 +89,7 @@ type valkeyProducer struct {
 }
 
 func (v *valkeyStreams) NewProducer(ctx context.Context, id int) (driver.Producer, error) {
+	enableBatchStats(v.cfg)
 	b, err := v.cfg.Batching()
 	if err != nil {
 		return nil, err

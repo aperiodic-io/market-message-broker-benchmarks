@@ -99,6 +99,7 @@ type questdbProducer struct {
 }
 
 func (d *questdbDriver) NewProducer(ctx context.Context, id int) (driver.Producer, error) {
+	enableBatchStats(d.cfg)
 	s, err := qdb.NewLineSender(ctx, qdb.WithHttp(), qdb.WithAddress(d.http), qdb.WithAutoFlushDisabled(),
 		qdb.WithRequestTimeout(60*time.Second), qdb.WithRetryTimeout(60*time.Second))
 	if err != nil {

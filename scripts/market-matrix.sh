@@ -2,7 +2,7 @@
 # Open-loop SLA sweep and durable batching sweep. Results are separate from legacy tables.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
-scenario=${1:?usage: market-matrix.sh live|durable|fanout [systems...]}; shift
+scenario=${1:?usage: market-matrix.sh live|unbatched|durable|fanout [systems...]}; shift
 systems=("$@")
 [ ${#systems[@]} -gt 0 ] || systems=(fibre kafka kafka-leader redpanda nats nats-core pulsar rabbitmq iggy valkey questdb)
 # Dedicated client CPUs; broker nodes still share the broker CPU set on this one VM.
@@ -33,16 +33,38 @@ for system in "${systems[@]}"; do
   case "$scenario" in
     live)
       for scale in ${SCALES:-1 2 5 10}; do
-        LABEL="live/$variant/$system-x$scale" BATCH_LINGER=0 \
-          "$root/scripts/run.sh" "$broker" -scale "$scale" -offset "${OFFSET:-9}" -warmup "${WARMUP:-1}" -minutes "${MINUTES:-1}" -consumers "${CONSUMERS:-2}" -drain 120s "${base_opts[@]}"
+        if ! LABEL="live/$variant/$system-x$scale" BATCH_LINGER=0 \
+          "$root/scripts/run.sh" "$broker" -scale "$scale" -offset "${OFFSET:-9}" -warmup "${WARMUP:-1}" -minutes "${MINUTES:-1}" -consumers "${CONSUMERS:-2}" -drain 120s "${base_opts[@]}"; then
+          echo "== run failed; continuing with the next point" >&2
+          find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete; continue
+        fi
         python3 "$root/scripts/sla-check.py" "$root/results/live/$variant/$system-x$scale.json" "${SLA_MS:-10}" "${CLIENT_CORE_LIMIT:-}" | tee "$root/results/live/$variant/$system-x$scale.sla.txt" || true
+        find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete
+      done ;;
+    unbatched)
+      # No linger and no coalescing: each message goes to the SDK as its own send
+      # (batch_records=1) as soon as it is produced. batch_stats logs records per
+      # batch so the run shows whether a client still coalesced (franz-go has no
+      # record cap and coalesces records queued behind an in-flight request; NATS
+      # publishes and acknowledges each message, but its buffered writer coalesces
+      # socket writes and ignores the batching options).
+      for scale in ${SCALES:-1 2 5 10}; do
+        if ! LABEL="unbatched/$variant/$system-x$scale" BATCH_LINGER=0 BATCH_RECORDS=1 OPTS="${OPTS:-} -opt batch_stats=true" \
+          "$root/scripts/run.sh" "$broker" -scale "$scale" -offset "${OFFSET:-9}" -warmup "${WARMUP:-1}" -minutes "${MINUTES:-1}" -consumers "${CONSUMERS:-2}" -drain 120s "${base_opts[@]}"; then
+          echo "== run failed; continuing with the next point" >&2
+          find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete; continue
+        fi
+        python3 "$root/scripts/sla-check.py" "$root/results/unbatched/$variant/$system-x$scale.json" "${SLA_MS:-10}" "${CLIENT_CORE_LIMIT:-}" | tee "$root/results/unbatched/$variant/$system-x$scale.sla.txt" || true
         find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete
       done ;;
     durable)
       for linger in ${LINGERS:-1ms 5ms}; do
         for scale in ${SCALES:-1 2 5 10}; do
-          LABEL="durable/$variant/$system-$linger-x$scale" BATCH_LINGER="$linger" \
-            "$root/scripts/run.sh" "$broker" -scale "$scale" -offset "${OFFSET:-9}" -warmup "${WARMUP:-1}" -minutes "${MINUTES:-1}" -consumers "${CONSUMERS:-2}" -drain 120s "${base_opts[@]}"
+          if ! LABEL="durable/$variant/$system-$linger-x$scale" BATCH_LINGER="$linger" \
+            "$root/scripts/run.sh" "$broker" -scale "$scale" -offset "${OFFSET:-9}" -warmup "${WARMUP:-1}" -minutes "${MINUTES:-1}" -consumers "${CONSUMERS:-2}" -drain 120s "${base_opts[@]}"; then
+            echo "== run failed; continuing with the next point" >&2
+            find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete; continue
+          fi
           find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete
         done
       done ;;
@@ -55,17 +77,23 @@ for system in "${systems[@]}"; do
       if [ "$system" = fibre ]; then extra=(-opt read=poll); fi
       for live in ${LIVE_CONSUMERS:-10 20}; do
         slow=$((live+1)); late=$((live+2))
-        LABEL="fanout/$variant/$system-$live-control" BATCH_LINGER=0 \
+        if ! LABEL="fanout/$variant/$system-$live-control" BATCH_LINGER=0 \
           "$root/scripts/run.sh" "$broker" -scale "${SCALE:-1}" -offset "${OFFSET:-9}" \
           -warmup "${WARMUP:-1}" -minutes "${MINUTES:-1}" -consumers "$live" \
-          -drain "${DRAIN:-120s}" "${base_opts[@]}" "${extra[@]}"
+          -drain "${DRAIN:-120s}" "${base_opts[@]}" "${extra[@]}"; then
+          echo "== run failed; continuing with the next point" >&2
+          find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete; continue
+        fi
         find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete
-        LABEL="fanout/$variant/$system-$live" BATCH_LINGER=0 \
+        if ! LABEL="fanout/$variant/$system-$live" BATCH_LINGER=0 \
           "$root/scripts/run.sh" "$broker" -scale "${SCALE:-1}" -offset "${OFFSET:-9}" \
           -warmup "${WARMUP:-1}" -minutes "${MINUTES:-1}" -consumers "$late" \
           -slow-consumer "$slow" -slow-delay "${SLOW_DELAY:-1ms}" \
-          -late-consumer "$late" -late-after "${LATE_AFTER:-90s}" -drain "${DRAIN:-120s}" "${base_opts[@]}" "${extra[@]}"
-        python3 "$root/scripts/fanout-report.py" "$root/results/fanout/$variant/$system-$live.json" "${CLIENT_CORE_LIMIT:-}" "${SLA_MS:-10}" | tee "$root/results/fanout/$variant/$system-$live.report.txt"
+          -late-consumer "$late" -late-after "${LATE_AFTER:-90s}" -drain "${DRAIN:-120s}" "${base_opts[@]}" "${extra[@]}"; then
+          echo "== run failed; continuing with the next point" >&2
+          find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete; continue
+        fi
+        python3 "$root/scripts/fanout-report.py" "$root/results/fanout/$variant/$system-$live.json" "${CLIENT_CORE_LIMIT:-}" "${SLA_MS:-10}" | tee "$root/results/fanout/$variant/$system-$live.report.txt" || true
         find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete
       done ;;
     *) echo "unknown scenario: $scenario" >&2; exit 2 ;;

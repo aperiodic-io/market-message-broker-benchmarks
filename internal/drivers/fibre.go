@@ -82,6 +82,7 @@ func (d *fibreDriver) Setup(ctx context.Context) error {
 }
 
 func (d *fibreDriver) NewProducer(ctx context.Context, id int) (driver.Producer, error) {
+	enableBatchStats(d.cfg)
 	cl, err := fibre.Connect(d.nodes, d.token)
 	if err != nil {
 		return nil, err

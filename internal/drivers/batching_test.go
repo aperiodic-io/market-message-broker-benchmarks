@@ -177,3 +177,42 @@ func TestKafkaAcknowledgementModes(t *testing.T) {
 		t.Fatal("accepted unsupported quorum acknowledgement")
 	}
 }
+
+// The unbatched profile (linger=0, batch_records=1) must hand each record to the
+// SDK on its own, in order, even when a backlog is already queued.
+func TestBatchReaderUnbatchedSendsEachRecordAlone(t *testing.T) {
+	q := make(chan int, 100)
+	for i := 0; i < 100; i++ {
+		q <- i
+	}
+	close(q)
+	adapterStats.enabled.Store(true)
+	defer adapterStats.enabled.Store(false)
+	b0, n0 := adapterStats.batches.Load(), adapterStats.records.Load()
+	r := batchReader[int]{q: q, policy: driver.Batching{MaxBytes: 1 << 20, MaxRecords: 1}, size: func(int) int { return 64 }}
+	for i := 0; i < 100; i++ {
+		if got := r.next(); !reflect.DeepEqual(got, []int{i}) {
+			t.Fatalf("batch %d: %v", i, got)
+		}
+	}
+	if got := r.next(); got != nil {
+		t.Fatalf("after close: %v", got)
+	}
+	if b, n := adapterStats.batches.Load()-b0, adapterStats.records.Load()-n0; b != 100 || n != 100 {
+		t.Fatalf("stats counted %d records in %d batches", n, b)
+	}
+	if m := adapterStats.maxRecords.Load(); m != 1 {
+		t.Fatalf("max records per batch %d", m)
+	}
+}
+
+func TestPulsarZeroLingerDisablesBatching(t *testing.T) {
+	d := &pulsarDriver{cfg: driver.Config{Topics: []string{"t"}, Options: map[string]string{"linger": "0", "batch_records": "1"}}}
+	o, err := d.producerOptions(0, "p")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !o.DisableBatching || o.BatchingMaxMessages != 1 {
+		t.Fatalf("pulsar unbatched options: disable=%v max=%d", o.DisableBatching, o.BatchingMaxMessages)
+	}
+}

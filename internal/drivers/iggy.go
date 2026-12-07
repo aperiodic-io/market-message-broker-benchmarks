@@ -125,6 +125,7 @@ type iggyProducer struct {
 }
 
 func (d *iggyDriver) NewProducer(ctx context.Context, id int) (driver.Producer, error) {
+	enableBatchStats(d.cfg)
 	b, err := d.cfg.Batching()
 	if err != nil {
 		return nil, err

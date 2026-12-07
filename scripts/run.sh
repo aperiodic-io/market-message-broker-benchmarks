@@ -8,7 +8,8 @@
 # writes from its cgroup, writes results/<label>.json, and tears the system down.
 # Environment: LABEL (default: the system), KEEP=1 leaves the system running,
 # BENCH_CPUS (default 3), BROKER_CPUS (default 0-2; also edit the compose files).
-# BATCH_LINGER (default 0), BATCH_BYTES (default 1048576), shared by every driver.
+# BATCH_LINGER (default 0), BATCH_BYTES (default 1048576), BATCH_RECORDS (default 4096), shared by every driver.
+# The client log is kept as results/raw/<label>.mdbench.log.
 # NETEM_US adds this one-way delay only between broker containers (default 0).
 set -euo pipefail
 system=$1; shift
@@ -101,9 +102,12 @@ docker run -d --name mdbench --network mdb --cap-add SYS_NICE --cpuset-cpus "${B
 diskwatch=$!
 python3 "$root/scripts/sample.py" "$work/resources.csv" $containers mdbench 9>&- &
 sampler=$!
-docker logs -f mdbench 9>&- &
+docker logs -f mdbench 2>&1 9>&- | tee "$work/mdbench.log" 9>&- &
+logger=$!
 # a system that stalls must not hang the suite: the profile is 18 minutes, so 45 is generous
 code=$(timeout "${RUN_TIMEOUT:-2700}" docker wait mdbench) || { docker kill mdbench >/dev/null 2>&1; code=timeout; }
+wait "$logger" 2>/dev/null || true
+cp "$work/mdbench.log" "$root/results/raw/$label.mdbench.log" 2>/dev/null || true
 docker rm mdbench >/dev/null
 [ "$code" = 0 ] || { echo "mdbench failed ($code)" >&2; exit 1; }
 kill "$sampler"; sampler=

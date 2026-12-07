@@ -132,12 +132,19 @@ func (k *kafka) client(extra []kgo.Opt) (*kgo.Client, error) {
 // record batches and records, to show how many records a batch carries at a given rate.
 type kafkaBatchStats struct {
 	requests, batches, records, bytes atomic.Int64
+	maxRecords                        atomic.Int64
 }
 
 func (s *kafkaBatchStats) OnProduceBatchWritten(_ kgo.BrokerMetadata, _ string, _ int32, m kgo.ProduceBatchMetrics) {
 	s.batches.Add(1)
 	s.records.Add(int64(m.NumRecords))
 	s.bytes.Add(int64(m.UncompressedBytes))
+	for n := int64(m.NumRecords); ; {
+		old := s.maxRecords.Load()
+		if n <= old || s.maxRecords.CompareAndSwap(old, n) {
+			break
+		}
+	}
 }
 
 func (s *kafkaBatchStats) OnBrokerWrite(_ kgo.BrokerMetadata, key int16, _ int, _, _ time.Duration, err error) {
@@ -152,8 +159,8 @@ func (s *kafkaBatchStats) report() {
 		r, b, n := s.requests.Load(), s.batches.Load(), s.records.Load()
 		dr, db, dn := r-r0, b-b0, n-n0
 		if db > 0 && dr > 0 {
-			log.Printf("kafka batches (last 10 s): %d records/s, %d produce requests/s, %d batches/s, %.1f records per batch, %.1f batches per request",
-				dn/10, dr/10, db/10, float64(dn)/float64(db), float64(db)/float64(dr))
+			log.Printf("kafka batches (last 10 s): %d records/s, %d produce requests/s, %d batches/s, %.2f records per batch, %.1f batches per request; total %d records in %d batches, max %d records per batch",
+				dn/10, dr/10, db/10, float64(dn)/float64(db), float64(db)/float64(dr), n, b, s.maxRecords.Load())
 		}
 		r0, b0, n0 = r, b, n
 	}
