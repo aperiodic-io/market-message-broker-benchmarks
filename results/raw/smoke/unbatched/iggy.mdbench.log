@@ -1,0 +1,49 @@
+2026/12/07 22:00:30 producer batching: linger=0s batch_bytes=1048576 batch_records=1 (NATS ignores these and publishes individual messages)
+2026/12/07 22:00:30 iggy: 50 symbols, 4 shards, 2 consumers, 0+1 minutes, scale 1.00, starting
+2026/12/07 22:00:40 adapter batches (last 10 s): 4370 records/s, 4370 batches/s, 1.00 records per batch; total 43708 records in 43708 batches, max 1 records per batch
+2026/12/07 22:00:50 adapter batches (last 10 s): 6367 records/s, 6367 batches/s, 1.00 records per batch; total 107387 records in 107387 batches, max 1 records per batch
+2026/12/07 22:01:00 adapter batches (last 10 s): 5161 records/s, 5161 batches/s, 1.00 records per batch; total 158997 records in 158997 batches, max 1 records per batch
+2026/12/07 22:01:00   t=  27s produced=199332 consumed[0]=160183 lag=39149
+2026/12/07 22:01:10 adapter batches (last 10 s): 4722 records/s, 4722 batches/s, 1.00 records per batch; total 206226 records in 206226 batches, max 1 records per batch
+2026/12/07 22:01:20 adapter batches (last 10 s): 4370 records/s, 4370 batches/s, 1.00 records per batch; total 249932 records in 249932 batches, max 1 records per batch
+2026/12/07 22:01:30 adapter batches (last 10 s): 4365 records/s, 4365 batches/s, 1.00 records per batch; total 293582 records in 293582 batches, max 1 records per batch
+2026/12/07 22:01:30   t=  57s produced=323161 consumed[0]=294531 lag=28630
+2026/12/07 22:01:40 adapter batches (last 10 s): 4617 records/s, 4617 batches/s, 1.00 records per batch; total 339753 records in 339753 batches, max 1 records per batch
+2026/12/07 22:01:50 adapter batches (last 10 s): 4584 records/s, 4584 batches/s, 1.00 records per batch; total 385597 records in 385597 batches, max 1 records per batch
+2026/12/07 22:02:00 adapter batches (last 10 s): 4575 records/s, 4575 batches/s, 1.00 records per batch; total 431349 records in 431349 batches, max 1 records per batch
+2026/12/07 22:02:00   t=  87s produced=457387 consumed[0]=432565 lag=24822
+2026/12/07 22:02:10 adapter batches (last 10 s): 4447 records/s, 4447 batches/s, 1.00 records per batch; total 475826 records in 475826 batches, max 1 records per batch
+2026/12/07 22:02:20 adapter batches (last 10 s): 4617 records/s, 4617 batches/s, 1.00 records per batch; total 521999 records in 521999 batches, max 1 records per batch
+2026/12/07 22:02:30 adapter batches (last 10 s): 4359 records/s, 4359 batches/s, 1.00 records per batch; total 565598 records in 565598 batches, max 1 records per batch
+2026/12/07 22:02:30   t= 117s produced=591011 consumed[0]=566642 lag=24369
+2026/12/07 22:02:40 adapter batches (last 10 s): 4116 records/s, 4116 batches/s, 1.00 records per batch; total 606762 records in 606762 batches, max 1 records per batch
+2026/12/07 22:02:50 adapter batches (last 10 s): 4169 records/s, 4169 batches/s, 1.00 records per batch; total 648460 records in 648460 batches, max 1 records per batch
+2026/12/07 22:03:00 adapter batches (last 10 s): 4240 records/s, 4240 batches/s, 1.00 records per batch; total 690864 records in 690864 batches, max 1 records per batch
+2026/12/07 22:03:00   t= 147s produced=712875 consumed[0]=691820 lag=21055
+2026/12/07 22:03:10 adapter batches (last 10 s): 4505 records/s, 4505 batches/s, 1.00 records per batch; total 735919 records in 735919 batches, max 1 records per batch
+2026/12/07 22:03:20 adapter batches (last 10 s): 4680 records/s, 4680 batches/s, 1.00 records per batch; total 782719 records in 782719 batches, max 1 records per batch
+2026/12/07 22:03:30 adapter batches (last 10 s): 4633 records/s, 4633 batches/s, 1.00 records per batch; total 829057 records in 829057 batches, max 1 records per batch
+2026/12/07 22:03:30   t= 177s produced=850462 consumed[0]=829979 lag=20483
+2026/12/07 22:03:40 adapter batches (last 10 s): 4369 records/s, 4369 batches/s, 1.00 records per batch; total 872751 records in 872751 batches, max 1 records per batch
+2026/12/07 22:03:50 adapter batches (last 10 s): 4418 records/s, 4418 batches/s, 1.00 records per batch; total 916937 records in 916937 batches, max 1 records per batch
+2026/12/07 22:04:00 adapter batches (last 10 s): 4526 records/s, 4526 batches/s, 1.00 records per batch; total 962198 records in 962198 batches, max 1 records per batch
+2026/12/07 22:04:00   t= 207s produced=980974 consumed[0]=963305 lag=17669
+2026/12/07 22:04:10 adapter batches (last 10 s): 4267 records/s, 4267 batches/s, 1.00 records per batch; total 1004872 records in 1004872 batches, max 1 records per batch
+2026/12/07 22:04:20 adapter batches (last 10 s): 4007 records/s, 4007 batches/s, 1.00 records per batch; total 1044942 records in 1044942 batches, max 1 records per batch
+2026/12/07 22:04:30 adapter batches (last 10 s): 4394 records/s, 4394 batches/s, 1.00 records per batch; total 1088888 records in 1088888 batches, max 1 records per batch
+2026/12/07 22:04:30   t= 237s produced=1106045 consumed[0]=1089623 lag=16422
+2026/12/07 22:04:40 adapter batches (last 10 s): 1892 records/s, 1892 batches/s, 1.00 records per batch; total 1107813 records in 1107813 batches, max 1 records per batch
+2026/12/07 22:04:50 adapter batches (last 10 s): 845 records/s, 845 batches/s, 1.00 records per batch; total 1116268 records in 1116268 batches, max 1 records per batch
+2026/12/07 22:04:53 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/0: unauthenticated (1 errors)
+2026/12/07 22:04:53 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/5: unauthenticated (1 errors)
+2026/12/07 22:04:53 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/2: unauthenticated (1 errors)
+2026/12/07 22:04:53 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/4: unauthenticated (1 errors)
+2026/12/07 22:04:53 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/1: unauthenticated (1 errors)
+2026/12/07 22:04:53 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/1: unauthenticated (1 errors)
+2026/12/07 22:04:53 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/5: unauthenticated (1 errors)
+2026/12/07 22:04:53 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/3: unauthenticated (1 errors)
+2026/12/07 22:04:53 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/3: unauthenticated (1 errors)
+2026/12/07 22:04:53 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/0: unauthenticated (1 errors)
+2026/12/07 22:04:53 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/4: unauthenticated (1 errors)
+2026/12/07 22:04:53 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/2: unauthenticated (1 errors)
+2026/12/07 22:04:53 smoke/unbatched/iggy: 18642 msg/s avg (peak 23518/s), e2e p50 85196.80 ms p99 189923.33 ms p99.9 198574.08 ms max 199622.7 ms; ack p99 189923.33 ms; missing 0 dup 0 reordered 0
