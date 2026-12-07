@@ -57,8 +57,18 @@ func natsConnect(c driver.Config) (*nats.Conn, jetstream.JetStream, error) {
 	}
 	// The benchmark permits 200k unacknowledged messages across producers.
 	// A smaller per-client cap can fail an otherwise backpressured run early.
-	js, err := jetstream.New(nc, jetstream.WithPublishAsyncMaxPending(1<<18))
+	opts := []jetstream.JetStreamOpt{jetstream.WithPublishAsyncMaxPending(1 << 18)}
+	if raw := c.Opt("publish_timeout", ""); raw != "" {
+		timeout, parseErr := time.ParseDuration(raw)
+		if parseErr != nil || timeout <= 0 {
+			nc.Close()
+			return nil, nil, fmt.Errorf("publish_timeout must be a positive duration: %q", raw)
+		}
+		opts = append(opts, jetstream.WithPublishAsyncTimeout(timeout))
+	}
+	js, err := jetstream.New(nc, opts...)
 	if err != nil {
+		nc.Close()
 		return nil, nil, err
 	}
 	return nc, js, nil
