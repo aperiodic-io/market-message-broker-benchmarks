@@ -1,0 +1,3 @@
+/root/market-message-broker-benchmarks/results/fanout/binary-unified/pulsar-20.json: INVALID_CLIENT_CPU; live p99=176029.695 ms; live defects=35020774; publish failures=376097; client cores=4.125
+slow: received=204423 missing=3344552 reordered=0 p99=0 ms
+late: received=1011221 missing=2527710 reordered=0 p99=152043.519 ms
