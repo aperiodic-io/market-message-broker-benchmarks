@@ -46,14 +46,25 @@ for system in "${systems[@]}"; do
       # batch (batch_records=1) as soon as it is produced; franz-go honours this
       # through the vendored fork. batch_stats logs records per batch to confirm
       # it. NATS publishes and acknowledges each message but ignores these options.
+      # Stop raising the rate once a point is saturated (p99 above STOP_P99_MS,
+      # default 1 s) or fails to finish: higher rates only add backlog. Existing
+      # results at this policy are reused unless FORCE=1.
       for scale in ${SCALES:-1 2 5 10}; do
-        if ! LABEL="unbatched/$variant/$system-x$scale" BATCH_LINGER=0 BATCH_RECORDS=1 OPTS="${OPTS:-} -opt batch_stats=true" \
-          "$root/scripts/run.sh" "$broker" -scale "$scale" -offset "${OFFSET:-9}" -warmup "${WARMUP:-1}" -minutes "${MINUTES:-1}" -consumers "${CONSUMERS:-2}" -drain 120s "${base_opts[@]}"; then
-          echo "== run failed; continuing with the next point" >&2
-          find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete; continue
+        out="$root/results/unbatched/$variant/$system-x$scale"
+        if [ -n "${FORCE:-}" ] || ! python3 "$root/scripts/check-batching.py" "$out.json" 0s "${BATCH_BYTES}" 1; then
+          if ! LABEL="unbatched/$variant/$system-x$scale" BATCH_LINGER=0 BATCH_RECORDS=1 OPTS="${OPTS:-} -opt batch_stats=true" \
+            "$root/scripts/run.sh" "$broker" -scale "$scale" -offset "${OFFSET:-9}" -warmup "${WARMUP:-1}" -minutes "${MINUTES:-1}" -consumers "${CONSUMERS:-2}" -drain 120s "${base_opts[@]}"; then
+            echo "== $system x$scale did not finish; skipping higher rates" >&2
+            echo "x$scale did not finish (timeout or error); higher rates skipped" > "$out.sla.txt"
+            find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete; break
+          fi
         fi
-        python3 "$root/scripts/sla-check.py" "$root/results/unbatched/$variant/$system-x$scale.json" "${SLA_MS:-10}" "${CLIENT_CORE_LIMIT:-}" | tee "$root/results/unbatched/$variant/$system-x$scale.sla.txt" || true
+        python3 "$root/scripts/sla-check.py" "$out.json" "${SLA_MS:-10}" "${CLIENT_CORE_LIMIT:-}" | tee "$out.sla.txt" || true
         find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete
+        if python3 -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1]))["e2e"]["p99_ms"] > float(sys.argv[2]) else 1)' "$out.json" "${STOP_P99_MS:-1000}"; then
+          echo "== $system saturated at x$scale (p99 above ${STOP_P99_MS:-1000} ms); skipping higher rates" >&2
+          break
+        fi
       done ;;
     durable)
       for linger in ${LINGERS:-1ms 5ms}; do
