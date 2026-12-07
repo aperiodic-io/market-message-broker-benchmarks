@@ -1,0 +1,7 @@
+Valkey node-kill attempt: valkey-0 killed at 2026-12-07T01:57:25Z.
+Leadership of the killed node was not verified. Subscriber zero remained at
+2,419,780 received messages while the producer advanced from 4,540,363 to
+5,115,990 between 02:06:54 and 02:09:24 UTC; earlier progress logs show the
+subscriber count had already stopped. The run was stopped at 02:10 UTC after
+more than ten minutes without subscriber progress. No complete result or
+zero-loss conclusion was produced.
