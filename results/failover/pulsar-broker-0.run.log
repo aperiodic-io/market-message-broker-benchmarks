@@ -1,0 +1,62 @@
+== failover/pulsar-broker-0: starting pulsar
+ Network mdb Creating
+ Network mdb Creating
+ Network mdb Created
+ Network mdb Created
+ Container zookeeper Creating
+ Container zookeeper Created
+ Container mdb-pulsar-init-1 Creating
+ Container mdb-pulsar-init-1 Created
+ Container bookie-0 Creating
+ Container broker-0 Creating
+ Container bookie-2 Creating
+ Container broker-2 Creating
+ Container bookie-1 Creating
+ Container broker-1 Creating
+ Container bookie-0 Created
+ Container bookie-2 Created
+ Container broker-0 Created
+ Container broker-2 Created
+ Container bookie-1 Created
+ Container broker-1 Created
+ Container zookeeper Starting
+ Container zookeeper Started
+ Container zookeeper Waiting
+ Container zookeeper Healthy
+ Container mdb-pulsar-init-1 Starting
+ Container mdb-pulsar-init-1 Started
+ Container mdb-pulsar-init-1 Waiting
+ Container mdb-pulsar-init-1 Waiting
+ Container mdb-pulsar-init-1 Waiting
+ Container mdb-pulsar-init-1 Waiting
+ Container mdb-pulsar-init-1 Waiting
+ Container mdb-pulsar-init-1 Waiting
+ Container mdb-pulsar-init-1 Exited
+ Container broker-2 Starting
+ Container mdb-pulsar-init-1 Exited
+ Container bookie-0 Starting
+ Container mdb-pulsar-init-1 Exited
+ Container bookie-2 Starting
+ Container mdb-pulsar-init-1 Exited
+ Container bookie-1 Starting
+ Container mdb-pulsar-init-1 Exited
+ Container broker-1 Starting
+ Container mdb-pulsar-init-1 Exited
+ Container broker-0 Starting
+ Container broker-2 Started
+ Container bookie-0 Started
+ Container bookie-2 Started
+ Container bookie-1 Started
+ Container broker-1 Started
+ Container broker-0 Started
+== failover/pulsar-broker-0: 7 containers share 0-5; per-node pinning requires exactly three
+2026/12/07 01:37:40 producer batching: linger=0s batch_bytes=1048576 (NATS publishes individual messages without a client linger)
+2026/12/07 01:37:55 pulsar: 50 symbols, 4 shards, 2 consumers, 1+2 minutes, scale 1.00, starting
+2026/12/07 01:38:25   t=  27s produced=501014 consumed[0]=250689 lag=250325
+2026/12/07 01:38:55   t=  57s produced=1062060 consumed[0]=793314 lag=268746
+2026/12/07 01:39:25   t=  87s produced=2378779 consumed[0]=1420016 lag=958763
+2026/12/07 01:39:55   t= 117s produced=3780068 consumed[0]=1821074 lag=1958994
+2026/12/07 01:40:25   t= 147s produced=5713081 consumed[0]=2084101 lag=3628980
+2026/12/07 01:40:55   t= 177s produced=7725555 consumed[0]=2297028 lag=5428527
+2026/12/07 01:43:19 failover/pulsar-broker-0: 56624 msg/s avg (peak 82384/s), e2e p50 82247.68 ms p99 153485.31 ms p99.9 153878.53 ms max 153878.5 ms; ack p99 50855.93 ms; missing 0 dup 139 reordered 0
+== failover/pulsar-broker-0: wrote results/failover/pulsar-broker-0.json

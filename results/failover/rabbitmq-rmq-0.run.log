@@ -1,0 +1,52 @@
+== failover/rabbitmq-rmq-0: starting rabbitmq
+ Network mdb Creating
+ Network mdb Creating
+ Network mdb Created
+ Network mdb Created
+ Container rmq-2 Creating
+ Container rmq-1 Creating
+ Container rmq-0 Creating
+ Container rmq-1 Created
+ Container rmq-0 Created
+ Container rmq-2 Created
+ Container rmq-0 Starting
+ Container rmq-2 Starting
+ Container rmq-1 Starting
+ Container rmq-0 Started
+ Container rmq-2 Started
+ Container rmq-1 Started
+2026/12/07 01:49:09 producer batching: linger=0s batch_bytes=1048576 (NATS publishes individual messages without a client linger)
+2026/12/07 01:49:09 rabbitmq: 50 symbols, 4 shards, 2 consumers, 1+2 minutes, scale 1.00, starting
+2026/12/07 01:49:39   t=  27s produced=500175 consumed[0]=500082 lag=93
+2026/12/07 01:50:09   t=  57s produced=1060945 consumed[0]=1060504 lag=441
+2026/12/07 01:50:39   t=  87s produced=2377014 consumed[0]=2354291 lag=22723
+2026/12/07 01:50:40 [error] - Error handling command response: read tcp 172.28.0.5:56912->172.28.0.2:5552: read: connection reset by peer - details: handleDeliver
+2026/12/07 01:50:40 [warn] - error during Send client close write tcp 172.28.0.5:56912->172.28.0.2:5552: write: broken pipe
+2026/12/07 01:50:40 [warn] - credit error:write tcp 172.28.0.5:56912->172.28.0.2:5552: write: broken pipe
+2026/12/07 01:50:40 [warn] - received a credit for an unknown subscriptionId: 4
+2026/12/07 01:50:40 [warn] - received a credit for an unknown subscriptionId: 4
+2026/12/07 01:50:40 [warn] - received a credit for an unknown subscriptionId: 4
+2026/12/07 01:50:40 [warn] - received a credit for an unknown subscriptionId: 4
+2026/12/07 01:50:40 [info] - wait inflight messages - unconfirmed len: 50 - retry: 0
+2026/12/07 01:50:40 [info] - wait inflight messages - unconfirmed len: 1 - retry: 0
+2026/12/07 01:50:40 [info] - wait inflight messages - unconfirmed len: 3 - retry: 0
+2026/12/07 01:50:40 [warn] - received a credit for an unknown subscriptionId: 4
+2026/12/07 01:50:40 [warn] - received a credit for an unknown subscriptionId: 4
+2026/12/07 01:50:40 [info] - wait inflight messages - unconfirmed len: 4 - retry: 0
+2026/12/07 01:50:40 [info] - wait inflight messages - unconfirmed len: 3302 - retry: 0
+2026/12/07 01:50:40 [info] - wait inflight messages - unconfirmed len: 414 - retry: 0
+2026/12/07 01:50:40 [info] - wait inflight messages - unconfirmed len: 477 - retry: 0
+2026/12/07 01:50:40 [info] - wait inflight messages - unconfirmed len: 629 - retry: 0
+2026/12/07 01:50:41 [info] - wait inflight messages - unconfirmed len: 2905 - retry: 0
+2026/12/07 01:50:41 [info] - wait inflight messages - unconfirmed len: 2196 - retry: 0
+2026/12/07 01:50:41 [info] - wait inflight messages - unconfirmed len: 2033 - retry: 0
+2026/12/07 01:50:41 [info] - wait inflight messages - unconfirmed len: 82 - retry: 0
+2026/12/07 01:50:41 [warn] - error during Send client close write tcp 172.28.0.5:56852->172.28.0.2:5552: write: broken pipe
+2026/12/07 01:50:41 [warn] - error during Send client close write tcp 172.28.0.5:56894->172.28.0.2:5552: write: broken pipe
+2026/12/07 01:50:41 [warn] - error during Send client close write tcp 172.28.0.5:56874->172.28.0.2:5552: write: broken pipe
+2026/12/07 01:50:41 [warn] - error during Send client close write tcp 172.28.0.5:56818->172.28.0.2:5552: write: broken pipe
+2026/12/07 01:51:09   t= 117s produced=3777312 consumed[0]=2600709 lag=1176603
+2026/12/07 01:51:39   t= 147s produced=5709525 consumed[0]=2987589 lag=2721936
+2026/12/07 01:52:09   t= 177s produced=7721360 consumed[0]=3391055 lag=4330305
+2026/12/07 01:52:33 failover/rabbitmq-rmq-0: 56624 msg/s avg (peak 82384/s), e2e p50 35.33 ms p99 2267.14 ms p99.9 4382.72 ms max 4640.8 ms; ack p99 350.46 ms; missing 2441499 dup 0 reordered 0
+== failover/rabbitmq-rmq-0: wrote results/failover/rabbitmq-rmq-0.json
