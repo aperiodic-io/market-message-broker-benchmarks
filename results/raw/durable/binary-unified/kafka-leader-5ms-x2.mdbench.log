@@ -1,0 +1,8 @@
+2026/12/08 10:34:29 producer batching: linger=5ms batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/08 10:34:56 generated 7721171 messages into /cache/v2-binary-binance-usdm-2025-10-10-s2-w1-m1-t1760130660000-seed1.mdb in 15s
+2026/12/08 10:34:56 kafka: 50 symbols, 4 shards, 2 consumers, 1+1 minutes, scale 2.00, starting
+2026/12/08 10:35:26   t=  27s produced=973423 consumed[0]=973247 lag=176
+2026/12/08 10:35:56   t=  57s produced=2064560 consumed[0]=2064336 lag=224
+2026/12/08 10:36:26   t=  87s produced=4689827 consumed[0]=4689600 lag=227
+2026/12/08 10:36:56   t= 117s produced=7449195 consumed[0]=7448791 lag=404
+2026/12/08 10:36:59 durable/binary-unified/kafka-leader-5ms-x2: 92315 msg/s avg (peak 114881/s), e2e p50 5.02 ms p99 11.94 ms p99.9 33.76 ms max 54.6 ms; ack p99 6.61 ms; missing 0 dup 0 reordered 0
