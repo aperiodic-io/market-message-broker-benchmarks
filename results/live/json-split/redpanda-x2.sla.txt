@@ -1,1 +1,1 @@
-/root/market-message-broker-benchmarks/results/live/json-split/redpanda-x2.json: FAIL p99=23.487ms client_cores=2.259 defects=[0, 0, 0, 0] failed=0
+/root/market-message-broker-benchmarks/results/live/json-split/redpanda-x2.json: FAIL p99=21.471ms client_cores=2.286 defects=[0, 0, 0, 0] failed=0

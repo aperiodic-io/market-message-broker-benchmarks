@@ -1,1 +1,1 @@
-/root/market-message-broker-benchmarks/results/live/json-split/kafka-leader-x10.json: INVALID_CLIENT_CPU p99=30.175ms client_cores=4.335 defects=[0, 0, 0, 0] failed=0
+/root/market-message-broker-benchmarks/results/live/json-split/kafka-leader-x10.json: INVALID_CLIENT_CPU p99=33.727ms client_cores=4.134 defects=[0, 0, 0, 0] failed=0

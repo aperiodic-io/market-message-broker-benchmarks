@@ -1,1 +1,1 @@
-/root/market-message-broker-benchmarks/results/live/binary-unified/redpanda-x1.json: FAIL p99=10.559ms client_cores=2.698 defects=[0, 0, 0, 0] failed=0
+/root/market-message-broker-benchmarks/results/live/binary-unified/redpanda-x1.json: FAIL p99=12.431ms client_cores=2.373 defects=[0, 0, 0, 0] failed=0
