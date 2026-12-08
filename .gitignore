@@ -7,3 +7,4 @@
 /results/raw/**/*.log.gz
 /results/raw/**/*.prof
 /scripts/__pycache__/
+/results/logs/
