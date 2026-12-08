@@ -1,0 +1,15 @@
+2026/12/08 06:02:03 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/08 06:02:11 kafka: 50 symbols, 8 shards, 2 consumers, 1+5 minutes, saturating, 200000 in flight, starting
+2026/12/08 06:02:41   t=  27s produced=20471518 consumed[0]=20272990 lag=198528
+2026/12/08 06:03:11   t=  57s produced=49863711 consumed[0]=49674597 lag=189114
+2026/12/08 06:03:41   t=  87s produced=81349099 consumed[0]=81154198 lag=194901
+2026/12/08 06:04:11   t= 117s produced=111838513 consumed[0]=111639504 lag=199009
+2026/12/08 06:04:41   t= 147s produced=142955377 consumed[0]=142762286 lag=193091
+2026/12/08 06:05:11   t= 177s produced=173161453 consumed[0]=172972717 lag=188736
+2026/12/08 06:05:41   t= 207s produced=203121061 consumed[0]=202928616 lag=192445
+2026/12/08 06:06:11   t= 237s produced=235065989 consumed[0]=234863889 lag=202100
+2026/12/08 06:06:41   t= 267s produced=266625755 consumed[0]=266420764 lag=204991
+2026/12/08 06:07:11   t= 297s produced=296450895 consumed[0]=296255367 lag=195528
+2026/12/08 06:07:41   t= 327s produced=326751317 consumed[0]=326555744 lag=195573
+2026/12/08 06:08:11   t= 357s produced=356673640 consumed[0]=356523036 lag=150604
+2026/12/08 06:08:15 saturate/kafka-r1: saturated: 1023186 msg/s acked (215.9 MB/s; seconds from 622927 to 1310590), 1023169 msg/s delivered; e2e p50 180.4 ms p99 413.4 ms; missing 0

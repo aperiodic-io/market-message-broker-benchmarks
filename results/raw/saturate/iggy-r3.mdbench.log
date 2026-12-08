@@ -1,0 +1,76 @@
+2026/12/08 07:57:34 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/08 07:57:35 iggy: 50 symbols, 8 shards, 2 consumers, 1+5 minutes, saturating, 200000 in flight, starting
+2026/12/08 07:58:05   t=  27s produced=24727037 consumed[0]=21248206 lag=3478831
+2026/12/08 07:58:35   t=  57s produced=56476688 consumed[0]=48130521 lag=8346167
+2026/12/08 07:59:05   t=  87s produced=87504631 consumed[0]=74713324 lag=12791307
+2026/12/08 07:59:35   t= 117s produced=119441130 consumed[0]=102209732 lag=17231398
+2026/12/08 08:00:05   t= 147s produced=150117719 consumed[0]=128211969 lag=21905750
+2026/12/08 08:00:35   t= 177s produced=179555129 consumed[0]=153633684 lag=25921445
+2026/12/08 08:01:05   t= 207s produced=209743939 consumed[0]=179619096 lag=30124843
+2026/12/08 08:01:35   t= 237s produced=239571520 consumed[0]=204645359 lag=34926161
+2026/12/08 08:01:59 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/1: request outcome unknown; it may have applied (1 errors)
+2026/12/08 08:01:59 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/4: request outcome unknown; it may have applied (1 errors)
+2026/12/08 08:01:59 iggy: poll {2 5 [109 100 46 108 50] [2 5 109 100 46 108 50]}/0: request outcome unknown; it may have applied (1 errors)
+2026/12/08 08:01:59 iggy: poll {2 5 [109 100 46 108 50] [2 5 109 100 46 108 50]}/0: request outcome unknown; it may have applied (1 errors)
+2026/12/08 08:01:59 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/1: request outcome unknown; it may have applied (1 errors)
+2026/12/08 08:01:59 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/2: request outcome unknown; it may have applied (1 errors)
+2026/12/08 08:01:59 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/4: request outcome unknown; it may have applied (1 errors)
+2026/12/08 08:01:59 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/2: request outcome unknown; it may have applied (1 errors)
+2026/12/08 08:01:59 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/5: request outcome unknown; it may have applied (1 errors)
+2026/12/08 08:01:59 iggy: poll {2 5 [109 100 46 108 50] [2 5 109 100 46 108 50]}/4: request outcome unknown; it may have applied (1 errors)
+2026/12/08 08:01:59 iggy: poll {2 5 [109 100 46 108 50] [2 5 109 100 46 108 50]}/4: request outcome unknown; it may have applied (1 errors)
+2026/12/08 08:01:59 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/5: request outcome unknown; it may have applied (1 errors)
+2026/12/08 08:02:05   t= 267s produced=252882810 consumed[0]=216593660 lag=36289150
+2026/12/08 08:02:09 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/1: request transiently not accepted; retry, on any replica (2 errors)
+2026/12/08 08:02:09 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/4: request transiently not accepted; retry, on any replica (2 errors)
+2026/12/08 08:02:09 iggy: poll {2 5 [109 100 46 108 50] [2 5 109 100 46 108 50]}/0: request transiently not accepted; retry, on any replica (2 errors)
+2026/12/08 08:02:09 iggy: poll {2 5 [109 100 46 108 50] [2 5 109 100 46 108 50]}/0: request transiently not accepted; retry, on any replica (2 errors)
+2026/12/08 08:02:09 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/1: request transiently not accepted; retry, on any replica (2 errors)
+2026/12/08 08:02:09 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/4: request transiently not accepted; retry, on any replica (2 errors)
+2026/12/08 08:02:09 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/2: request transiently not accepted; retry, on any replica (2 errors)
+2026/12/08 08:02:09 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/2: request transiently not accepted; retry, on any replica (2 errors)
+2026/12/08 08:02:09 iggy: poll {2 5 [109 100 46 108 50] [2 5 109 100 46 108 50]}/4: request transiently not accepted; retry, on any replica (2 errors)
+2026/12/08 08:02:09 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/5: request transiently not accepted; retry, on any replica (2 errors)
+2026/12/08 08:02:09 iggy: poll {2 5 [109 100 46 108 50] [2 5 109 100 46 108 50]}/4: request transiently not accepted; retry, on any replica (2 errors)
+2026/12/08 08:02:09 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/5: request transiently not accepted; retry, on any replica (2 errors)
+2026/12/08 08:02:20 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/1: request transiently not accepted; retry, on any replica (3 errors)
+2026/12/08 08:02:20 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/4: request transiently not accepted; retry, on any replica (3 errors)
+2026/12/08 08:02:20 iggy: poll {2 5 [109 100 46 108 50] [2 5 109 100 46 108 50]}/0: request transiently not accepted; retry, on any replica (3 errors)
+2026/12/08 08:02:20 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/4: request transiently not accepted; retry, on any replica (3 errors)
+2026/12/08 08:02:20 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/2: request transiently not accepted; retry, on any replica (3 errors)
+2026/12/08 08:02:20 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/2: request transiently not accepted; retry, on any replica (3 errors)
+2026/12/08 08:02:20 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/1: request transiently not accepted; retry, on any replica (3 errors)
+2026/12/08 08:02:20 iggy: poll {2 5 [109 100 46 108 50] [2 5 109 100 46 108 50]}/0: request transiently not accepted; retry, on any replica (3 errors)
+2026/12/08 08:02:20 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/5: request transiently not accepted; retry, on any replica (3 errors)
+2026/12/08 08:02:20 iggy: poll {2 5 [109 100 46 108 50] [2 5 109 100 46 108 50]}/4: request transiently not accepted; retry, on any replica (3 errors)
+2026/12/08 08:02:20 iggy: poll {2 5 [109 100 46 108 50] [2 5 109 100 46 108 50]}/4: request transiently not accepted; retry, on any replica (3 errors)
+2026/12/08 08:02:20 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/5: request transiently not accepted; retry, on any replica (3 errors)
+2026/12/08 08:02:35   t= 297s produced=275832349 consumed[0]=229523485 lag=46308864
+2026/12/08 08:03:05   t= 327s produced=318681832 consumed[0]=253680326 lag=65001506
+2026/12/08 08:03:35   t= 357s produced=362353435 consumed[0]=278280379 lag=84073056
+2026/12/08 08:03:58 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/0: request outcome unknown; it may have applied (1 errors)
+2026/12/08 08:03:58 iggy: poll {2 5 [109 100 46 108 50] [2 5 109 100 46 108 50]}/2: unauthenticated (1 errors)
+2026/12/08 08:03:58 iggy: poll {2 9 [109 100 46 116 114 97 100 101 115] [2 9 109 100 46 116 114 97 100 101 115]}/5: unauthenticated (1 errors)
+2026/12/08 08:03:58 iggy: poll {2 9 [109 100 46 116 114 97 100 101 115] [2 9 109 100 46 116 114 97 100 101 115]}/3: unauthenticated (1 errors)
+2026/12/08 08:03:58 iggy: poll {2 9 [109 100 46 116 114 97 100 101 115] [2 9 109 100 46 116 114 97 100 101 115]}/4: unauthenticated (1 errors)
+2026/12/08 08:03:58 iggy: poll {2 5 [109 100 46 108 50] [2 5 109 100 46 108 50]}/3: unauthenticated (1 errors)
+2026/12/08 08:03:58 iggy: poll {2 9 [109 100 46 116 114 97 100 101 115] [2 9 109 100 46 116 114 97 100 101 115]}/5: unauthenticated (1 errors)
+2026/12/08 08:03:58 iggy: poll {2 9 [109 100 46 116 114 97 100 101 115] [2 9 109 100 46 116 114 97 100 101 115]}/2: unauthenticated (1 errors)
+2026/12/08 08:03:58 iggy: poll {2 5 [109 100 46 108 50] [2 5 109 100 46 108 50]}/3: unauthenticated (1 errors)
+2026/12/08 08:03:58 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/3: unauthenticated (1 errors)
+2026/12/08 08:03:58 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/3: unauthenticated (1 errors)
+2026/12/08 08:03:58 iggy: poll {2 9 [109 100 46 116 114 97 100 101 115] [2 9 109 100 46 116 114 97 100 101 115]}/2: unauthenticated (1 errors)
+2026/12/08 08:03:58 iggy: poll {2 9 [109 100 46 116 114 97 100 101 115] [2 9 109 100 46 116 114 97 100 101 115]}/4: unauthenticated (1 errors)
+2026/12/08 08:03:58 iggy: poll {2 5 [109 100 46 108 50] [2 5 109 100 46 108 50]}/2: unauthenticated (1 errors)
+2026/12/08 08:03:58 iggy: poll {2 9 [109 100 46 116 114 97 100 101 115] [2 9 109 100 46 116 114 97 100 101 115]}/0: unauthenticated (1 errors)
+2026/12/08 08:03:58 iggy: poll {2 9 [109 100 46 116 114 97 100 101 115] [2 9 109 100 46 116 114 97 100 101 115]}/3: unauthenticated (1 errors)
+2026/12/08 08:03:58 iggy: poll {2 5 [109 100 46 108 50] [2 5 109 100 46 108 50]}/1: unauthenticated (1 errors)
+2026/12/08 08:03:58 iggy: poll {2 5 [109 100 46 108 50] [2 5 109 100 46 108 50]}/1: unauthenticated (1 errors)
+2026/12/08 08:03:58 iggy: poll {2 5 [109 100 46 108 50] [2 5 109 100 46 108 50]}/5: unauthenticated (1 errors)
+2026/12/08 08:03:58 iggy: poll {2 9 [109 100 46 116 114 97 100 101 115] [2 9 109 100 46 116 114 97 100 101 115]}/1: unauthenticated (1 errors)
+2026/12/08 08:03:58 iggy: poll {2 5 [109 100 46 108 50] [2 5 109 100 46 108 50]}/5: unauthenticated (1 errors)
+2026/12/08 08:03:58 iggy: poll {2 9 [109 100 46 113 117 111 116 101 115] [2 9 109 100 46 113 117 111 116 101 115]}/0: unauthenticated (1 errors)
+2026/12/08 08:03:58 iggy: poll {2 9 [109 100 46 116 114 97 100 101 115] [2 9 109 100 46 116 114 97 100 101 115]}/1: unauthenticated (1 errors)
+2026/12/08 08:03:58 iggy: poll {2 9 [109 100 46 116 114 97 100 101 115] [2 9 109 100 46 116 114 97 100 101 115]}/0: unauthenticated (1 errors)
+2026/12/08 08:03:58 saturate/iggy-r3: saturated: 857661 msg/s acked (180.8 MB/s; seconds from 0 to 1355476), 765544 msg/s delivered; e2e p50 53.9 ms p99 24854.5 ms; missing 36204374
+2026/12/08 08:03:58 replay: context canceled

@@ -1,0 +1,16 @@
+2026/12/08 08:17:09 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/08 08:17:22 valkey: 50 symbols, 8 shards, 2 consumers, 1+5 minutes, saturating, 200000 in flight, starting
+2026/12/08 08:17:52   t=  27s produced=3336591 consumed[0]=2452389 lag=884202
+2026/12/08 08:18:22   t=  57s produced=6743532 consumed[0]=5368597 lag=1374935
+2026/12/08 08:18:52   t=  87s produced=10306226 consumed[0]=8105035 lag=2201191
+2026/12/08 08:19:22   t= 117s produced=13693742 consumed[0]=11606094 lag=2087648
+2026/12/08 08:19:52   t= 147s produced=17703501 consumed[0]=14783918 lag=2919583
+2026/12/08 08:20:22   t= 177s produced=21532090 consumed[0]=18142337 lag=3389753
+2026/12/08 08:20:52   t= 207s produced=24960246 consumed[0]=21054353 lag=3905893
+2026/12/08 08:21:22   t= 237s produced=28236089 consumed[0]=23731984 lag=4504105
+2026/12/08 08:21:52   t= 267s produced=32114872 consumed[0]=27908834 lag=4206038
+2026/12/08 08:22:22   t= 297s produced=35372924 consumed[0]=30931797 lag=4441127
+2026/12/08 08:22:52   t= 327s produced=40542864 consumed[0]=34832490 lag=5710374
+2026/12/08 08:23:22   t= 357s produced=55241752 consumed[0]=34832506 lag=20409246
+2026/12/08 08:23:25 saturate/valkey-r3: saturated: 104851 msg/s acked (22.4 MB/s; seconds from 0 to 170694), 97463 msg/s delivered; e2e p50 8187.9 ms p99 20971.5 ms; missing 3634976
+2026/12/08 08:23:25 replay: context canceled

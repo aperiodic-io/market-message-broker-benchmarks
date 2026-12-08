@@ -1,0 +1,16 @@
+2026/12/08 06:21:23 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/08 06:21:28 redpanda: 50 symbols, 8 shards, 2 consumers, 1+5 minutes, saturating, 200000 in flight, starting
+2026/12/08 06:21:58   t=  27s produced=20633369 consumed[0]=20460043 lag=173326
+2026/12/08 06:22:28   t=  57s produced=41405270 consumed[0]=41244852 lag=160418
+2026/12/08 06:22:58   t=  87s produced=68691599 consumed[0]=68513604 lag=177995
+2026/12/08 06:23:28   t= 117s produced=96074068 consumed[0]=95910342 lag=163726
+2026/12/08 06:23:58   t= 147s produced=123562176 consumed[0]=123392038 lag=170138
+2026/12/08 06:24:28   t= 177s produced=151885266 consumed[0]=151709897 lag=175369
+2026/12/08 06:24:58   t= 207s produced=180093195 consumed[0]=179918153 lag=175042
+2026/12/08 06:25:28   t= 237s produced=206288887 consumed[0]=206116958 lag=171929
+2026/12/08 06:25:58   t= 267s produced=235248760 consumed[0]=235064996 lag=183764
+2026/12/08 06:26:28   t= 297s produced=263346504 consumed[0]=263176625 lag=169879
+2026/12/08 06:26:58   t= 327s produced=290699992 consumed[0]=290509728 lag=190264
+2026/12/08 06:27:28   t= 357s produced=318901593 consumed[0]=318712252 lag=189341
+2026/12/08 06:27:31 saturate/redpanda-r1: saturated: 926486 msg/s acked (195.6 MB/s; seconds from 627037 to 1095383), 926523 msg/s delivered; e2e p50 131.6 ms p99 967.7 ms; missing 0
+2026/12/08 06:27:31 replay: context canceled

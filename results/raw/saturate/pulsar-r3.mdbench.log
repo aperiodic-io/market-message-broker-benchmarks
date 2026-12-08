@@ -1,0 +1,16 @@
+2026/12/08 07:16:25 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/08 07:16:39 pulsar: 50 symbols, 8 shards, 2 consumers, 1+5 minutes, saturating, 200000 in flight, starting
+2026/12/08 07:17:09   t=  27s produced=846386 consumed[0]=168122 lag=678264
+2026/12/08 07:17:39   t=  57s produced=2238003 consumed[0]=497179 lag=1740824
+2026/12/08 07:18:09   t=  87s produced=3625204 consumed[0]=866481 lag=2758723
+2026/12/08 07:18:39   t= 117s produced=5070720 consumed[0]=1247092 lag=3823628
+2026/12/08 07:19:09   t= 147s produced=6401127 consumed[0]=1568154 lag=4832973
+2026/12/08 07:19:39   t= 177s produced=7832109 consumed[0]=1903217 lag=5928892
+2026/12/08 07:20:09   t= 207s produced=9250391 consumed[0]=2243026 lag=7007365
+2026/12/08 07:20:39   t= 237s produced=10615744 consumed[0]=2578016 lag=8037728
+2026/12/08 07:21:09   t= 267s produced=11851875 consumed[0]=2978729 lag=8873146
+2026/12/08 07:21:39   t= 297s produced=13288953 consumed[0]=3451055 lag=9837898
+2026/12/08 07:22:09   t= 327s produced=14668402 consumed[0]=3760011 lag=10908391
+2026/12/08 07:22:39   t= 357s produced=16046596 consumed[0]=4039869 lag=12006727
+2026/12/08 07:23:43 saturate/pulsar-r3: saturated: 45970 msg/s acked (10.3 MB/s; seconds from 20354 to 70179), 11787 msg/s delivered; e2e p50 193.5 ms p99 346554.4 ms; missing 9593369
+2026/12/08 07:23:43 replay: context canceled
