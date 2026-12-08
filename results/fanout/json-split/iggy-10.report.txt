@@ -1,0 +1,3 @@
+/root/market-message-broker-benchmarks/results/fanout/json-split/iggy-10.json: INVALID_CLIENT_CPU; live p99=40.031 ms; live defects=0; publish failures=0; client cores=4.649
+slow: received=2455646 missing=1459182 reordered=0 p99=164233.215 ms
+late: received=3914828 missing=0 reordered=0 p99=30441.471 ms

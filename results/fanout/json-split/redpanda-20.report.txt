@@ -1,0 +1,3 @@
+/root/market-message-broker-benchmarks/results/fanout/json-split/redpanda-20.json: FAIL; live p99=190.975 ms; live defects=0; publish failures=0; client cores=2.477
+slow: received=216796 missing=3698032 reordered=0 p99=0 ms
+late: received=3914828 missing=0 reordered=0 p99=41615.359 ms

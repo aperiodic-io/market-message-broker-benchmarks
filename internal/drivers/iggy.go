@@ -21,7 +21,7 @@ import (
 // replication factor 3 and durability "replicated" (a send returns once the partition's VSR
 // group committed it on a quorum, 2 of 3, without a stable-storage barrier). The Go SDK's
 // SendMessages is synchronous, so each (shard, topic, partition) has a sender goroutine that
-// takes everything queued for it and sends it as one batch: one batch in flight per partition
+// collects using the common linger and byte target: one batch in flight per partition
 // lane and shard, which keeps each symbol in order. Subscribers: one long poll per partition
 // (up to 1000 messages, 100 ms wait), continuing from the last offset, storing nothing.
 type iggyDriver struct {
@@ -31,9 +31,9 @@ type iggyDriver struct {
 
 func init() { driver.Register("iggy", newIggy) }
 
-func iggyClient(ctx context.Context, c driver.Config) (iggcon.Client, error) {
+func iggyClient(ctx context.Context, c driver.Config, index int) (iggcon.Client, error) {
 	cl, err := iggy.NewIggyClient(iggy.WithTcp(
-		tcp.WithServerAddress(c.Split()[0]),
+		tcp.WithServerAddress(c.Split()[index%len(c.Split())]),
 		tcp.WithAutoLogin(tcp.NewUsernamePasswordCredentials(c.Opt("user", "iggy"), c.Opt("password", "iggy"))),
 		tcp.WithNoDelay(true),
 	))
@@ -51,7 +51,7 @@ func newIggy(c driver.Config) (driver.Driver, error) {
 	var err error
 	for range 90 {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		cl, err = iggyClient(ctx, c)
+		cl, err = iggyClient(ctx, c, 0)
 		cancel()
 		if err == nil {
 			break
@@ -118,17 +118,23 @@ type iggyMsg struct {
 }
 
 type iggyProducer struct {
-	cl    iggcon.Client
-	lanes [][]chan iggyMsg // [topic][partition]
-	wg    sync.WaitGroup
+	cl       iggcon.Client
+	lanes    [][]chan iggyMsg // [topic][partition]
+	wg       sync.WaitGroup
+	batching driver.Batching
 }
 
 func (d *iggyDriver) NewProducer(ctx context.Context, id int) (driver.Producer, error) {
-	cl, err := iggyClient(ctx, d.cfg)
+	enableBatchStats(d.cfg)
+	b, err := d.cfg.Batching()
 	if err != nil {
 		return nil, err
 	}
-	p := &iggyProducer{cl: cl}
+	cl, err := iggyClient(ctx, d.cfg, id)
+	if err != nil {
+		return nil, err
+	}
+	p := &iggyProducer{cl: cl, batching: b}
 	for t := range d.cfg.Topics {
 		var row []chan iggyMsg
 		for part := range d.cfg.Partitions {
@@ -148,20 +154,8 @@ func (d *iggyDriver) NewProducer(ctx context.Context, id int) (driver.Producer, 
 func (p *iggyProducer) lane(topic iggcon.Identifier, part uint32, q chan iggyMsg) {
 	ctx := context.Background()
 	partitioning := iggcon.PartitionId(part)
-	for m := range q {
-		batch := []iggyMsg{m}
-	drain:
-		for len(batch) < 4096 {
-			select {
-			case m, ok := <-q:
-				if !ok {
-					break drain
-				}
-				batch = append(batch, m)
-			default:
-				break drain
-			}
-		}
+	r := batchReader[iggyMsg]{q: q, policy: p.batching, size: func(m iggyMsg) int { return len(m.v) }}
+	for batch := r.next(); len(batch) > 0; batch = r.next() {
 		msgs := make([]iggcon.IggyMessage, 0, len(batch))
 		var err error
 		for _, b := range batch {
@@ -187,8 +181,6 @@ func (p *iggyProducer) Send(m driver.Message, done func(error)) {
 	p.lanes[m.Topic][m.Partition] <- iggyMsg{m.Value, done}
 }
 
-func (p *iggyProducer) Flush() {}
-
 func (p *iggyProducer) Close() error {
 	for _, row := range p.lanes {
 		for _, q := range row {
@@ -200,11 +192,10 @@ func (p *iggyProducer) Close() error {
 }
 
 func (d *iggyDriver) Consume(ctx context.Context, id int, h driver.Handler) error {
-	cl, err := iggyClient(ctx, d.cfg)
+	cl, err := iggyClient(ctx, d.cfg, id)
 	if err != nil {
 		return err
 	}
-	var mu sync.Mutex
 	consumer := iggcon.DefaultConsumer()
 	opts := iggcon.WaitPollOptions(100 * time.Millisecond)
 	opts.Count = 1000
@@ -225,11 +216,9 @@ func (d *iggyDriver) Consume(ctx context.Context, id int, h driver.Handler) erro
 					if next, ok := pm.Continuation(); ok {
 						strategy = next
 					}
-					mu.Lock()
 					for _, m := range pm.Messages {
 						h(m.Payload)
 					}
-					mu.Unlock()
 				}
 			}(d.topicID(t), uint32(part))
 		}

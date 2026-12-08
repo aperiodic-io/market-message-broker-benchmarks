@@ -1,0 +1,3 @@
+/root/market-message-broker-benchmarks/results/fanout/json-split/nats-10.json: FAIL; live p99=79626.239 ms; live defects=0; publish failures=0; client cores=3.087
+slow: received=2643420 missing=1271408 reordered=0 p99=187432.959 ms
+late: received=3914828 missing=0 reordered=0 p99=88997.887 ms

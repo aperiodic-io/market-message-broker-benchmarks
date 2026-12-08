@@ -1,0 +1,1 @@
+/root/market-message-broker-benchmarks/results/live/binary-unified/nats-core-x10.json: INVALID_CLIENT_CPU p99=14966.783ms client_cores=3.624 defects=[0, 0, 0, 0] failed=0

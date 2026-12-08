@@ -1,0 +1,1 @@
+/root/market-message-broker-benchmarks/results/live/json-split/iggy-x10.json: INVALID_CLIENT_CPU p99=52.511ms client_cores=3.698 defects=[0, 0, 0, 0] failed=0

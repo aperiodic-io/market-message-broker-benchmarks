@@ -1,0 +1,12 @@
+2026/12/07 21:59:18 producer batching: linger=0s batch_bytes=1048576 batch_records=1 (NATS ignores these and publishes individual messages)
+2026/12/07 21:59:19 rabbitmq: 50 symbols, 4 shards, 2 consumers, 0+1 minutes, scale 1.00, starting
+2026/12/07 21:59:29 adapter batches (last 10 s): 13203 records/s, 13203 batches/s, 1.00 records per batch; total 132036 records in 132036 batches, max 1 records per batch
+2026/12/07 21:59:39 adapter batches (last 10 s): 18547 records/s, 18547 batches/s, 1.00 records per batch; total 317512 records in 317512 batches, max 1 records per batch
+2026/12/07 21:59:49 adapter batches (last 10 s): 17832 records/s, 17832 batches/s, 1.00 records per batch; total 495840 records in 495840 batches, max 1 records per batch
+2026/12/07 21:59:49   t=  27s produced=499070 consumed[0]=498865 lag=205
+2026/12/07 21:59:59 adapter batches (last 10 s): 18103 records/s, 18103 batches/s, 1.00 records per batch; total 676879 records in 676879 batches, max 1 records per batch
+2026/12/07 22:00:09 adapter batches (last 10 s): 19235 records/s, 19235 batches/s, 1.00 records per batch; total 869233 records in 869233 batches, max 1 records per batch
+2026/12/07 22:00:19 adapter batches (last 10 s): 18686 records/s, 18686 batches/s, 1.00 records per batch; total 1056094 records in 1056094 batches, max 1 records per batch
+2026/12/07 22:00:19   t=  57s produced=1059728 consumed[0]=1059587 lag=141
+2026/12/07 22:00:22 [error] - Error handling command response: write tcp 172.28.0.5:54206->172.28.0.3:5552: use of closed network connection - details: Socket write buffer closeFrameHandler
+2026/12/07 22:00:22 smoke/unbatched/rabbitmq: 18642 msg/s avg (peak 23518/s), e2e p50 11.60 ms p99 61.76 ms p99.9 100.42 ms max 144.8 ms; ack p99 27.15 ms; missing 0 dup 0 reordered 0

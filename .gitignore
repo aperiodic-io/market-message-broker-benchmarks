@@ -3,4 +3,8 @@
 *.prof
 /.cache/
 /results/raw/**/*.log
+!/results/raw/**/*.mdbench.log
+/results/raw/**/*.log.gz
 /results/raw/**/*.prof
+/scripts/__pycache__/
+/results/logs/

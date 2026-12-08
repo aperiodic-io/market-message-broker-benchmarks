@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -37,7 +38,10 @@ func newPulsar(c driver.Config) (driver.Driver, error) {
 		urls = append(urls, b)
 	}
 	l := logrus.New()
-	l.SetLevel(logrus.WarnLevel)
+	// Admission failures are reported through the callback and recorded by the
+	// benchmark. Avoid logging every rejected record during overload, which can
+	// otherwise dominate client CPU and fill disk with duplicate SDK messages.
+	l.SetLevel(logrus.PanicLevel)
 	cl, err := pulsar.NewClient(pulsar.ClientOptions{
 		URL: "pulsar://" + strings.Join(urls, ","), OperationTimeout: 60 * time.Second,
 		ConnectionTimeout: 10 * time.Second, Logger: plog.NewLoggerWithLogrus(l),
@@ -119,21 +123,36 @@ func (d *pulsarDriver) Setup(ctx context.Context) error {
 }
 
 func (d *pulsarDriver) producer(t int, name string) (pulsar.Producer, error) {
-	return d.client.CreateProducer(pulsar.ProducerOptions{
+	opts, err := d.producerOptions(t, name)
+	if err != nil {
+		return nil, err
+	}
+	return d.client.CreateProducer(opts)
+}
+
+func (d *pulsarDriver) producerOptions(t int, name string) (pulsar.ProducerOptions, error) {
+	b, err := d.cfg.Batching()
+	if err != nil {
+		return pulsar.ProducerOptions{}, err
+	}
+	return pulsar.ProducerOptions{
 		Topic:                   d.topic(t),
 		Name:                    d.cfg.Topics[t] + "-" + name,
-		BatchingMaxPublishDelay: time.Millisecond,
-		BatchingMaxMessages:     10000,
-		BatchingMaxSize:         1 << 20,
+		BatchingMaxPublishDelay: b.Linger,
+		DisableBatching:         b.Linger == 0,
+		BatchingMaxMessages:     uint(b.MaxRecords),
+		BatchingMaxSize:         uint(b.MaxBytes),
 		MaxPendingMessages:      1 << 16,
+		// A saturated SDK memory/queue limit must fail sends rather than block
+		// the open-loop pacer forever in SendAsync with a background context.
+		DisableBlockIfQueueFull: true,
 		CompressionType:         pulsar.NoCompression,
 		SendTimeout:             60 * time.Second,
 		MessageRouter: func(m *pulsar.ProducerMessage, md pulsar.TopicMetadata) int {
-			var p int
-			fmt.Sscan(m.Properties["p"], &p)
+			p, _ := strconv.Atoi(m.Properties["p"])
 			return p % int(md.NumPartitions())
 		},
-	})
+	}, nil
 }
 
 type pulsarProducer struct{ ps []pulsar.Producer }
@@ -163,8 +182,6 @@ func (p *pulsarProducer) Send(m driver.Message, done func(error)) {
 		&pulsar.ProducerMessage{Payload: m.Value, Key: string(m.Key), Properties: partitionProps[m.Partition]},
 		func(_ pulsar.MessageID, _ *pulsar.ProducerMessage, err error) { done(err) })
 }
-
-func (p *pulsarProducer) Flush() {}
 
 func (p *pulsarProducer) Close() error {
 	for _, pr := range p.ps {

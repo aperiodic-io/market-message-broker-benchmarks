@@ -1,0 +1,3 @@
+/root/market-message-broker-benchmarks/results/fanout/binary-unified/pulsar-10.json: FAIL; live p99=168296.447 ms; live defects=11243865; publish failures=326991; client cores=3.001
+slow: received=181444 missing=3406393 reordered=0 p99=0 ms
+late: received=1596536 missing=1991301 reordered=0 p99=176422.911 ms

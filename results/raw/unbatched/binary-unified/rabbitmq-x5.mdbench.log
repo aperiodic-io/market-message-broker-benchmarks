@@ -1,0 +1,21 @@
+2026/12/07 23:36:02 producer batching: linger=0s batch_bytes=1048576 batch_records=1 (NATS ignores these and publishes individual messages)
+2026/12/07 23:36:34 generated 19114486 messages into /cache/v2-binary-binance-usdm-2025-10-10-s5-w1-m1-t1760130660000-seed1.mdb in 32s
+2026/12/07 23:36:35 rabbitmq: 50 symbols, 4 shards, 2 consumers, 1+1 minutes, scale 5.00, starting
+2026/12/07 23:36:44 adapter batches (last 10 s): 62124 records/s, 62124 batches/s, 1.00 records per batch; total 621245 records in 621245 batches, max 1 records per batch
+2026/12/07 23:36:54 adapter batches (last 10 s): 89191 records/s, 89191 batches/s, 1.00 records per batch; total 1513159 records in 1513159 batches, max 1 records per batch
+2026/12/07 23:37:04 adapter batches (last 10 s): 85415 records/s, 85415 batches/s, 1.00 records per batch; total 2367311 records in 2367311 batches, max 1 records per batch
+2026/12/07 23:37:05   t=  27s produced=2392604 consumed[0]=2390593 lag=2011
+2026/12/07 23:37:14 adapter batches (last 10 s): 86318 records/s, 86318 batches/s, 1.00 records per batch; total 3230494 records in 3230494 batches, max 1 records per batch
+2026/12/07 23:37:24 adapter batches (last 10 s): 93102 records/s, 93102 batches/s, 1.00 records per batch; total 4161516 records in 4161516 batches, max 1 records per batch
+2026/12/07 23:37:34 adapter batches (last 10 s): 89229 records/s, 89229 batches/s, 1.00 records per batch; total 5053808 records in 5053808 batches, max 1 records per batch
+2026/12/07 23:37:35   t=  57s produced=5087100 consumed[0]=5081038 lag=6062
+2026/12/07 23:37:44 adapter batches (last 10 s): 176558 records/s, 176558 batches/s, 1.00 records per batch; total 6819395 records in 6819395 batches, max 1 records per batch
+2026/12/07 23:37:54 adapter batches (last 10 s): 215957 records/s, 215957 batches/s, 1.00 records per batch; total 8978967 records in 8978967 batches, max 1 records per batch
+2026/12/07 23:38:04 adapter batches (last 10 s): 215827 records/s, 215827 batches/s, 1.00 records per batch; total 11137237 records in 11137237 batches, max 1 records per batch
+2026/12/07 23:38:05   t=  87s produced=11239915 consumed[0]=10397998 lag=841917
+2026/12/07 23:38:14 adapter batches (last 10 s): 217217 records/s, 217217 batches/s, 1.00 records per batch; total 13309407 records in 13309407 batches, max 1 records per batch
+2026/12/07 23:38:24 adapter batches (last 10 s): 220752 records/s, 220752 batches/s, 1.00 records per batch; total 15516933 records in 15516933 batches, max 1 records per batch
+2026/12/07 23:38:34 adapter batches (last 10 s): 210499 records/s, 210499 batches/s, 1.00 records per batch; total 17621931 records in 17621931 batches, max 1 records per batch
+2026/12/07 23:38:35   t= 117s produced=17700126 consumed[0]=16233054 lag=1467072
+2026/12/07 23:38:44 adapter batches (last 10 s): 149255 records/s, 149255 batches/s, 1.00 records per batch; total 19114486 records in 19114486 batches, max 1 records per batch
+2026/12/07 23:38:45 unbatched/binary-unified/rabbitmq-x5: 229143 msg/s avg (peak 294419/s), e2e p50 2897.92 ms p99 17580.03 ms p99.9 18989.06 ms max 19251.2 ms; ack p99 4061.18 ms; missing 0 dup 0 reordered 0

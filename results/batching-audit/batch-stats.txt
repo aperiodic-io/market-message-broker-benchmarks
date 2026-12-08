@@ -1,0 +1,60 @@
+=== kafka-1ms-65536 ===
+2026/12/04 22:37:31 producer batching: linger=1ms batch_bytes=65536 (NATS publishes individual messages)
+2026/12/04 22:37:55 kafka batches (last 10 s): 55605 records/s, 128 produce requests/s, 344 batches/s, 161.5 records per batch, 2.7 batches per request
+2026/12/04 22:38:05 kafka batches (last 10 s): 103365 records/s, 337 produce requests/s, 1006 batches/s, 102.7 records per batch, 3.0 batches per request
+2026/12/04 22:38:15 kafka batches (last 10 s): 115432 records/s, 428 produce requests/s, 1276 batches/s, 90.4 records per batch, 3.0 batches per request
+2026/12/04 22:38:25 kafka batches (last 10 s): 117269 records/s, 464 produce requests/s, 1387 batches/s, 84.5 records per batch, 3.0 batches per request
+2026/12/04 22:38:35 kafka batches (last 10 s): 134828 records/s, 557 produce requests/s, 1666 batches/s, 80.9 records per batch, 3.0 batches per request
+2026/12/04 22:38:45 kafka batches (last 10 s): 142796 records/s, 600 produce requests/s, 1790 batches/s, 79.8 records per batch, 3.0 batches per request
+2026/12/04 22:38:55 kafka batches (last 10 s): 148896 records/s, 643 produce requests/s, 1921 batches/s, 77.5 records per batch, 3.0 batches per request
+2026/12/04 22:39:05 kafka batches (last 10 s): 162417 records/s, 724 produce requests/s, 2163 batches/s, 75.1 records per batch, 3.0 batches per request
+2026/12/04 22:39:15 kafka batches (last 10 s): 150065 records/s, 884 produce requests/s, 2629 batches/s, 57.1 records per batch, 3.0 batches per request
+2026/12/04 22:39:25 kafka batches (last 10 s): 173428 records/s, 1115 produce requests/s, 3291 batches/s, 52.7 records per batch, 3.0 batches per request
+2026/12/04 22:39:35 kafka batches (last 10 s): 216408 records/s, 1184 produce requests/s, 3483 batches/s, 62.1 records per batch, 2.9 batches per request
+2026/12/04 22:39:45 kafka batches (last 10 s): 266424 records/s, 1400 produce requests/s, 4092 batches/s, 65.1 records per batch, 2.9 batches per request
+2026/12/04 22:39:49 batching-audit/kafka-1ms-65536: saturated: 194200 msg/s acked (41.3 MB/s; seconds from 124193 to 334776), 194185 msg/s delivered; e2e p50 142.3 ms p99 10715.1 ms; missing 0
+=== kafka-1ms-1048576 ===
+2026/12/04 22:40:16 producer batching: linger=1ms batch_bytes=1048576 (NATS publishes individual messages)
+2026/12/04 22:40:41 kafka batches (last 10 s): 112738 records/s, 85 produce requests/s, 211 batches/s, 532.5 records per batch, 2.5 batches per request
+2026/12/04 22:40:51 kafka batches (last 10 s): 247068 records/s, 180 produce requests/s, 534 batches/s, 462.7 records per batch, 3.0 batches per request
+2026/12/04 22:41:01 kafka batches (last 10 s): 253436 records/s, 205 produce requests/s, 610 batches/s, 415.2 records per batch, 3.0 batches per request
+2026/12/04 22:41:11 kafka batches (last 10 s): 260204 records/s, 190 produce requests/s, 565 batches/s, 460.5 records per batch, 3.0 batches per request
+2026/12/04 22:41:21 kafka batches (last 10 s): 315628 records/s, 244 produce requests/s, 725 batches/s, 434.9 records per batch, 3.0 batches per request
+2026/12/04 22:41:31 kafka batches (last 10 s): 388219 records/s, 281 produce requests/s, 834 batches/s, 465.2 records per batch, 3.0 batches per request
+2026/12/04 22:41:41 kafka batches (last 10 s): 423937 records/s, 307 produce requests/s, 912 batches/s, 464.5 records per batch, 3.0 batches per request
+2026/12/04 22:41:51 kafka batches (last 10 s): 445230 records/s, 329 produce requests/s, 975 batches/s, 456.4 records per batch, 3.0 batches per request
+2026/12/04 22:42:01 kafka batches (last 10 s): 495861 records/s, 369 produce requests/s, 1091 batches/s, 454.2 records per batch, 3.0 batches per request
+2026/12/04 22:42:11 kafka batches (last 10 s): 533220 records/s, 410 produce requests/s, 1214 batches/s, 439.0 records per batch, 3.0 batches per request
+2026/12/04 22:42:21 kafka batches (last 10 s): 517297 records/s, 391 produce requests/s, 1154 batches/s, 448.0 records per batch, 2.9 batches per request
+2026/12/04 22:42:31 kafka batches (last 10 s): 521345 records/s, 383 produce requests/s, 1139 batches/s, 457.6 records per batch, 3.0 batches per request
+2026/12/04 22:42:34 batching-audit/kafka-1ms-1048576: saturated: 496841 msg/s acked (103.0 MB/s; seconds from 340363 to 643734), 497093 msg/s delivered; e2e p50 397.8 ms p99 793.6 ms; missing 0
+=== redpanda-1ms-65536 ===
+2026/12/04 22:42:58 producer batching: linger=1ms batch_bytes=65536 (NATS publishes individual messages)
+2026/12/04 22:43:13 kafka batches (last 10 s): 289886 records/s, 1095 produce requests/s, 2678 batches/s, 108.2 records per batch, 2.4 batches per request
+2026/12/04 22:43:23 kafka batches (last 10 s): 366120 records/s, 2014 produce requests/s, 5047 batches/s, 72.5 records per batch, 2.5 batches per request
+2026/12/04 22:43:33 kafka batches (last 10 s): 383040 records/s, 2157 produce requests/s, 5470 batches/s, 70.0 records per batch, 2.5 batches per request
+2026/12/04 22:43:43 kafka batches (last 10 s): 331971 records/s, 2593 produce requests/s, 6228 batches/s, 53.3 records per batch, 2.4 batches per request
+2026/12/04 22:43:53 kafka batches (last 10 s): 365171 records/s, 2594 produce requests/s, 5697 batches/s, 64.1 records per batch, 2.2 batches per request
+2026/12/04 22:44:03 kafka batches (last 10 s): 458158 records/s, 1812 produce requests/s, 4298 batches/s, 106.6 records per batch, 2.4 batches per request
+2026/12/04 22:44:13 kafka batches (last 10 s): 407334 records/s, 2019 produce requests/s, 4893 batches/s, 83.2 records per batch, 2.4 batches per request
+2026/12/04 22:44:23 kafka batches (last 10 s): 417600 records/s, 2212 produce requests/s, 5312 batches/s, 78.6 records per batch, 2.4 batches per request
+2026/12/04 22:44:33 kafka batches (last 10 s): 417801 records/s, 2268 produce requests/s, 5518 batches/s, 75.7 records per batch, 2.4 batches per request
+2026/12/04 22:44:43 kafka batches (last 10 s): 398934 records/s, 2546 produce requests/s, 6211 batches/s, 64.2 records per batch, 2.4 batches per request
+2026/12/04 22:44:53 kafka batches (last 10 s): 412405 records/s, 1883 produce requests/s, 4733 batches/s, 87.1 records per batch, 2.5 batches per request
+2026/12/04 22:45:03 kafka batches (last 10 s): 360638 records/s, 1881 produce requests/s, 4802 batches/s, 75.1 records per batch, 2.6 batches per request
+2026/12/04 22:45:06 batching-audit/redpanda-1ms-65536: saturated: 399380 msg/s acked (82.8 MB/s; seconds from 288206 to 488745), 399408 msg/s delivered; e2e p50 71.0 ms p99 5636.1 ms; missing 0
+=== redpanda-1ms-1048576 ===
+2026/12/04 22:45:38 producer batching: linger=1ms batch_bytes=1048576 (NATS publishes individual messages)
+2026/12/04 22:45:53 kafka batches (last 10 s): 397240 records/s, 434 produce requests/s, 1057 batches/s, 375.6 records per batch, 2.4 batches per request
+2026/12/04 22:46:03 kafka batches (last 10 s): 603101 records/s, 636 produce requests/s, 1529 batches/s, 394.3 records per batch, 2.4 batches per request
+2026/12/04 22:46:13 kafka batches (last 10 s): 686202 records/s, 728 produce requests/s, 1790 batches/s, 383.2 records per batch, 2.5 batches per request
+2026/12/04 22:46:23 kafka batches (last 10 s): 716341 records/s, 830 produce requests/s, 1925 batches/s, 372.0 records per batch, 2.3 batches per request
+2026/12/04 22:46:33 kafka batches (last 10 s): 651689 records/s, 934 produce requests/s, 2301 batches/s, 283.2 records per batch, 2.5 batches per request
+2026/12/04 22:46:43 kafka batches (last 10 s): 676551 records/s, 674 produce requests/s, 1844 batches/s, 366.7 records per batch, 2.7 batches per request
+2026/12/04 22:46:53 kafka batches (last 10 s): 613442 records/s, 640 produce requests/s, 1765 batches/s, 347.5 records per batch, 2.8 batches per request
+2026/12/04 22:47:03 kafka batches (last 10 s): 606384 records/s, 624 produce requests/s, 1740 batches/s, 348.4 records per batch, 2.8 batches per request
+2026/12/04 22:47:13 kafka batches (last 10 s): 679366 records/s, 716 produce requests/s, 1952 batches/s, 348.0 records per batch, 2.7 batches per request
+2026/12/04 22:47:23 kafka batches (last 10 s): 677939 records/s, 658 produce requests/s, 1819 batches/s, 372.7 records per batch, 2.8 batches per request
+2026/12/04 22:47:33 kafka batches (last 10 s): 693483 records/s, 717 produce requests/s, 1919 batches/s, 361.3 records per batch, 2.7 batches per request
+2026/12/04 22:47:43 kafka batches (last 10 s): 686566 records/s, 743 produce requests/s, 2020 batches/s, 339.8 records per batch, 2.7 batches per request
+2026/12/04 22:47:46 batching-audit/redpanda-1ms-1048576: saturated: 659204 msg/s acked (133.8 MB/s; seconds from 519109 to 774927), 659287 msg/s delivered; e2e p50 214.0 ms p99 598.0 ms; missing 0

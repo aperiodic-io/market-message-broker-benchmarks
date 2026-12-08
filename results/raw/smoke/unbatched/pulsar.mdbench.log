@@ -1,0 +1,5 @@
+2026/12/07 21:57:24 producer batching: linger=0s batch_bytes=1048576 batch_records=1 (NATS ignores these and publishes individual messages)
+2026/12/07 21:57:38 pulsar: 50 symbols, 4 shards, 2 consumers, 0+1 minutes, scale 1.00, starting
+2026/12/07 21:58:08   t=  27s produced=500021 consumed[0]=314565 lag=185456
+2026/12/07 21:58:38   t=  57s produced=1060731 consumed[0]=840177 lag=220554
+2026/12/07 21:58:56 smoke/unbatched/pulsar: 18642 msg/s avg (peak 23518/s), e2e p50 9871.36 ms p99 29179.90 ms p99.9 29245.44 ms max 29294.6 ms; ack p99 3678.21 ms; missing 0 dup 0 reordered 0

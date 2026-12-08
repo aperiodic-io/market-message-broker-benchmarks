@@ -1,0 +1,47 @@
+== failover/valkey-valkey-0: starting valkey
+ Network mdb Creating
+ Network mdb Creating
+ Network mdb Created
+ Network mdb Created
+ Container valkey-2 Creating
+ Container valkey-1 Creating
+ Container valkey-0 Creating
+ Container valkey-0 Created
+ Container valkey-2 Created
+ Container valkey-1 Created
+ Container valkey-0 Starting
+ Container valkey-2 Starting
+ Container valkey-1 Starting
+ Container valkey-0 Started
+ Container valkey-2 Started
+ Container valkey-1 Started
+2026/12/07 01:55:50 producer batching: linger=0s batch_bytes=1048576 (NATS publishes individual messages without a client linger)
+2026/12/07 01:55:54 valkey: 50 symbols, 4 shards, 2 consumers, 1+2 minutes, scale 1.00, starting
+2026/12/07 01:56:24   t=  27s produced=498035 consumed[0]=498022 lag=13
+2026/12/07 01:56:54   t=  57s produced=1058749 consumed[0]=1058730 lag=19
+2026/12/07 01:57:24   t=  87s produced=2372074 consumed[0]=2371859 lag=215
+2026/12/07 01:57:54   t= 117s produced=2704155 consumed[0]=2419780 lag=284375
+2026/12/07 01:58:24   t= 147s produced=2807251 consumed[0]=2419780 lag=387471
+2026/12/07 01:58:54   t= 177s produced=2897855 consumed[0]=2419780 lag=478075
+2026/12/07 01:59:24   t= 207s produced=2993357 consumed[0]=2419780 lag=573577
+2026/12/07 01:59:54   t= 237s produced=3087998 consumed[0]=2419780 lag=668218
+2026/12/07 02:00:24   t= 267s produced=3192187 consumed[0]=2419780 lag=772407
+2026/12/07 02:00:54   t= 297s produced=3278462 consumed[0]=2419780 lag=858682
+2026/12/07 02:01:24   t= 327s produced=3384145 consumed[0]=2419780 lag=964365
+2026/12/07 02:01:54   t= 357s produced=3476339 consumed[0]=2419780 lag=1056559
+2026/12/07 02:02:24   t= 387s produced=3577056 consumed[0]=2419780 lag=1157276
+2026/12/07 02:02:54   t= 417s produced=3670766 consumed[0]=2419780 lag=1250986
+2026/12/07 02:03:24   t= 447s produced=3778492 consumed[0]=2419780 lag=1358712
+2026/12/07 02:03:54   t= 477s produced=3865510 consumed[0]=2419780 lag=1445730
+2026/12/07 02:04:24   t= 507s produced=3976881 consumed[0]=2419780 lag=1557101
+2026/12/07 02:04:54   t= 537s produced=4079494 consumed[0]=2419780 lag=1659714
+2026/12/07 02:05:24   t= 567s produced=4206716 consumed[0]=2419780 lag=1786936
+2026/12/07 02:05:54   t= 597s produced=4312943 consumed[0]=2419780 lag=1893163
+2026/12/07 02:06:24   t= 627s produced=4436556 consumed[0]=2419780 lag=2016776
+2026/12/07 02:06:54   t= 657s produced=4540363 consumed[0]=2419780 lag=2120583
+2026/12/07 02:07:24   t= 687s produced=4662557 consumed[0]=2419780 lag=2242777
+2026/12/07 02:07:54   t= 717s produced=4771319 consumed[0]=2419780 lag=2351539
+2026/12/07 02:08:24   t= 747s produced=4889225 consumed[0]=2419780 lag=2469445
+2026/12/07 02:08:54   t= 777s produced=4997687 consumed[0]=2419780 lag=2577907
+2026/12/07 02:09:24   t= 807s produced=5115990 consumed[0]=2419780 lag=2696210
+mdbench failed (137)

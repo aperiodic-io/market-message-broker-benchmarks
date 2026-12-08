@@ -1,0 +1,27 @@
+== failover/redpanda-redpanda-0: starting redpanda
+ Network mdb Creating
+ Network mdb Creating
+ Network mdb Created
+ Network mdb Created
+ Container redpanda-2 Creating
+ Container redpanda-1 Creating
+ Container redpanda-0 Creating
+ Container redpanda-1 Created
+ Container redpanda-2 Created
+ Container redpanda-0 Created
+ Container redpanda-2 Starting
+ Container redpanda-0 Starting
+ Container redpanda-1 Starting
+ Container redpanda-2 Started
+ Container redpanda-0 Started
+ Container redpanda-1 Started
+2026/12/07 01:13:55 producer batching: linger=0s batch_bytes=1048576 (NATS publishes individual messages without a client linger)
+2026/12/07 01:14:02 redpanda: 50 symbols, 4 shards, 2 consumers, 1+2 minutes, scale 1.00, starting
+2026/12/07 01:14:32   t=  27s produced=497981 consumed[0]=497891 lag=90
+2026/12/07 01:15:02   t=  57s produced=1058677 consumed[0]=1058578 lag=99
+2026/12/07 01:15:32   t=  87s produced=2371899 consumed[0]=2371747 lag=152
+2026/12/07 01:16:02   t= 117s produced=3772149 consumed[0]=3359494 lag=412655
+2026/12/07 01:16:32   t= 147s produced=5698730 consumed[0]=5137568 lag=561162
+2026/12/07 01:17:02   t= 177s produced=7713831 consumed[0]=6699391 lag=1014440
+2026/12/07 01:17:18 failover/redpanda-redpanda-0: 56624 msg/s avg (peak 82384/s), e2e p50 6.89 ms p99 91619.33 ms p99.9 103284.74 ms max 104529.9 ms; ack p99 91619.33 ms; missing 0 dup 0 reordered 0
+== failover/redpanda-redpanda-0: wrote results/failover/redpanda-redpanda-0.json

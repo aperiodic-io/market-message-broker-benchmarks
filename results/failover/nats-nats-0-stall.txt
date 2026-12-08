@@ -1,0 +1,8 @@
+JetStream node-kill attempt: nats-0, 2026-12-07.
+Leadership of the killed node was not verified. Following the kill, progress
+remained at 2,659,258 produced and 2,611,043 received for over 15 minutes.
+The run was stopped at 01:37 UTC to permit the remaining tests to proceed;
+no complete result or zero-loss conclusion was produced. A Go stack trace
+showed the pacer blocked sending into the producer's acknowledgement queue,
+while the acknowledgement reaper waited for an unresolved publish future.
+The attempt used the SDK default of no async publish acknowledgement timeout.

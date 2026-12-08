@@ -1,0 +1,27 @@
+== failover/kafka-kafka-0: starting kafka
+ Network mdb Creating
+ Network mdb Creating
+ Network mdb Created
+ Network mdb Created
+ Container kafka-2 Creating
+ Container kafka-0 Creating
+ Container kafka-1 Creating
+ Container kafka-1 Created
+ Container kafka-0 Created
+ Container kafka-2 Created
+ Container kafka-2 Starting
+ Container kafka-1 Starting
+ Container kafka-0 Starting
+ Container kafka-2 Started
+ Container kafka-1 Started
+ Container kafka-0 Started
+2026/12/07 01:10:28 producer batching: linger=0s batch_bytes=1048576 (NATS publishes individual messages without a client linger)
+2026/12/07 01:10:38 kafka: 50 symbols, 4 shards, 2 consumers, 1+2 minutes, scale 1.00, starting
+2026/12/07 01:11:08   t=  27s produced=497960 consumed[0]=497732 lag=228
+2026/12/07 01:11:38   t=  57s produced=1058677 consumed[0]=1058434 lag=243
+2026/12/07 01:12:08   t=  87s produced=2371881 consumed[0]=2371429 lag=452
+2026/12/07 01:12:38   t= 117s produced=3772102 consumed[0]=3771436 lag=666
+2026/12/07 01:13:08   t= 147s produced=5698727 consumed[0]=5697559 lag=1168
+2026/12/07 01:13:38   t= 177s produced=7713822 consumed[0]=7712838 lag=984
+2026/12/07 01:13:41 failover/kafka-kafka-0: 56624 msg/s avg (peak 82384/s), e2e p50 16.72 ms p99 25034.75 ms p99.9 32030.72 ms max 32686.1 ms; ack p99 20742.14 ms; missing 0 dup 0 reordered 0
+== failover/kafka-kafka-0: wrote results/failover/kafka-kafka-0.json

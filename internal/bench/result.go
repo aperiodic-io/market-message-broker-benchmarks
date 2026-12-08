@@ -12,19 +12,26 @@ import (
 
 // Result is one run, as written to results/<system>.json.
 type Result struct {
-	System      string            `json:"system"`
-	Label       string            `json:"label"`
-	Profile     string            `json:"profile"`
-	StartedAt   time.Time         `json:"started_at"`
-	Symbols     int               `json:"symbols"`
-	Partitions  int               `json:"partitions"`
-	Shards      int               `json:"producer_shards"`
-	Consumers   int               `json:"consumers"`
-	Scale       float64           `json:"scale"`
-	WarmupSec   int               `json:"warmup_s"`
-	MeasuredSec int               `json:"measured_s"`
-	DrainSec    float64           `json:"drain_s"`
-	Options     map[string]string `json:"options,omitempty"`
+	System                string            `json:"system"`
+	Label                 string            `json:"label"`
+	Profile               string            `json:"profile"`
+	StartedAt             time.Time         `json:"started_at"`
+	Symbols               int               `json:"symbols"`
+	Partitions            int               `json:"partitions"`
+	Shards                int               `json:"producer_shards"`
+	Consumers             int               `json:"consumers"`
+	Scale                 float64           `json:"scale"`
+	WarmupSec             int               `json:"warmup_s"`
+	MeasuredSec           int               `json:"measured_s"`
+	DrainSec              float64           `json:"drain_s"`
+	Options               map[string]string `json:"options,omitempty"`
+	BatchingPolicyVersion int               `json:"batching_policy_version"`
+	Unified               bool              `json:"unified"`
+	PayloadFormat         string            `json:"payload_format"`
+	SlowConsumer          int               `json:"slow_consumer,omitempty"`
+	SlowDelayNS           int64             `json:"slow_delay_ns,omitempty"`
+	LateConsumer          int               `json:"late_consumer,omitempty"`
+	LateAfterNS           int64             `json:"late_after_ns,omitempty"`
 
 	Sent       int64   `json:"sent"`
 	SentBytes  int64   `json:"sent_bytes"`
@@ -85,12 +92,13 @@ type Throughput struct {
 
 // ConsumerResult is what one subscriber saw over the whole run.
 type ConsumerResult struct {
-	Received   int64 `json:"received"`
-	Unique     int64 `json:"unique"`
-	Missing    int64 `json:"missing"` // acked but never received
-	Duplicates int64 `json:"duplicates"`
-	Reordered  int64 `json:"reordered"` // arrived after a later message of its symbol and channel
-	Malformed  int64 `json:"malformed"`
+	Received   int64       `json:"received"`
+	Unique     int64       `json:"unique"`
+	Missing    int64       `json:"missing"` // acked but never received
+	Duplicates int64       `json:"duplicates"`
+	Reordered  int64       `json:"reordered"` // arrived after a later message of its symbol and channel
+	Malformed  int64       `json:"malformed"`
+	E2E        Percentiles `json:"e2e"`
 }
 
 // Second is one second of the run: scheduled sends, consumer 0's receives and latency.
@@ -122,6 +130,9 @@ func summarize(o Options, p *gen.Profile, start, measureFrom, end, drained time.
 		Symbols: len(p.Symbols), Partitions: o.Driver.Partitions, Shards: o.Shards, Consumers: o.Consumers,
 		Scale: o.Scale, WarmupSec: p.WarmupMinutes * 60, MeasuredSec: p.Minutes * 60,
 		DrainSec: math.Round(drained.Sub(end).Seconds()*10) / 10, Options: o.Driver.Options,
+		BatchingPolicyVersion: 3, // 3: franz-go honours batch_records (vendored fork)
+		Unified:               o.Unified, PayloadFormat: o.PayloadFormat,
+		SlowConsumer: o.SlowConsumer, SlowDelayNS: int64(o.SlowDelay), LateConsumer: o.LateConsumer, LateAfterNS: int64(o.LateAfter),
 		E2EChannel: map[string]Percentiles{},
 	}
 	ack, late := newHist(), newHist()
@@ -217,17 +228,28 @@ func summarize(o Options, p *gen.Profile, start, measureFrom, end, drained time.
 	for i := range chans {
 		chans[i] = newHist()
 	}
-	for _, rec := range recs {
-		rec.mu.Lock()
-		all.Merge(rec.all)
-		for i := range chans {
-			chans[i].Merge(rec.perChannel[i])
+	for idx, rec := range recs {
+		consumerHist := newHist()
+		var consumer ConsumerResult
+		for _, leaf := range rec.leaves() {
+			leaf.mu.Lock()
+			consumerHist.Merge(leaf.all)
+			if idx+1 != o.SlowConsumer && idx+1 != o.LateConsumer {
+				all.Merge(leaf.all)
+				for i := range chans {
+					chans[i].Merge(leaf.perChannel[i])
+				}
+			}
+			consumer.Received += leaf.received
+			consumer.Unique += leaf.unique
+			consumer.Duplicates += leaf.duplicates
+			consumer.Reordered += leaf.reordered
+			consumer.Malformed += leaf.malformed
+			leaf.mu.Unlock()
 		}
-		r.Consumer = append(r.Consumer, ConsumerResult{
-			Received: rec.received, Unique: rec.unique, Missing: max(0, r.Acked/int64(max(1, o.DupFeeds))-rec.unique),
-			Duplicates: rec.duplicates, Reordered: rec.reordered, Malformed: rec.malformed,
-		})
-		rec.mu.Unlock()
+		consumer.Missing = max(0, r.Acked/int64(max(1, o.DupFeeds))-consumer.Unique)
+		consumer.E2E = pct(consumerHist)
+		r.Consumer = append(r.Consumer, consumer)
 	}
 	r.E2E = pct(all)
 	for i := range chans {

@@ -90,25 +90,27 @@ type questdbMsg struct {
 }
 
 type questdbProducer struct {
-	id     int
-	s      qdb.LineSender
-	q      chan questdbMsg
-	stop   chan struct{}
-	pseq   [gen.NumChannels]int64
-	linger time.Duration
+	id       int
+	s        qdb.LineSender
+	q        chan questdbMsg
+	stop     chan struct{}
+	pseq     [gen.NumChannels]int64
+	batching driver.Batching
 }
 
 func (d *questdbDriver) NewProducer(ctx context.Context, id int) (driver.Producer, error) {
+	enableBatchStats(d.cfg)
 	s, err := qdb.NewLineSender(ctx, qdb.WithHttp(), qdb.WithAddress(d.http), qdb.WithAutoFlushDisabled(),
 		qdb.WithRequestTimeout(60*time.Second), qdb.WithRetryTimeout(60*time.Second))
 	if err != nil {
 		return nil, err
 	}
-	linger, err := time.ParseDuration(d.cfg.Opt("linger", "1ms"))
+	b, err := d.cfg.Batching()
 	if err != nil {
+		_ = s.Close(ctx)
 		return nil, err
 	}
-	p := &questdbProducer{id: id, s: s, q: make(chan questdbMsg, 1<<16), stop: make(chan struct{}), linger: linger}
+	p := &questdbProducer{id: id, s: s, q: make(chan questdbMsg, 1<<16), stop: make(chan struct{}), batching: b}
 	go p.run()
 	return p, nil
 }
@@ -128,36 +130,22 @@ func (p *questdbProducer) row(m questdbMsg) error {
 func (p *questdbProducer) run() {
 	defer close(p.stop)
 	ctx := context.Background()
-	for m := range p.q {
-		batch := []func(error){m.done}
-		err := p.row(m)
-		timer := time.NewTimer(p.linger)
-	collect:
-		for len(batch) < 10000 {
-			select {
-			case m2, ok := <-p.q:
-				if !ok {
-					break collect
-				}
-				if e := p.row(m2); e != nil && err == nil {
-					err = e
-				}
-				batch = append(batch, m2.done)
-			case <-timer.C:
-				break collect
+	r := batchReader[questdbMsg]{q: p.q, policy: p.batching, size: func(m questdbMsg) int { return len(m.v) }}
+	for batch := r.next(); len(batch) > 0; batch = r.next() {
+		var err error
+		for _, m := range batch {
+			if e := p.row(m); e != nil && err == nil {
+				err = e
 			}
 		}
-		timer.Stop()
 		if err == nil {
 			err = p.s.Flush(ctx)
 		}
-		for _, d := range batch {
-			d(err)
+		for _, m := range batch {
+			m.done(err)
 		}
 	}
 }
-
-func (p *questdbProducer) Flush() {}
 
 func (p *questdbProducer) Close() error {
 	close(p.q)

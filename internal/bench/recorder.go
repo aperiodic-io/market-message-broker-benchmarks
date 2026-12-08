@@ -1,6 +1,7 @@
 package bench
 
 import (
+	"encoding/binary"
 	"sync"
 	"time"
 
@@ -20,26 +21,44 @@ func newHist() *hdrhistogram.Histogram { return hdrhistogram.New(histMin, histMa
 // recorder is what one consumer saw: end-to-end latencies, and every (symbol, channel,
 // sequence) once, so loss, duplicates and reordering are exact.
 type recorder struct {
-	mu           sync.Mutex
-	measureFrom  int64 // unix ns: messages intended before this are warm-up
-	start        int64
-	all          *hdrhistogram.Histogram
-	perChannel   [gen.NumChannels]*hdrhistogram.Histogram
-	perSecond    []secondStats           // index: second of the run (by receive time)
-	cur          *hdrhistogram.Histogram // the current second's latencies
-	curSec       int
-	perMinute    []*hdrhistogram.Histogram // by intended send time
-	seen         [][]uint64                // [sym*NumChannels+ch] bitset of sequences
-	maxSeq       []uint64
-	received     int64
-	unique       int64
-	duplicates   int64
-	reordered    int64
-	malformed    int64
-	bytes        int64
-	lastReceive  time.Time
-	keepTimeline bool
-	sample       uint64 // record latency for 1 message in sample (by sequence number); 0 or 1: all
+	children          []*recorder // non-timeline subscribers: symbols are sharded across locks
+	mu                sync.Mutex
+	measureFrom       int64 // unix ns: messages intended before this are warm-up
+	start             int64
+	all               *hdrhistogram.Histogram
+	perChannel        [gen.NumChannels]*hdrhistogram.Histogram
+	perSecond         []secondStats           // index: second of the run (by receive time)
+	cur               *hdrhistogram.Histogram // the current second's latencies
+	curSec            int
+	perMinute         []*hdrhistogram.Histogram // by intended send time
+	seen              [][]uint64                // [sym*NumChannels+ch] bitset of sequences
+	maxSeq            []uint64
+	maxSymbolSeq      []uint64
+	strictSymbolOrder bool
+	received          int64
+	unique            int64
+	duplicates        int64
+	reordered         int64
+	malformed         int64
+	bytes             int64
+	lastReceive       time.Time
+	keepTimeline      bool
+	sample            uint64 // record latency for 1 message in sample (by sequence number); 0 or 1: all
+}
+
+func newShardedRecorder(symbols int, start, measureFrom time.Time, seconds int) *recorder {
+	r := newRecorder(symbols, start, measureFrom, seconds, false)
+	for i := 0; i < 8; i++ {
+		r.children = append(r.children, newRecorder(symbols, start, measureFrom, seconds, false))
+	}
+	return r
+}
+
+func (r *recorder) leaves() []*recorder {
+	if len(r.children) == 0 {
+		return []*recorder{r}
+	}
+	return r.children
 }
 
 // secondStats summarises one second (a full histogram per second would hold ~250 KB each).
@@ -55,10 +74,12 @@ func newRecorder(symbols int, start, measureFrom time.Time, seconds int, timelin
 		all:          newHist(),
 		seen:         make([][]uint64, symbols*int(gen.NumChannels)),
 		maxSeq:       make([]uint64, symbols*int(gen.NumChannels)),
+		maxSymbolSeq: make([]uint64, symbols),
 		perSecond:    make([]secondStats, seconds+600),
 		curSec:       -1,
 		perMinute:    make([]*hdrhistogram.Histogram, seconds/60+2),
 		keepTimeline: timeline,
+		lastReceive:  start,
 	}
 	for i := range r.perChannel {
 		r.perChannel[i] = newHist()
@@ -67,6 +88,16 @@ func newRecorder(symbols int, start, measureFrom time.Time, seconds int, timelin
 }
 
 func (r *recorder) handle(v []byte) {
+	if len(r.children) > 0 {
+		_, _, sym, _, ok := gen.ParseHeader(v)
+		if !ok {
+			return
+		}
+		// Invalid symbol values are sent to one shard, which counts them as malformed.
+		index := uint32(sym) % uint32(len(r.children))
+		r.children[index].handle(v)
+		return
+	}
 	now := time.Now()
 	sent, seq, sym, ch, ok := gen.ParseHeader(v)
 	if !ok {
@@ -82,6 +113,10 @@ func (r *recorder) handle(v []byte) {
 		r.malformed++
 		return
 	}
+	if r.strictSymbolOrder && binary.LittleEndian.Uint64(v[24:32]) == 0 {
+		r.malformed++
+		return
+	}
 	word, bit := seq/64, uint64(1)<<(seq%64)
 	bs := r.seen[k]
 	for uint64(len(bs)) <= word {
@@ -94,7 +129,14 @@ func (r *recorder) handle(v []byte) {
 	}
 	bs[word] |= bit
 	r.unique++
-	if seq < r.maxSeq[k] {
+	if r.strictSymbolOrder {
+		allSeq := binary.LittleEndian.Uint64(v[24:32])
+		if allSeq < r.maxSymbolSeq[sym] {
+			r.reordered++
+		} else {
+			r.maxSymbolSeq[sym] = allSeq
+		}
+	} else if seq < r.maxSeq[k] {
 		r.reordered++
 	} else {
 		r.maxSeq[k] = seq
@@ -144,6 +186,17 @@ func (r *recorder) rollSecond() {
 }
 
 func (r *recorder) snapshot() (received, unique int64, last time.Time) {
+	if len(r.children) > 0 {
+		for _, child := range r.children {
+			n, u, t := child.snapshot()
+			received += n
+			unique += u
+			if t.After(last) {
+				last = t
+			}
+		}
+		return
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.received, r.unique, r.lastReceive

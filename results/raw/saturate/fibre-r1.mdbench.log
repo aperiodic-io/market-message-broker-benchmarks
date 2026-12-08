@@ -1,0 +1,16 @@
+2026/12/08 05:43:42 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/08 05:43:42 fibre: 50 symbols, 8 shards, 2 consumers, 1+5 minutes, saturating, 200000 in flight, starting
+2026/12/08 05:44:12   t=  27s produced=14055723 consumed[0]=13918781 lag=136942
+2026/12/08 05:44:42   t=  57s produced=32029738 consumed[0]=31892401 lag=137337
+2026/12/08 05:45:12   t=  87s produced=48168813 consumed[0]=48009936 lag=158877
+2026/12/08 05:45:42   t= 117s produced=66172134 consumed[0]=66029439 lag=142695
+2026/12/08 05:46:12   t= 147s produced=82505569 consumed[0]=82391339 lag=114230
+2026/12/08 05:46:42   t= 177s produced=99509374 consumed[0]=99332845 lag=176529
+2026/12/08 05:47:12   t= 207s produced=116216776 consumed[0]=116078034 lag=138742
+2026/12/08 05:47:42   t= 237s produced=132558763 consumed[0]=132429816 lag=128947
+2026/12/08 05:48:12   t= 267s produced=149936914 consumed[0]=149846943 lag=89971
+2026/12/08 05:48:42   t= 297s produced=166312330 consumed[0]=166154753 lag=157577
+2026/12/08 05:49:12   t= 327s produced=183878921 consumed[0]=183730665 lag=148256
+2026/12/08 05:49:42   t= 357s produced=199916799 consumed[0]=199756778 lag=160021
+2026/12/08 05:49:46 saturate/fibre-r1: saturated: 559543 msg/s acked (118.5 MB/s; seconds from 407964 to 833203), 559533 msg/s delivered; e2e p50 238.7 ms p99 529.4 ms; missing 0
+2026/12/08 05:49:46 replay: context canceled

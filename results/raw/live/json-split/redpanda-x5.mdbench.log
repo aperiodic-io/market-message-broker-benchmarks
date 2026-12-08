@@ -1,0 +1,8 @@
+2026/12/08 09:50:11 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/08 09:51:00 generated 19114486 messages into /cache/v2-json-binance-usdm-2025-10-10-s5-w1-m1-t1760130660000-seed1.mdb in 42s
+2026/12/08 09:51:00 redpanda: 50 symbols, 4 shards, 2 consumers, 1+1 minutes, scale 5.00, starting
+2026/12/08 09:51:30   t=  27s produced=2384478 consumed[0]=2383909 lag=569
+2026/12/08 09:52:00   t=  57s produced=5077574 consumed[0]=5077044 lag=530
+2026/12/08 09:52:30   t=  87s produced=11582779 consumed[0]=11570275 lag=12504
+2026/12/08 09:53:00   t= 117s produced=18440492 consumed[0]=18437516 lag=2976
+2026/12/08 09:53:03 live/json-split/redpanda-x5: 229143 msg/s avg (peak 294419/s), e2e p50 13.40 ms p99 36.99 ms p99.9 49.22 ms max 73.3 ms; ack p99 39.01 ms; missing 0 dup 0 reordered 0

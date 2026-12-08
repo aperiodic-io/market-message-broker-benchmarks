@@ -1,0 +1,39 @@
+2026/12/08 03:43:27 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/08 03:43:31 redpanda: 50 symbols, 4 shards, 2 consumers, 3+15 minutes, scale 1.00, starting
+2026/12/08 03:44:01   t=  27s produced=662185 consumed[0]=662118 lag=67
+2026/12/08 03:44:31   t=  57s produced=1415100 consumed[0]=1414884 lag=216
+2026/12/08 03:45:01   t=  87s produced=2075070 consumed[0]=2074829 lag=241
+2026/12/08 03:45:31   t= 117s produced=2753933 consumed[0]=2753807 lag=126
+2026/12/08 03:46:01   t= 147s produced=3328371 consumed[0]=3328250 lag=121
+2026/12/08 03:46:31   t= 177s produced=3906403 consumed[0]=3906251 lag=152
+2026/12/08 03:47:01   t= 207s produced=4444523 consumed[0]=4444466 lag=57
+2026/12/08 03:47:31   t= 237s produced=4966930 consumed[0]=4966892 lag=38
+2026/12/08 03:48:01   t= 267s produced=5450284 consumed[0]=5450161 lag=123
+2026/12/08 03:48:31   t= 297s produced=5933298 consumed[0]=5933262 lag=36
+2026/12/08 03:49:01   t= 327s produced=6389172 consumed[0]=6389155 lag=17
+2026/12/08 03:49:31   t= 357s produced=6842323 consumed[0]=6842306 lag=17
+2026/12/08 03:50:01   t= 387s produced=7382111 consumed[0]=7382030 lag=81
+2026/12/08 03:50:31   t= 417s produced=7915115 consumed[0]=7915065 lag=50
+2026/12/08 03:51:01   t= 447s produced=8361388 consumed[0]=8361294 lag=94
+2026/12/08 03:51:31   t= 477s produced=8802203 consumed[0]=8802147 lag=56
+2026/12/08 03:52:01   t= 507s produced=9201068 consumed[0]=9200925 lag=143
+2026/12/08 03:52:31   t= 537s produced=9611416 consumed[0]=9611394 lag=22
+2026/12/08 03:53:01   t= 567s produced=10154112 consumed[0]=10154064 lag=48
+2026/12/08 03:53:31   t= 597s produced=10715469 consumed[0]=10715196 lag=273
+2026/12/08 03:54:01   t= 627s produced=12038520 consumed[0]=12038049 lag=471
+2026/12/08 03:54:31   t= 657s produced=13443590 consumed[0]=13443345 lag=245
+2026/12/08 03:55:01   t= 687s produced=15409114 consumed[0]=15408709 lag=405
+2026/12/08 03:55:31   t= 717s produced=17374951 consumed[0]=17374522 lag=429
+2026/12/08 03:56:01   t= 747s produced=19093117 consumed[0]=19092633 lag=484
+2026/12/08 03:56:31   t= 777s produced=20796414 consumed[0]=20796054 lag=360
+2026/12/08 03:57:01   t= 807s produced=22332710 consumed[0]=22332322 lag=388
+2026/12/08 03:57:31   t= 837s produced=23882290 consumed[0]=23881627 lag=663
+2026/12/08 03:58:01   t= 867s produced=25628983 consumed[0]=25628207 lag=776
+2026/12/08 03:58:31   t= 897s produced=27435344 consumed[0]=27435072 lag=272
+2026/12/08 03:59:01   t= 927s produced=29270269 consumed[0]=29269572 lag=697
+2026/12/08 03:59:31   t= 957s produced=31098191 consumed[0]=31096754 lag=1437
+2026/12/08 04:00:01   t= 987s produced=32851268 consumed[0]=32850507 lag=761
+2026/12/08 04:00:31   t=1017s produced=34632706 consumed[0]=34632453 lag=253
+2026/12/08 04:01:01   t=1047s produced=36339995 consumed[0]=36339644 lag=351
+2026/12/08 04:01:31   t=1077s produced=38021224 consumed[0]=38020788 lag=436
+2026/12/08 04:01:35 replay-1x/redpanda: 38036 msg/s avg (peak 83862/s), e2e p50 7.09 ms p99 19.45 ms p99.9 27.93 ms max 62.8 ms; ack p99 20.51 ms; missing 0 dup 0 reordered 0

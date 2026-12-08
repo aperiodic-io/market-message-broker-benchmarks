@@ -1,0 +1,40 @@
+== fanout/json-split/questdb-20-control: starting questdb
+ Network mdb Creating
+ Network mdb Creating
+ Network mdb Created
+ Network mdb Created
+ Container questdb Creating
+ Container questdb Created
+ Container questdb Starting
+ Container questdb Started
+== fanout/json-split/questdb-20-control: 1 containers share 0-5; per-node pinning requires exactly three
+2026/12/06 16:25:34 producer batching: linger=0s batch_bytes=1048576 (NATS publishes individual messages without a client linger)
+2026/12/06 16:25:48 generated 3914828 messages into /cache/v2-json-binance-usdm-2025-10-10-s1-w1-m1-t1760130660000-seed1.mdb in 11s
+2026/12/06 16:25:49 questdb: 50 symbols, 4 shards, 20 consumers, 1+1 minutes, scale 1.00, starting
+2026/12/06 16:26:19   t=  28s produced=507425 consumed[0]=504965 lag=2460
+2026/12/06 16:26:49   t=  58s produced=1068453 consumed[0]=1066694 lag=1759
+2026/12/06 16:27:19   t=  88s produced=2390253 consumed[0]=2388392 lag=1861
+2026/12/06 16:27:49   t= 118s produced=3796663 consumed[0]=3794122 lag=2541
+2026/12/06 16:27:52 fanout/json-split/questdb-20-control: 46605 msg/s avg (peak 56963/s), e2e p50 88.32 ms p99 757.25 ms p99.9 1122.30 ms max 1297.4 ms; ack p99 55.58 ms; missing 0 dup 0 reordered 0
+== fanout/json-split/questdb-20-control: wrote results/fanout/json-split/questdb-20-control.json
+== fanout/json-split/questdb-20: starting questdb
+ Network mdb Creating
+ Network mdb Creating
+ Network mdb Created
+ Network mdb Created
+ Container questdb Creating
+ Container questdb Created
+ Container questdb Starting
+ Container questdb Started
+== fanout/json-split/questdb-20: 1 containers share 0-5; per-node pinning requires exactly three
+2026/12/06 16:28:04 producer batching: linger=0s batch_bytes=1048576 (NATS publishes individual messages without a client linger)
+2026/12/06 16:28:17 generated 3914828 messages into /cache/v2-json-binance-usdm-2025-10-10-s1-w1-m1-t1760130660000-seed1.mdb in 10s
+2026/12/06 16:28:17 questdb: 50 symbols, 4 shards, 22 consumers, 1+1 minutes, scale 1.00, starting
+2026/12/06 16:28:47   t=  28s produced=506347 consumed[0]=504768 lag=1579
+2026/12/06 16:29:17   t=  58s produced=1067825 consumed[0]=1066363 lag=1462
+2026/12/06 16:29:47   t=  88s produced=2389385 consumed[0]=2381139 lag=8246
+2026/12/06 16:30:17   t= 118s produced=3795680 consumed[0]=3790531 lag=5149
+2026/12/06 16:34:50 late consumer: failed to connect to `user=admin database=qdb`:
+	172.28.0.2:8812 (questdb): tls error: read tcp 172.28.0.3:37852->172.28.0.2:8812: read: connection reset by peer
+	172.28.0.2:8812 (questdb): dial error: dial tcp 172.28.0.2:8812: connect: connection refused
+mdbench failed (1)

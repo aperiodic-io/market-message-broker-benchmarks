@@ -1,0 +1,16 @@
+2026/12/08 07:37:52 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/08 07:37:53 rabbitmq: 50 symbols, 8 shards, 2 consumers, 1+5 minutes, saturating, 200000 in flight, starting
+2026/12/08 07:38:23   t=  27s produced=24532034 consumed[0]=13587705 lag=10944329
+2026/12/08 07:38:53   t=  57s produced=51128243 consumed[0]=29009779 lag=22118464
+2026/12/08 07:39:23   t=  87s produced=77150710 consumed[0]=43489529 lag=33661181
+2026/12/08 07:39:53   t= 117s produced=103160340 consumed[0]=58282665 lag=44877675
+2026/12/08 07:40:23   t= 147s produced=127533459 consumed[0]=73041513 lag=54491946
+2026/12/08 07:40:53   t= 177s produced=153384897 consumed[0]=87559492 lag=65825405
+2026/12/08 07:41:23   t= 207s produced=179428213 consumed[0]=101400678 lag=78027535
+2026/12/08 07:41:53   t= 237s produced=204956452 consumed[0]=115516416 lag=89440036
+2026/12/08 07:42:23   t= 267s produced=230789931 consumed[0]=129025648 lag=101764283
+2026/12/08 07:42:53   t= 297s produced=257255248 consumed[0]=142661324 lag=114593924
+2026/12/08 07:43:23   t= 327s produced=281925384 consumed[0]=156442082 lag=125483302
+2026/12/08 07:43:53   t= 357s produced=308082217 consumed[0]=170166365 lag=137915852
+2026/12/08 07:44:26 saturate/rabbitmq-r3: saturated: 856434 msg/s acked (180.5 MB/s; seconds from 620321 to 1053142), 469421 msg/s delivered; e2e p50 6000.6 ms p99 26853.4 ms; missing 133112468
+2026/12/08 07:44:26 replay: context canceled

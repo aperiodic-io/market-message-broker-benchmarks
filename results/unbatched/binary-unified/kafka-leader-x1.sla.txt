@@ -1,0 +1,1 @@
+/root/market-message-broker-benchmarks/results/unbatched/binary-unified/kafka-leader-x1.json: INVALID_CLIENT_CPU p99=188481.535ms client_cores=4.211 defects=[0, 0, 0, 0] failed=227849

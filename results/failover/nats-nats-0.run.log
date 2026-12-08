@@ -1,0 +1,27 @@
+== failover/nats-nats-0: starting nats
+ Network mdb Creating
+ Network mdb Creating
+ Network mdb Created
+ Network mdb Created
+ Container nats-2 Creating
+ Container nats-1 Creating
+ Container nats-0 Creating
+ Container nats-0 Created
+ Container nats-2 Created
+ Container nats-1 Created
+ Container nats-2 Starting
+ Container nats-1 Starting
+ Container nats-0 Starting
+ Container nats-2 Started
+ Container nats-1 Started
+ Container nats-0 Started
+2026/12/07 01:44:14 producer batching: linger=0s batch_bytes=1048576 (NATS publishes individual messages without a client linger)
+2026/12/07 01:44:27 nats: 50 symbols, 4 shards, 2 consumers, 1+2 minutes, scale 1.00, starting
+2026/12/07 01:44:57   t=  27s produced=499664 consumed[0]=499600 lag=64
+2026/12/07 01:45:27   t=  57s produced=1060207 consumed[0]=1060164 lag=43
+2026/12/07 01:45:57   t=  87s produced=2375916 consumed[0]=2173695 lag=202221
+2026/12/07 01:46:27   t= 117s produced=2597275 consumed[0]=2394592 lag=202683
+2026/12/07 01:46:57   t= 147s produced=4561748 consumed[0]=3766966 lag=794782
+2026/12/07 01:47:27   t= 177s produced=6487124 consumed[0]=5086211 lag=1400913
+2026/12/07 01:48:15 failover/nats-nats-0: 56624 msg/s avg (peak 82384/s), e2e p50 18677.76 ms p99 88866.82 ms p99.9 94306.30 ms max 95944.7 ms; ack p99 29458.43 ms; missing 855598 dup 0 reordered 0
+== failover/nats-nats-0: wrote results/failover/nats-nats-0.json

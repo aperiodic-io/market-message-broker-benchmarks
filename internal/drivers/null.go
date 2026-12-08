@@ -54,5 +54,4 @@ func (p nullProducer) Send(m driver.Message, done func(error)) {
 	}
 	done(nil)
 }
-func (nullProducer) Flush()       {}
 func (nullProducer) Close() error { return nil }

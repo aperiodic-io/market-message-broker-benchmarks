@@ -1,0 +1,8 @@
+2026/12/08 09:32:25 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/08 09:32:47 generated 3914828 messages into /cache/v2-json-binance-usdm-2025-10-10-s1-w1-m1-t1760130660000-seed1.mdb in 10s
+2026/12/08 09:32:47 kafka: 50 symbols, 4 shards, 2 consumers, 1+1 minutes, scale 1.00, starting
+2026/12/08 09:33:17   t=  27s produced=497960 consumed[0]=497869 lag=91
+2026/12/08 09:33:47   t=  57s produced=1058677 consumed[0]=1058571 lag=106
+2026/12/08 09:34:17   t=  87s produced=2371888 consumed[0]=2371779 lag=109
+2026/12/08 09:34:47   t= 117s produced=3772105 consumed[0]=3771902 lag=203
+2026/12/08 09:34:50 live/json-split/kafka-leader-x1: 46605 msg/s avg (peak 56963/s), e2e p50 5.10 ms p99 19.31 ms p99.9 35.55 ms max 65.3 ms; ack p99 5.54 ms; missing 0 dup 0 reordered 0

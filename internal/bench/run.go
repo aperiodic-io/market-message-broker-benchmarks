@@ -22,20 +22,26 @@ import (
 
 // Options configure a run.
 type Options struct {
-	System      string
-	Label       string
-	Profile     *gen.Profile
-	ProfilePath string
-	Minutes     int     // measured minutes to run (<= profile's); 0 = all
-	Offset      int     // skip this many minutes of the profile (warm-up first), for quick tests of later minutes
-	Warmup      int     // warm-up minutes (<= profile's); -1 = profile's
-	Scale       float64 // rate multiplier
-	Shards      int     // producer shards
-	Consumers   int     // independent subscribers, each reading everything
-	Seed        uint64
-	CacheDir    string        // pre-generate the messages here and replay them ("": generate while running)
-	Drain       time.Duration // how long to wait for consumers to catch up at the end
-	Driver      driver.Config
+	System        string
+	Label         string
+	Profile       *gen.Profile
+	ProfilePath   string
+	Minutes       int     // measured minutes to run (<= profile's); 0 = all
+	Offset        int     // skip this many minutes of the profile (warm-up first), for quick tests of later minutes
+	Warmup        int     // warm-up minutes (<= profile's); -1 = profile's
+	Scale         float64 // rate multiplier
+	Shards        int     // producer shards
+	Consumers     int     // independent subscribers, each reading everything
+	Seed          uint64
+	CacheDir      string        // pre-generate the messages here and replay them ("": generate while running)
+	Drain         time.Duration // how long to wait for consumers to catch up at the end
+	Driver        driver.Config
+	SlowConsumer  int
+	SlowDelay     time.Duration
+	LateConsumer  int
+	LateAfter     time.Duration
+	Unified       bool
+	PayloadFormat string
 
 	// Saturate sends the same messages as fast as the system takes them instead of on schedule:
 	// at most InFlight unacknowledged at a time (the system's back-pressure sets the pace), for
@@ -50,6 +56,17 @@ type Options struct {
 
 // Run runs the workload and returns its result.
 func Run(ctx context.Context, d driver.Driver, o Options) (*Result, error) {
+	var err error
+	o.Driver, err = o.Driver.Normalize()
+	if err != nil {
+		return nil, err
+	}
+	if o.PayloadFormat == "" {
+		o.PayloadFormat = "json"
+	}
+	if o.PayloadFormat != "json" && o.PayloadFormat != "binary" {
+		return nil, fmt.Errorf("payload format must be json or binary")
+	}
 	p := *o.Profile
 	full := *o.Profile // the whole scenario: what a saturation run loops over
 	if o.Saturate {
@@ -64,6 +81,13 @@ func Run(ctx context.Context, d driver.Driver, o Options) (*Result, error) {
 		p.StartMs += int64(skipWarm+skipMeasured) * 60_000
 		p.WarmupMinutes -= skipWarm
 		p.Minutes -= skipMeasured
+		// An explicit warm-up applies to the selected window even when the offset
+		// has skipped the original profile's warm-up. Leave at least one measured minute.
+		if o.Warmup > p.WarmupMinutes {
+			extra := min(o.Warmup-p.WarmupMinutes, p.Minutes-1)
+			p.WarmupMinutes += extra
+			p.Minutes -= extra
+		}
 	}
 	// Trim the profile to the requested warm-up and minutes (the warm-up minutes are the ones
 	// just before the measured window).
@@ -85,6 +109,11 @@ func Run(ctx context.Context, d driver.Driver, o Options) (*Result, error) {
 		}
 	}
 	seconds := p.TotalMinutes() * 60
+	if o.SlowConsumer < 0 || o.SlowConsumer > o.Consumers || o.LateConsumer < 0 || o.LateConsumer > o.Consumers ||
+		o.SlowDelay < 0 || o.LateAfter < 0 || (o.LateConsumer > 0 && o.LateAfter >= time.Duration(seconds)*time.Second) ||
+		(o.SlowConsumer > 0 && o.SlowConsumer == o.LateConsumer) {
+		return nil, fmt.Errorf("invalid slow or late consumer configuration")
+	}
 	// Payloads are short-lived garbage. Collecting on a schedule makes the pacer late (mark
 	// assists), so collect only near a memory limit (the container has 4 GiB): measured with the
 	// null driver, this takes the harness's own p99.9 from ~6 ms to ~1.6 ms.
@@ -113,8 +142,8 @@ func Run(ctx context.Context, d driver.Driver, o Options) (*Result, error) {
 		if o.Saturate {
 			cp = &full
 		}
-		path := cachePath(o.CacheDir, cp, o.Scale, o.Seed)
-		if err := ensureCache(path, cp, o.Scale, o.Seed); err != nil {
+		path := cachePath(o.CacheDir, cp, o.Scale, o.Seed, o.PayloadFormat)
+		if err := ensureCache(path, cp, o.Scale, o.Seed, o.PayloadFormat == "binary"); err != nil {
 			return nil, fmt.Errorf("message cache: %w", err)
 		}
 		go func() {
@@ -125,6 +154,7 @@ func Run(ctx context.Context, d driver.Driver, o Options) (*Result, error) {
 		}()
 	} else {
 		g := gen.New(&p, 0, 1, o.Scale, o.Seed)
+		g.SetCompact(o.PayloadFormat == "binary")
 		go func() {
 			backgroundThread()
 			defer close(feed)
@@ -158,12 +188,39 @@ func Run(ctx context.Context, d driver.Driver, o Options) (*Result, error) {
 	cctx, cancelConsumers := context.WithCancel(ctx)
 	defer cancelConsumers()
 	recs := make([]*recorder, o.Consumers)
+	lateReady := make(chan error, 1)
 	for i := range recs {
-		recs[i] = newRecorder(len(p.Symbols), start, measureFrom, seconds, i == 0) // timeline: subscriber 0
-		if o.Saturate {
-			recs[i].sample = latencySample
+		if i == 0 {
+			recs[i] = newRecorder(len(p.Symbols), start, measureFrom, seconds, true)
+		} else {
+			recs[i] = newShardedRecorder(len(p.Symbols), start, measureFrom, seconds)
 		}
-		if err := d.Consume(cctx, i, recs[i].handle); err != nil {
+		for _, leaf := range recs[i].leaves() {
+			leaf.strictSymbolOrder = o.Unified
+			if o.Saturate {
+				leaf.sample = latencySample
+			}
+		}
+		h := driver.Handler(recs[i].handle)
+		if i+1 == o.SlowConsumer && o.SlowDelay > 0 {
+			inner := h
+			h = func(v []byte) { time.Sleep(o.SlowDelay); inner(v) }
+		}
+		if i+1 == o.LateConsumer {
+			id, handler := i, h
+			go func() {
+				timer := time.NewTimer(max(0, time.Until(start.Add(o.LateAfter))))
+				defer timer.Stop()
+				select {
+				case <-timer.C:
+					lateReady <- d.Consume(cctx, id, handler)
+				case <-cctx.Done():
+					lateReady <- cctx.Err()
+				}
+			}()
+			continue
+		}
+		if err := d.Consume(cctx, i, h); err != nil {
 			return nil, fmt.Errorf("consumer %d: %w", i, err)
 		}
 	}
@@ -185,9 +242,9 @@ func Run(ctx context.Context, d driver.Driver, o Options) (*Result, error) {
 		defer wg.Done()
 		if o.Saturate {
 			saturate(ctx, producers, feed, stats, start, measureFrom, start.Add(time.Duration(seconds)*time.Second),
-				o.InFlight, o.Driver.Partitions, feeds, &produced, &p)
+				o.InFlight, o.Driver.Partitions, feeds, o.Unified, &produced, &p)
 		} else {
-			pace(ctx, producers, feed, stats, start, measureFrom, o.Driver.Partitions, &produced, &p)
+			pace(ctx, producers, feed, stats, start, measureFrom, o.Driver.Partitions, o.Unified, &produced, &p)
 		}
 	}()
 	progress := time.NewTicker(30 * time.Second)
@@ -207,10 +264,17 @@ loop:
 		}
 	}
 	progress.Stop()
-	end := time.Now()
-	for _, pr := range producers {
-		pr.Flush()
+	if o.LateConsumer > 0 {
+		select {
+		case err := <-lateReady:
+			if err != nil {
+				return nil, fmt.Errorf("late consumer: %w", err)
+			}
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
 	}
+	end := time.Now()
 
 	// Wait for the acks, then for the consumers to catch up (or stall).
 	deadline := time.Now().Add(o.Drain)
@@ -261,12 +325,11 @@ func trimBars(syms []gen.Symbol, from, to int) []gen.Symbol {
 // not slow the schedule; the time it costs shows up in the latencies, which are measured from
 // the intended time).
 func pace(ctx context.Context, producers []driver.Producer, feed <-chan []gen.Event, stats []*shardStats,
-	start, measureFrom time.Time, partitions int, produced *atomic.Int64, p *gen.Profile) {
+	start, measureFrom time.Time, partitions int, unified bool, produced *atomic.Int64, p *gen.Profile) {
 	pacerThread()
 	t0 := start.UnixNano()
 	mf := measureFrom.UnixNano()
 	shards := len(producers)
-	dirty := make([]bool, shards)
 	noAckTimes := make([]bool, shards)
 	for i, pr := range producers {
 		_, noAckTimes[i] = pr.(interface{ AckTimesUnreliable() })
@@ -275,14 +338,7 @@ func pace(ctx context.Context, producers []driver.Producer, feed <-chan []gen.Ev
 	for i, s := range p.Symbols {
 		keys[i] = []byte(s.Symbol)
 	}
-	flush := func() {
-		for i, d := range dirty {
-			if d {
-				producers[i].Flush()
-				dirty[i] = false
-			}
-		}
-	}
+
 	for evs := range feed {
 		for i := range evs {
 			e := &evs[i]
@@ -292,7 +348,6 @@ func pace(ctx context.Context, producers []driver.Producer, feed <-chan []gen.Ev
 			// and a message sent early is stamped with its actual send time (below), so
 			// sending early never flatters a system.
 			if target-now > 50_000 {
-				flush()
 				for d := target - time.Now().UnixNano(); d > 0; d = target - time.Now().UnixNano() {
 					preciseSleep(d)
 				}
@@ -318,7 +373,7 @@ func pace(ctx context.Context, producers []driver.Producer, feed <-chan []gen.Ev
 			st.mu.Unlock()
 			produced.Add(1)
 			recordAck := stamp >= mf && !noAckTimes[shard]
-			producers[shard].Send(driver.Message{Topic: int(e.Ch), Partition: int(e.Sym) % partitions, Key: keys[e.Sym], Value: e.Payload},
+			producers[shard].Send(driver.Message{Topic: topicIndex(e.Ch, unified), Partition: int(e.Sym) % partitions, Key: keys[e.Sym], Value: e.Payload},
 				func(err error) {
 					ack := max(1, (time.Now().UnixNano()-stamp)/1e3)
 					st.mu.Lock()
@@ -336,10 +391,8 @@ func pace(ctx context.Context, producers []driver.Producer, feed <-chan []gen.Ev
 					}
 					st.mu.Unlock()
 				})
-			dirty[shard] = true
 		}
 	}
-	flush()
 }
 
 // latencySample: in saturation runs, latency is recorded for one message in this many.
@@ -348,7 +401,7 @@ const latencySample = 8
 // saturate publishes the messages as fast as the system takes them, with at most inFlight
 // unacknowledged, until stop. Latencies are measured from the actual send time.
 func saturate(ctx context.Context, producers []driver.Producer, feed <-chan []gen.Event, stats []*shardStats,
-	start, measureFrom, stop time.Time, inFlight, partitions, feeds int, produced *atomic.Int64, p *gen.Profile) {
+	start, measureFrom, stop time.Time, inFlight, partitions, feeds int, unified bool, produced *atomic.Int64, p *gen.Profile) {
 	pacerThread()
 	t0, mf, end := start.UnixNano(), measureFrom.UnixNano(), stop.UnixNano()
 	for d := t0 - time.Now().UnixNano(); d > 0; d = t0 - time.Now().UnixNano() {
@@ -386,21 +439,14 @@ func saturate(ctx context.Context, producers []driver.Producer, feed <-chan []ge
 			}
 		}
 	}
-	sinceFlush := 0
 	for evs := range feed {
 		for i := range evs {
 			e := &evs[i]
 			for flying.Load() >= int64(inFlight) {
-				for _, pr := range producers {
-					pr.Flush()
-				}
 				preciseSleep(20_000)
 			}
 			now := time.Now().UnixNano()
 			if now >= end || ctx.Err() != nil {
-				for _, pr := range producers {
-					pr.Flush()
-				}
 				return
 			}
 			gen.SetSendTime(e.Payload, now)
@@ -435,15 +481,9 @@ func saturate(ctx context.Context, producers []driver.Producer, feed <-chan []ge
 						}
 					}
 				}
-				producers[shard].Send(driver.Message{Topic: int(e.Ch), Partition: int(e.Sym) % partitions, Key: keys[e.Sym], Value: e.Payload, DedupID: dedup}, done)
+				producers[shard].Send(driver.Message{Topic: topicIndex(e.Ch, unified), Partition: int(e.Sym) % partitions, Key: keys[e.Sym], Value: e.Payload, DedupID: dedup}, done)
 			}
-			// clients that batch explicitly send a batch every so often
-			if sinceFlush++; sinceFlush >= 256 {
-				for _, pr := range producers {
-					pr.Flush()
-				}
-				sinceFlush = 0
-			}
+
 		}
 	}
 }
@@ -471,4 +511,11 @@ func pct(h *hdrhistogram.Histogram) Percentiles {
 		P999: ms(h.ValueAtQuantile(99.9)), P9999: ms(h.ValueAtQuantile(99.99)), Max: ms(h.Max()),
 		Mean: math.Round(h.Mean()) / 1e3,
 	}
+}
+
+func topicIndex(ch gen.Channel, unified bool) int {
+	if unified {
+		return 0
+	}
+	return int(ch)
 }

@@ -1,0 +1,1 @@
+/root/market-message-broker-benchmarks/results/live/binary-unified/rabbitmq-x5.json: INVALID_CLIENT_CPU p99=27688.959ms client_cores=4.761 defects=[0, 0, 0, 0] failed=0

@@ -47,6 +47,12 @@ func main() {
 	scale := flag.Float64("scale", 1, "multiply every message rate")
 	shards := flag.Int("shards", 4, "publishers (feed handlers), each owning a slice of the symbols")
 	consumers := flag.Int("consumers", 2, "independent subscribers, each reading every topic")
+	slowConsumer := flag.Int("slow-consumer", 0, "1-based subscriber to throttle (0 disables)")
+	slowDelay := flag.Duration("slow-delay", 0, "delay before recording each message for the slow subscriber")
+	lateConsumer := flag.Int("late-consumer", 0, "1-based subscriber that joins late (0 disables)")
+	lateAfter := flag.Duration("late-after", 0, "late subscriber joins this long after the replay starts")
+	unified := flag.Bool("unified", false, "one symbol-partitioned topic for all channels; checks cross-channel symbol order")
+	payload := flag.String("payload", "json", "json or binary (64-byte trades/quotes; depth remains JSON)")
 	partitions := flag.Int("partitions", 6, "partitions per topic")
 	replicas := flag.Int("replicas", 3, "replication factor")
 	ackReplicas := flag.Int("ack-replicas", 2, "copies a publish waits for")
@@ -57,7 +63,7 @@ func main() {
 	cache := flag.String("cache", "", "pre-generate the messages into this directory and replay them (keeps the generator off the client's core during the run)")
 	drain := flag.Duration("drain", 2*time.Minute, "longest wait for consumers to catch up at the end")
 	out := flag.String("out", "", "write the result JSON here (default stdout)")
-	flag.Var(o, "opt", "driver option key=value (repeatable)")
+	flag.Var(o, "opt", "driver option key=value (repeatable; common: linger=0, batch_bytes=1048576)")
 	cpuprofile := flag.String("cpuprofile", "", "write a CPU profile here")
 	flag.Parse()
 	if *cpuprofile != "" {
@@ -72,6 +78,15 @@ func main() {
 		flag.Usage()
 		os.Exit(2)
 	}
+	if *unified && *system == "questdb" {
+		log.Fatal("QuestDB uses per-channel tables and does not support a unified broker topic")
+	}
+	if *payload == "binary" && *system == "questdb" {
+		log.Fatal("QuestDB's VARCHAR ingestion path does not support binary payloads")
+	}
+	if *lateConsumer > 0 && (*system == "nats-core" || (*system == "fibre" && o["read"] != "poll")) {
+		log.Fatal("late replay requires a history-capable consumer; Fibre requires -opt read=poll and Core NATS has no replay")
+	}
 	if *label == "" {
 		*label = *system
 	}
@@ -83,6 +98,14 @@ func main() {
 		Brokers: *brokers, Topics: []string{"md.trades", "md.quotes", "md.l2"}, Partitions: *partitions, Consumers: *consumers,
 		Replicas: *replicas, AckReplicas: *ackReplicas, Options: o,
 	}
+	if *unified {
+		cfg.Topics = []string{"md.feed"}
+	}
+	cfg, err = cfg.Normalize()
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("producer batching: linger=%s batch_bytes=%s batch_records=%s (NATS ignores these and publishes individual messages)", cfg.Options["linger"], cfg.Options["batch_bytes"], cfg.Options["batch_records"])
 	d, err := driver.New(*system, cfg)
 	if err != nil {
 		log.Fatal(err)
@@ -92,6 +115,7 @@ func main() {
 	res, err := bench.Run(ctx, d, bench.Options{
 		System: *system, Label: *label, Profile: p, ProfilePath: *profile, Minutes: *minutes, Warmup: *warmup, Offset: *offset,
 		Scale: *scale, Shards: *shards, Consumers: *consumers, Seed: *seed, CacheDir: *cache, Saturate: *saturate, InFlight: *inFlight, DupFeeds: *dupFeeds, Drain: *drain, Driver: cfg,
+		SlowConsumer: *slowConsumer, SlowDelay: *slowDelay, LateConsumer: *lateConsumer, LateAfter: *lateAfter, Unified: *unified, PayloadFormat: *payload,
 	})
 	_ = d.Close()
 	if err != nil {

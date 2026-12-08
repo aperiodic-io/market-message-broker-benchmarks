@@ -29,9 +29,10 @@ func (c Channel) String() string { return channelNames[c] }
 //	[16:20) symbol index
 //	[20]    channel
 //	[21:24) zero
+//	[24:32) sequence number within the symbol across all channels
 //
 // The rest of the payload is the message as an exchange feed would carry it (Binance-style JSON).
-const HeaderLen = 24
+const HeaderLen = 32
 
 // Event is one message to publish.
 type Event struct {
@@ -70,7 +71,12 @@ type Generator struct {
 	spread       hist
 	slice        int // next slice to generate
 	total        int // slices in the run
+	compact      bool
 }
+
+// SetCompact encodes trade and quote values as four little-endian 64-bit
+// fields; depth updates retain their variable-length JSON representation.
+func (g *Generator) SetCompact(on bool) { g.compact = on }
 
 // SliceNs is how much time Next generates at once.
 const SliceNs = 100e6
@@ -87,6 +93,7 @@ type symState struct {
 	priceDec int
 	qtyDec   int
 	seq      [NumChannels]uint64
+	allSeq   uint64
 	tradeID  int64
 	updateID int64
 	// the current minute's price path and second weights
@@ -151,7 +158,9 @@ func (g *Generator) Next() ([]Event, bool) {
 		e := &evs[i]
 		st := g.bySym[e.Sym]
 		st.seq[e.Ch]++
+		st.allSeq++
 		binary.LittleEndian.PutUint64(e.Payload[8:16], st.seq[e.Ch])
+		binary.LittleEndian.PutUint64(e.Payload[24:32], st.allSeq)
 	}
 	return evs, true
 }
@@ -295,6 +304,20 @@ func (g *Generator) trade(s *symState, at int64, buy bool) Event {
 	}
 	s.tradeID++
 	ms := g.exchMs(at)
+	qty := g.qty(s, price)
+	if g.compact {
+		b := g.header(s, Trades, make([]byte, HeaderLen, HeaderLen+32))
+		b = append(b, make([]byte, 32)...)
+		binary.LittleEndian.PutUint64(b[HeaderLen:], math.Float64bits(price))
+		binary.LittleEndian.PutUint64(b[HeaderLen+8:], math.Float64bits(qty))
+		binary.LittleEndian.PutUint64(b[HeaderLen+16:], uint64(s.tradeID))
+		flags := uint64(ms) << 1
+		if buy {
+			flags |= 1
+		}
+		binary.LittleEndian.PutUint64(b[HeaderLen+24:], flags)
+		return Event{At: at, Sym: s.idx, Ch: Trades, Payload: b}
+	}
 	b := g.header(s, Trades, make([]byte, HeaderLen, HeaderLen+160))
 	b = append(b, `{"e":"trade","E":`...)
 	b = strconv.AppendInt(b, ms+1, 10)
@@ -307,7 +330,7 @@ func (g *Generator) trade(s *symState, at int64, buy bool) Event {
 	b = append(b, `,"p":"`...)
 	b = appendFixed(b, price, s.priceDec)
 	b = append(b, `","q":"`...)
-	b = appendFixed(b, g.qty(s, price), s.qtyDec)
+	b = appendFixed(b, qty, s.qtyDec)
 	b = append(b, `","X":"MARKET","m":`...)
 	b = strconv.AppendBool(b, !buy)
 	b = append(b, '}')
@@ -318,6 +341,16 @@ func (g *Generator) quote(s *symState, at int64) Event {
 	bid, ask := g.touch(s, at)
 	s.updateID++
 	ms := g.exchMs(at)
+	bidQty, askQty := g.qty(s, bid)*4, g.qty(s, ask)*4
+	if g.compact {
+		b := g.header(s, Quotes, make([]byte, HeaderLen, HeaderLen+32))
+		b = append(b, make([]byte, 32)...)
+		binary.LittleEndian.PutUint64(b[HeaderLen:], math.Float64bits(bid))
+		binary.LittleEndian.PutUint64(b[HeaderLen+8:], math.Float64bits(bidQty))
+		binary.LittleEndian.PutUint64(b[HeaderLen+16:], math.Float64bits(ask))
+		binary.LittleEndian.PutUint64(b[HeaderLen+24:], math.Float64bits(askQty))
+		return Event{At: at, Sym: s.idx, Ch: Quotes, Payload: b}
+	}
 	b := g.header(s, Quotes, make([]byte, HeaderLen, HeaderLen+180))
 	b = append(b, `{"e":"bookTicker","u":`...)
 	b = strconv.AppendInt(b, s.updateID, 10)
@@ -326,11 +359,11 @@ func (g *Generator) quote(s *symState, at int64) Event {
 	b = append(b, `","b":"`...)
 	b = appendFixed(b, bid, s.priceDec)
 	b = append(b, `","B":"`...)
-	b = appendFixed(b, g.qty(s, bid)*4, s.qtyDec)
+	b = appendFixed(b, bidQty, s.qtyDec)
 	b = append(b, `","a":"`...)
 	b = appendFixed(b, ask, s.priceDec)
 	b = append(b, `","A":"`...)
-	b = appendFixed(b, g.qty(s, ask)*4, s.qtyDec)
+	b = appendFixed(b, askQty, s.qtyDec)
 	b = append(b, `","T":`...)
 	b = strconv.AppendInt(b, ms, 10)
 	b = append(b, `,"E":`...)
