@@ -1,0 +1,8 @@
+2026/12/08 01:14:23 producer batching: linger=0s batch_bytes=1048576 batch_records=1 (NATS ignores these and publishes individual messages)
+2026/12/08 01:15:50 generated 38137413 messages into /cache/v2-json-binance-usdm-2025-10-10-s10-w1-m1-t1760130660000-seed1.mdb in 87s
+2026/12/08 01:15:50 nats-core: 50 symbols, 4 shards, 2 consumers, 1+1 minutes, scale 10.00, starting
+2026/12/08 01:16:20   t=  27s produced=4746142 consumed[0]=4746003 lag=139
+2026/12/08 01:16:50   t=  57s produced=10109543 consumed[0]=10109471 lag=72
+2026/12/08 01:17:20   t=  87s produced=19814464 consumed[0]=19814201 lag=263
+2026/12/08 01:17:50   t= 117s produced=30139316 consumed[0]=30139104 lag=212
+2026/12/08 01:18:13 unbatched/json-split/nats-core-x10: 457554 msg/s avg (peak 617935/s), e2e p50 9838.59 ms p99 20037.63 ms p99.9 20283.39 ms max 20316.2 ms; ack p99 0.00 ms; missing 0 dup 0 reordered 0

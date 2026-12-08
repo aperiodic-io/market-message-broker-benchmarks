@@ -1,0 +1,146 @@
+2026/12/07 23:38:50 producer batching: linger=0s batch_bytes=1048576 batch_records=1 (NATS ignores these and publishes individual messages)
+2026/12/07 23:38:59 generated 3914828 messages into /cache/v2-binary-binance-usdm-2025-10-10-s1-w1-m1-t1760130660000-seed1.mdb in 8s
+2026/12/07 23:38:59 iggy: 50 symbols, 4 shards, 2 consumers, 1+1 minutes, scale 1.00, starting
+2026/12/07 23:39:09 adapter batches (last 10 s): 4732 records/s, 4732 batches/s, 1.00 records per batch; total 47323 records in 47323 batches, max 1 records per batch
+2026/12/07 23:39:19 adapter batches (last 10 s): 5414 records/s, 5414 batches/s, 1.00 records per batch; total 101469 records in 101469 batches, max 1 records per batch
+2026/12/07 23:39:29 adapter batches (last 10 s): 5070 records/s, 5070 batches/s, 1.00 records per batch; total 152177 records in 152177 batches, max 1 records per batch
+2026/12/07 23:39:29   t=  27s produced=191757 consumed[0]=153223 lag=38534
+2026/12/07 23:39:39 adapter batches (last 10 s): 4754 records/s, 4754 batches/s, 1.00 records per batch; total 199720 records in 199720 batches, max 1 records per batch
+2026/12/07 23:39:49 adapter batches (last 10 s): 4545 records/s, 4545 batches/s, 1.00 records per batch; total 245170 records in 245170 batches, max 1 records per batch
+2026/12/07 23:39:59 adapter batches (last 10 s): 4685 records/s, 4685 batches/s, 1.00 records per batch; total 292027 records in 292027 batches, max 1 records per batch
+2026/12/07 23:39:59   t=  57s produced=318618 consumed[0]=293228 lag=25390
+2026/12/07 23:40:09 adapter batches (last 10 s): 4308 records/s, 4308 batches/s, 1.00 records per batch; total 335112 records in 335112 batches, max 1 records per batch
+2026/12/07 23:40:19 adapter batches (last 10 s): 4409 records/s, 4409 batches/s, 1.00 records per batch; total 379205 records in 379205 batches, max 1 records per batch
+2026/12/07 23:40:29 adapter batches (last 10 s): 4328 records/s, 4328 batches/s, 1.00 records per batch; total 422490 records in 422490 batches, max 1 records per batch
+2026/12/07 23:40:29   t=  87s produced=443817 consumed[0]=423489 lag=20328
+2026/12/07 23:40:39 adapter batches (last 10 s): 4720 records/s, 4720 batches/s, 1.00 records per batch; total 469698 records in 469698 batches, max 1 records per batch
+2026/12/07 23:40:49 adapter batches (last 10 s): 4600 records/s, 4600 batches/s, 1.00 records per batch; total 515699 records in 515699 batches, max 1 records per batch
+2026/12/07 23:40:59 adapter batches (last 10 s): 4488 records/s, 4488 batches/s, 1.00 records per batch; total 560585 records in 560585 batches, max 1 records per batch
+2026/12/07 23:40:59   t= 117s produced=580582 consumed[0]=561516 lag=19066
+2026/12/07 23:41:09 adapter batches (last 10 s): 4280 records/s, 4280 batches/s, 1.00 records per batch; total 603386 records in 603386 batches, max 1 records per batch
+2026/12/07 23:41:19 adapter batches (last 10 s): 4410 records/s, 4410 batches/s, 1.00 records per batch; total 647486 records in 647486 batches, max 1 records per batch
+2026/12/07 23:41:29 adapter batches (last 10 s): 4118 records/s, 4118 batches/s, 1.00 records per batch; total 688672 records in 688672 batches, max 1 records per batch
+2026/12/07 23:41:29   t= 147s produced=706056 consumed[0]=689577 lag=16479
+2026/12/07 23:41:39 adapter batches (last 10 s): 4564 records/s, 4564 batches/s, 1.00 records per batch; total 734312 records in 734312 batches, max 1 records per batch
+2026/12/07 23:41:49 adapter batches (last 10 s): 4261 records/s, 4261 batches/s, 1.00 records per batch; total 776924 records in 776924 batches, max 1 records per batch
+2026/12/07 23:41:59 adapter batches (last 10 s): 4519 records/s, 4519 batches/s, 1.00 records per batch; total 822119 records in 822119 batches, max 1 records per batch
+2026/12/07 23:41:59   t= 177s produced=839544 consumed[0]=823097 lag=16447
+2026/12/07 23:42:09 adapter batches (last 10 s): 4155 records/s, 4155 batches/s, 1.00 records per batch; total 863676 records in 863676 batches, max 1 records per batch
+2026/12/07 23:42:19 adapter batches (last 10 s): 4374 records/s, 4374 batches/s, 1.00 records per batch; total 907421 records in 907421 batches, max 1 records per batch
+2026/12/07 23:42:29 adapter batches (last 10 s): 4485 records/s, 4485 batches/s, 1.00 records per batch; total 952274 records in 952274 batches, max 1 records per batch
+2026/12/07 23:42:29   t= 207s produced=969692 consumed[0]=953227 lag=16465
+2026/12/07 23:42:39 adapter batches (last 10 s): 4273 records/s, 4273 batches/s, 1.00 records per batch; total 995011 records in 995011 batches, max 1 records per batch
+2026/12/07 23:42:49 adapter batches (last 10 s): 4172 records/s, 4172 batches/s, 1.00 records per batch; total 1036731 records in 1036731 batches, max 1 records per batch
+2026/12/07 23:42:59 adapter batches (last 10 s): 4462 records/s, 4462 batches/s, 1.00 records per batch; total 1081351 records in 1081351 batches, max 1 records per batch
+2026/12/07 23:42:59   t= 237s produced=1098979 consumed[0]=1082409 lag=16570
+2026/12/07 23:43:09 adapter batches (last 10 s): 3884 records/s, 3884 batches/s, 1.00 records per batch; total 1120193 records in 1120193 batches, max 1 records per batch
+2026/12/07 23:43:19 adapter batches (last 10 s): 3712 records/s, 3712 batches/s, 1.00 records per batch; total 1157317 records in 1157317 batches, max 1 records per batch
+2026/12/07 23:43:29 adapter batches (last 10 s): 3878 records/s, 3878 batches/s, 1.00 records per batch; total 1196099 records in 1196099 batches, max 1 records per batch
+2026/12/07 23:43:29   t= 267s produced=1214370 consumed[0]=1197121 lag=17249
+2026/12/07 23:43:39 adapter batches (last 10 s): 3858 records/s, 3858 batches/s, 1.00 records per batch; total 1234687 records in 1234687 batches, max 1 records per batch
+2026/12/07 23:43:49 adapter batches (last 10 s): 3640 records/s, 3640 batches/s, 1.00 records per batch; total 1271093 records in 1271093 batches, max 1 records per batch
+2026/12/07 23:43:59 adapter batches (last 10 s): 4217 records/s, 4217 batches/s, 1.00 records per batch; total 1313267 records in 1313267 batches, max 1 records per batch
+2026/12/07 23:43:59   t= 297s produced=1331000 consumed[0]=1314413 lag=16587
+2026/12/07 23:44:09 adapter batches (last 10 s): 3826 records/s, 3826 batches/s, 1.00 records per batch; total 1351527 records in 1351527 batches, max 1 records per batch
+2026/12/07 23:44:19 adapter batches (last 10 s): 3917 records/s, 3917 batches/s, 1.00 records per batch; total 1390697 records in 1390697 batches, max 1 records per batch
+2026/12/07 23:44:29 adapter batches (last 10 s): 3834 records/s, 3834 batches/s, 1.00 records per batch; total 1429040 records in 1429040 batches, max 1 records per batch
+2026/12/07 23:44:29   t= 327s produced=1448247 consumed[0]=1429941 lag=18306
+2026/12/07 23:44:39 adapter batches (last 10 s): 4018 records/s, 4018 batches/s, 1.00 records per batch; total 1469222 records in 1469222 batches, max 1 records per batch
+2026/12/07 23:44:49 adapter batches (last 10 s): 4038 records/s, 4038 batches/s, 1.00 records per batch; total 1509608 records in 1509608 batches, max 1 records per batch
+2026/12/07 23:44:59 adapter batches (last 10 s): 3914 records/s, 3914 batches/s, 1.00 records per batch; total 1548757 records in 1548757 batches, max 1 records per batch
+2026/12/07 23:44:59   t= 357s produced=1566300 consumed[0]=1549820 lag=16480
+2026/12/07 23:45:09 adapter batches (last 10 s): 3559 records/s, 3559 batches/s, 1.00 records per batch; total 1584352 records in 1584352 batches, max 1 records per batch
+2026/12/07 23:45:19 adapter batches (last 10 s): 3830 records/s, 3830 batches/s, 1.00 records per batch; total 1622660 records in 1622660 batches, max 1 records per batch
+2026/12/07 23:45:29 adapter batches (last 10 s): 4464 records/s, 4464 batches/s, 1.00 records per batch; total 1667300 records in 1667300 batches, max 1 records per batch
+2026/12/07 23:45:29   t= 387s produced=1686512 consumed[0]=1668262 lag=18250
+2026/12/07 23:45:39 adapter batches (last 10 s): 3558 records/s, 3558 batches/s, 1.00 records per batch; total 1702889 records in 1702889 batches, max 1 records per batch
+2026/12/07 23:45:49 adapter batches (last 10 s): 3434 records/s, 3434 batches/s, 1.00 records per batch; total 1737234 records in 1737234 batches, max 1 records per batch
+2026/12/07 23:45:59 adapter batches (last 10 s): 3576 records/s, 3576 batches/s, 1.00 records per batch; total 1772995 records in 1772995 batches, max 1 records per batch
+2026/12/07 23:45:59   t= 417s produced=1791282 consumed[0]=1773920 lag=17362
+2026/12/07 23:46:09 adapter batches (last 10 s): 3506 records/s, 3506 batches/s, 1.00 records per batch; total 1808055 records in 1808055 batches, max 1 records per batch
+2026/12/07 23:46:19 adapter batches (last 10 s): 4308 records/s, 4308 batches/s, 1.00 records per batch; total 1851137 records in 1851137 batches, max 1 records per batch
+2026/12/07 23:46:29 adapter batches (last 10 s): 3844 records/s, 3844 batches/s, 1.00 records per batch; total 1889577 records in 1889577 batches, max 1 records per batch
+2026/12/07 23:46:29   t= 447s produced=1907876 consumed[0]=1890505 lag=17371
+2026/12/07 23:46:39 adapter batches (last 10 s): 3629 records/s, 3629 batches/s, 1.00 records per batch; total 1925875 records in 1925875 batches, max 1 records per batch
+2026/12/07 23:46:49 adapter batches (last 10 s): 4044 records/s, 4044 batches/s, 1.00 records per batch; total 1966320 records in 1966320 batches, max 1 records per batch
+2026/12/07 23:46:59 adapter batches (last 10 s): 4046 records/s, 4046 batches/s, 1.00 records per batch; total 2006784 records in 2006784 batches, max 1 records per batch
+2026/12/07 23:46:59   t= 477s produced=2025424 consumed[0]=2007685 lag=17739
+2026/12/07 23:47:09 adapter batches (last 10 s): 3657 records/s, 3657 batches/s, 1.00 records per batch; total 2043354 records in 2043354 batches, max 1 records per batch
+2026/12/07 23:47:19 adapter batches (last 10 s): 3865 records/s, 3865 batches/s, 1.00 records per batch; total 2082009 records in 2082009 batches, max 1 records per batch
+2026/12/07 23:47:29 adapter batches (last 10 s): 3975 records/s, 3975 batches/s, 1.00 records per batch; total 2121761 records in 2121761 batches, max 1 records per batch
+2026/12/07 23:47:29   t= 507s produced=2138989 consumed[0]=2122561 lag=16428
+2026/12/07 23:47:39 adapter batches (last 10 s): 4105 records/s, 4105 batches/s, 1.00 records per batch; total 2162812 records in 2162812 batches, max 1 records per batch
+2026/12/07 23:47:49 adapter batches (last 10 s): 3635 records/s, 3635 batches/s, 1.00 records per batch; total 2199170 records in 2199170 batches, max 1 records per batch
+2026/12/07 23:47:59 adapter batches (last 10 s): 3559 records/s, 3559 batches/s, 1.00 records per batch; total 2234768 records in 2234768 batches, max 1 records per batch
+2026/12/07 23:47:59   t= 537s produced=2251849 consumed[0]=2235450 lag=16399
+2026/12/07 23:48:09 adapter batches (last 10 s): 3846 records/s, 3846 batches/s, 1.00 records per batch; total 2273234 records in 2273234 batches, max 1 records per batch
+2026/12/07 23:48:19 adapter batches (last 10 s): 4027 records/s, 4027 batches/s, 1.00 records per batch; total 2313506 records in 2313506 batches, max 1 records per batch
+2026/12/07 23:48:29 adapter batches (last 10 s): 4205 records/s, 4205 batches/s, 1.00 records per batch; total 2355565 records in 2355565 batches, max 1 records per batch
+2026/12/07 23:48:29   t= 567s produced=2373289 consumed[0]=2356394 lag=16895
+2026/12/07 23:48:39 adapter batches (last 10 s): 4011 records/s, 4011 batches/s, 1.00 records per batch; total 2395676 records in 2395676 batches, max 1 records per batch
+2026/12/07 23:48:49 adapter batches (last 10 s): 3866 records/s, 3866 batches/s, 1.00 records per batch; total 2434336 records in 2434336 batches, max 1 records per batch
+2026/12/07 23:48:59 adapter batches (last 10 s): 4029 records/s, 4029 batches/s, 1.00 records per batch; total 2474629 records in 2474629 batches, max 1 records per batch
+2026/12/07 23:48:59   t= 597s produced=2491924 consumed[0]=2475403 lag=16521
+2026/12/07 23:49:09 adapter batches (last 10 s): 3907 records/s, 3907 batches/s, 1.00 records per batch; total 2513705 records in 2513705 batches, max 1 records per batch
+2026/12/07 23:49:19 adapter batches (last 10 s): 3648 records/s, 3648 batches/s, 1.00 records per batch; total 2550194 records in 2550194 batches, max 1 records per batch
+2026/12/07 23:49:29 adapter batches (last 10 s): 3966 records/s, 3966 batches/s, 1.00 records per batch; total 2589859 records in 2589859 batches, max 1 records per batch
+2026/12/07 23:49:29   t= 627s produced=2607620 consumed[0]=2590574 lag=17046
+2026/12/07 23:49:39 adapter batches (last 10 s): 3687 records/s, 3687 batches/s, 1.00 records per batch; total 2626729 records in 2626729 batches, max 1 records per batch
+2026/12/07 23:49:49 adapter batches (last 10 s): 3977 records/s, 3977 batches/s, 1.00 records per batch; total 2666506 records in 2666506 batches, max 1 records per batch
+2026/12/07 23:49:59 adapter batches (last 10 s): 3720 records/s, 3720 batches/s, 1.00 records per batch; total 2703713 records in 2703713 batches, max 1 records per batch
+2026/12/07 23:49:59   t= 657s produced=2721168 consumed[0]=2704651 lag=16517
+2026/12/07 23:50:09 adapter batches (last 10 s): 3612 records/s, 3612 batches/s, 1.00 records per batch; total 2739842 records in 2739842 batches, max 1 records per batch
+2026/12/07 23:50:19 adapter batches (last 10 s): 3784 records/s, 3784 batches/s, 1.00 records per batch; total 2777687 records in 2777687 batches, max 1 records per batch
+2026/12/07 23:50:29 adapter batches (last 10 s): 3609 records/s, 3609 batches/s, 1.00 records per batch; total 2813783 records in 2813783 batches, max 1 records per batch
+2026/12/07 23:50:29   t= 687s produced=2830950 consumed[0]=2814555 lag=16395
+2026/12/07 23:50:39 adapter batches (last 10 s): 3900 records/s, 3900 batches/s, 1.00 records per batch; total 2852786 records in 2852786 batches, max 1 records per batch
+2026/12/07 23:50:49 adapter batches (last 10 s): 3853 records/s, 3853 batches/s, 1.00 records per batch; total 2891319 records in 2891319 batches, max 1 records per batch
+2026/12/07 23:50:59 adapter batches (last 10 s): 3359 records/s, 3359 batches/s, 1.00 records per batch; total 2924917 records in 2924917 batches, max 1 records per batch
+2026/12/07 23:50:59   t= 717s produced=2942349 consumed[0]=2925959 lag=16390
+2026/12/07 23:51:09 adapter batches (last 10 s): 3616 records/s, 3616 batches/s, 1.00 records per batch; total 2961081 records in 2961081 batches, max 1 records per batch
+2026/12/07 23:51:19 adapter batches (last 10 s): 3908 records/s, 3908 batches/s, 1.00 records per batch; total 3000164 records in 3000164 batches, max 1 records per batch
+2026/12/07 23:51:29 adapter batches (last 10 s): 3844 records/s, 3844 batches/s, 1.00 records per batch; total 3038609 records in 3038609 batches, max 1 records per batch
+2026/12/07 23:51:29   t= 747s produced=3056445 consumed[0]=3039528 lag=16917
+2026/12/07 23:51:39 adapter batches (last 10 s): 4055 records/s, 4055 batches/s, 1.00 records per batch; total 3079163 records in 3079163 batches, max 1 records per batch
+2026/12/07 23:51:49 adapter batches (last 10 s): 3834 records/s, 3834 batches/s, 1.00 records per batch; total 3117506 records in 3117506 batches, max 1 records per batch
+2026/12/07 23:51:59 adapter batches (last 10 s): 3978 records/s, 3978 batches/s, 1.00 records per batch; total 3157286 records in 3157286 batches, max 1 records per batch
+2026/12/07 23:51:59   t= 777s produced=3174464 consumed[0]=3158067 lag=16397
+2026/12/07 23:52:09 adapter batches (last 10 s): 3653 records/s, 3653 batches/s, 1.00 records per batch; total 3193821 records in 3193821 batches, max 1 records per batch
+2026/12/07 23:52:19 adapter batches (last 10 s): 3763 records/s, 3763 batches/s, 1.00 records per batch; total 3231458 records in 3231458 batches, max 1 records per batch
+2026/12/07 23:52:29 adapter batches (last 10 s): 3940 records/s, 3940 batches/s, 1.00 records per batch; total 3270864 records in 3270864 batches, max 1 records per batch
+2026/12/07 23:52:29   t= 807s produced=3288455 consumed[0]=3271700 lag=16755
+2026/12/07 23:52:39 adapter batches (last 10 s): 4045 records/s, 4045 batches/s, 1.00 records per batch; total 3311314 records in 3311314 batches, max 1 records per batch
+2026/12/07 23:52:49 adapter batches (last 10 s): 3945 records/s, 3945 batches/s, 1.00 records per batch; total 3350764 records in 3350764 batches, max 1 records per batch
+2026/12/07 23:52:59 adapter batches (last 10 s): 3902 records/s, 3902 batches/s, 1.00 records per batch; total 3389791 records in 3389791 batches, max 1 records per batch
+2026/12/07 23:52:59   t= 837s produced=3407975 consumed[0]=3390756 lag=17219
+2026/12/07 23:53:09 adapter batches (last 10 s): 3981 records/s, 3981 batches/s, 1.00 records per batch; total 3429601 records in 3429601 batches, max 1 records per batch
+2026/12/07 23:53:19 adapter batches (last 10 s): 3686 records/s, 3686 batches/s, 1.00 records per batch; total 3466469 records in 3466469 batches, max 1 records per batch
+2026/12/07 23:53:29 adapter batches (last 10 s): 3454 records/s, 3454 batches/s, 1.00 records per batch; total 3501015 records in 3501015 batches, max 1 records per batch
+2026/12/07 23:53:29   t= 867s produced=3519118 consumed[0]=3501887 lag=17231
+2026/12/07 23:53:39 adapter batches (last 10 s): 3857 records/s, 3857 batches/s, 1.00 records per batch; total 3539587 records in 3539587 batches, max 1 records per batch
+2026/12/07 23:53:49 adapter batches (last 10 s): 4117 records/s, 4117 batches/s, 1.00 records per batch; total 3580762 records in 3580762 batches, max 1 records per batch
+2026/12/07 23:53:59 adapter batches (last 10 s): 4286 records/s, 4286 batches/s, 1.00 records per batch; total 3623623 records in 3623623 batches, max 1 records per batch
+2026/12/07 23:53:59   t= 897s produced=3641175 consumed[0]=3624633 lag=16542
+2026/12/07 23:54:09 adapter batches (last 10 s): 3978 records/s, 3978 batches/s, 1.00 records per batch; total 3663412 records in 3663412 batches, max 1 records per batch
+2026/12/07 23:54:19 adapter batches (last 10 s): 3900 records/s, 3900 batches/s, 1.00 records per batch; total 3702413 records in 3702413 batches, max 1 records per batch
+2026/12/07 23:54:29 adapter batches (last 10 s): 4281 records/s, 4281 batches/s, 1.00 records per batch; total 3745231 records in 3745231 batches, max 1 records per batch
+2026/12/07 23:54:29   t= 927s produced=3763930 consumed[0]=3746317 lag=17613
+2026/12/07 23:54:39 adapter batches (last 10 s): 4132 records/s, 4132 batches/s, 1.00 records per batch; total 3786554 records in 3786554 batches, max 1 records per batch
+2026/12/07 23:54:49 adapter batches (last 10 s): 3818 records/s, 3818 batches/s, 1.00 records per batch; total 3824742 records in 3824742 batches, max 1 records per batch
+2026/12/07 23:54:59 adapter batches (last 10 s): 3956 records/s, 3956 batches/s, 1.00 records per batch; total 3864311 records in 3864311 batches, max 1 records per batch
+2026/12/07 23:54:59   t= 957s produced=3881999 consumed[0]=3865146 lag=16853
+2026/12/07 23:55:09 adapter batches (last 10 s): 3477 records/s, 3477 batches/s, 1.00 records per batch; total 3899084 records in 3899084 batches, max 1 records per batch
+2026/12/07 23:55:19 adapter batches (last 10 s): 821 records/s, 821 batches/s, 1.00 records per batch; total 3907303 records in 3907303 batches, max 1 records per batch
+2026/12/07 23:55:28 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/5: request outcome unknown; it may have applied (1 errors)
+2026/12/07 23:55:28 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/1: request outcome unknown; it may have applied (1 errors)
+2026/12/07 23:55:28 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/1: request outcome unknown; it may have applied (1 errors)
+2026/12/07 23:55:28 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/0: request outcome unknown; it may have applied (1 errors)
+2026/12/07 23:55:28 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/4: request outcome unknown; it may have applied (1 errors)
+2026/12/07 23:55:28 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/2: request outcome unknown; it may have applied (1 errors)
+2026/12/07 23:55:28 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/5: request outcome unknown; it may have applied (1 errors)
+2026/12/07 23:55:28 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/3: request outcome unknown; it may have applied (1 errors)
+2026/12/07 23:55:28 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/0: request outcome unknown; it may have applied (1 errors)
+2026/12/07 23:55:28 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/4: unauthenticated (1 errors)
+2026/12/07 23:55:28 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/3: unauthenticated (1 errors)
+2026/12/07 23:55:28 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/2: unauthenticated (1 errors)
+2026/12/07 23:55:28 unbatched/binary-unified/iggy-x1: 46605 msg/s avg (peak 56963/s), e2e p50 517734.40 ms p99 600309.76 ms p99.9 600309.76 ms max 600309.8 ms; ack p99 600309.76 ms; missing 0 dup 0 reordered 0

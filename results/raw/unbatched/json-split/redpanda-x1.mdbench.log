@@ -1,0 +1,36 @@
+2026/12/08 00:56:28 producer batching: linger=0s batch_bytes=1048576 batch_records=1 (NATS ignores these and publishes individual messages)
+2026/12/08 00:56:42 generated 3914828 messages into /cache/v2-json-binance-usdm-2025-10-10-s1-w1-m1-t1760130660000-seed1.mdb in 10s
+2026/12/08 00:56:42 redpanda: 50 symbols, 4 shards, 2 consumers, 1+1 minutes, scale 1.00, starting
+2026/12/08 00:56:52 kafka batches (last 10 s): 11231 records/s, 6945 produce requests/s, 11231 batches/s, 1.00 records per batch, 1.6 batches per request; total 112319 records in 112319 batches, max 1 records per batch
+2026/12/08 00:57:02 kafka batches (last 10 s): 16021 records/s, 10130 produce requests/s, 16021 batches/s, 1.00 records per batch, 1.6 batches per request; total 272537 records in 272537 batches, max 1 records per batch
+2026/12/08 00:57:12 kafka batches (last 10 s): 15505 records/s, 9727 produce requests/s, 15505 batches/s, 1.00 records per batch, 1.6 batches per request; total 427590 records in 427590 batches, max 1 records per batch
+2026/12/08 00:57:12   t=  27s produced=497960 consumed[0]=427611 lag=70349
+2026/12/08 00:57:22 kafka batches (last 10 s): 14395 records/s, 8783 produce requests/s, 14395 batches/s, 1.00 records per batch, 1.6 batches per request; total 571548 records in 571548 batches, max 1 records per batch
+2026/12/08 00:57:32 kafka batches (last 10 s): 16220 records/s, 8366 produce requests/s, 16220 batches/s, 1.00 records per batch, 1.9 batches per request; total 733750 records in 733750 batches, max 1 records per batch
+2026/12/08 00:57:42 kafka batches (last 10 s): 16092 records/s, 8563 produce requests/s, 16092 batches/s, 1.00 records per batch, 1.9 batches per request; total 894674 records in 894674 batches, max 1 records per batch
+2026/12/08 00:57:42   t=  57s produced=1058674 consumed[0]=894715 lag=163959
+2026/12/08 00:57:52 kafka batches (last 10 s): 18724 records/s, 8572 produce requests/s, 18724 batches/s, 1.00 records per batch, 2.2 batches per request; total 1081923 records in 1081923 batches, max 1 records per batch
+2026/12/08 00:58:02 kafka batches (last 10 s): 19180 records/s, 8243 produce requests/s, 19180 batches/s, 1.00 records per batch, 2.3 batches per request; total 1273729 records in 1273729 batches, max 1 records per batch
+2026/12/08 00:58:12 kafka batches (last 10 s): 19030 records/s, 8111 produce requests/s, 19030 batches/s, 1.00 records per batch, 2.3 batches per request; total 1464038 records in 1464038 batches, max 1 records per batch
+2026/12/08 00:58:12   t=  87s produced=2371906 consumed[0]=1464065 lag=907841
+2026/12/08 00:58:22 kafka batches (last 10 s): 19316 records/s, 8244 produce requests/s, 19316 batches/s, 1.00 records per batch, 2.3 batches per request; total 1657200 records in 1657200 batches, max 1 records per batch
+2026/12/08 00:58:32 kafka batches (last 10 s): 19990 records/s, 8562 produce requests/s, 19990 batches/s, 1.00 records per batch, 2.3 batches per request; total 1857101 records in 1857101 batches, max 1 records per batch
+2026/12/08 00:58:42 kafka batches (last 10 s): 19105 records/s, 8118 produce requests/s, 19105 batches/s, 1.00 records per batch, 2.4 batches per request; total 2048152 records in 2048152 batches, max 1 records per batch
+2026/12/08 00:58:42   t= 117s produced=3772157 consumed[0]=2048174 lag=1723983
+2026/12/08 00:58:52 kafka batches (last 10 s): 17164 records/s, 7958 produce requests/s, 17164 batches/s, 1.00 records per batch, 2.2 batches per request; total 2219799 records in 2219799 batches, max 1 records per batch
+2026/12/08 00:59:02 kafka batches (last 10 s): 16222 records/s, 8483 produce requests/s, 16222 batches/s, 1.00 records per batch, 1.9 batches per request; total 2382024 records in 2382024 batches, max 1 records per batch
+2026/12/08 00:59:12 kafka batches (last 10 s): 17164 records/s, 9427 produce requests/s, 17164 batches/s, 1.00 records per batch, 1.8 batches per request; total 2553671 records in 2553671 batches, max 1 records per batch
+2026/12/08 00:59:22 kafka batches (last 10 s): 16565 records/s, 8871 produce requests/s, 16565 batches/s, 1.00 records per batch, 1.9 batches per request; total 2719330 records in 2719330 batches, max 1 records per batch
+2026/12/08 00:59:32 kafka batches (last 10 s): 15553 records/s, 9490 produce requests/s, 15553 batches/s, 1.00 records per batch, 1.6 batches per request; total 2874863 records in 2874863 batches, max 1 records per batch
+2026/12/08 00:59:42 kafka batches (last 10 s): 14387 records/s, 10446 produce requests/s, 14387 batches/s, 1.00 records per batch, 1.4 batches per request; total 3018734 records in 3018734 batches, max 1 records per batch
+2026/12/08 00:59:52 kafka batches (last 10 s): 13436 records/s, 10413 produce requests/s, 13436 batches/s, 1.00 records per batch, 1.3 batches per request; total 3153102 records in 3153102 batches, max 1 records per batch
+2026/12/08 01:00:02 kafka batches (last 10 s): 11879 records/s, 9579 produce requests/s, 11879 batches/s, 1.00 records per batch, 1.2 batches per request; total 3271899 records in 3271899 batches, max 1 records per batch
+2026/12/08 01:00:12 kafka batches (last 10 s): 8750 records/s, 7924 produce requests/s, 8750 batches/s, 1.00 records per batch, 1.1 batches per request; total 3359408 records in 3359408 batches, max 1 records per batch
+2026/12/08 01:00:22 kafka batches (last 10 s): 7824 records/s, 7823 produce requests/s, 7824 batches/s, 1.00 records per batch, 1.0 batches per request; total 3437650 records in 3437650 batches, max 1 records per batch
+2026/12/08 01:00:32 kafka batches (last 10 s): 7614 records/s, 7614 produce requests/s, 7614 batches/s, 1.00 records per batch, 1.0 batches per request; total 3513791 records in 3513791 batches, max 1 records per batch
+2026/12/08 01:00:42 kafka batches (last 10 s): 7723 records/s, 7722 produce requests/s, 7723 batches/s, 1.00 records per batch, 1.0 batches per request; total 3591026 records in 3591026 batches, max 1 records per batch
+2026/12/08 01:00:52 kafka batches (last 10 s): 5570 records/s, 5571 produce requests/s, 5570 batches/s, 1.00 records per batch, 1.0 batches per request; total 3646734 records in 3646734 batches, max 1 records per batch
+2026/12/08 01:01:02 kafka batches (last 10 s): 5506 records/s, 5506 produce requests/s, 5506 batches/s, 1.00 records per batch, 1.0 batches per request; total 3701800 records in 3701800 batches, max 1 records per batch
+2026/12/08 01:01:12 kafka batches (last 10 s): 5637 records/s, 5637 produce requests/s, 5637 batches/s, 1.00 records per batch, 1.0 batches per request; total 3758173 records in 3758173 batches, max 1 records per batch
+2026/12/08 01:01:22 kafka batches (last 10 s): 4101 records/s, 4101 produce requests/s, 4101 batches/s, 1.00 records per batch, 1.0 batches per request; total 3799192 records in 3799192 batches, max 1 records per batch
+2026/12/08 01:01:27 unbatched/json-split/redpanda-x1: 46605 msg/s avg (peak 56963/s), e2e p50 48988.16 ms p99 162136.06 ms p99.9 165675.01 ms max 166199.3 ms; ack p99 162136.06 ms; missing 0 dup 0 reordered 0
