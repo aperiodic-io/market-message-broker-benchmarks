@@ -1,16 +1,16 @@
-2026/12/08 05:55:56 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
-2026/12/08 05:55:56 fibre: 50 symbols, 8 shards, 2 consumers, 1+5 minutes, saturating, 200000 in flight, starting
-2026/12/08 05:56:26   t=  27s produced=14616061 consumed[0]=14480069 lag=135992
-2026/12/08 05:56:56   t=  57s produced=32614439 consumed[0]=32477202 lag=137237
-2026/12/08 05:57:26   t=  87s produced=49315480 consumed[0]=49189246 lag=126234
-2026/12/08 05:57:56   t= 117s produced=67598193 consumed[0]=67486738 lag=111455
-2026/12/08 05:58:26   t= 147s produced=83857161 consumed[0]=83744329 lag=112832
-2026/12/08 05:58:56   t= 177s produced=101493983 consumed[0]=101418056 lag=75927
-2026/12/08 05:59:26   t= 207s produced=118727644 consumed[0]=118576392 lag=151252
-2026/12/08 05:59:56   t= 237s produced=135794618 consumed[0]=135715987 lag=78631
-2026/12/08 06:00:26   t= 267s produced=152810598 consumed[0]=152654680 lag=155918
-2026/12/08 06:00:56   t= 297s produced=169930089 consumed[0]=169763371 lag=166718
-2026/12/08 06:01:26   t= 327s produced=187877487 consumed[0]=187761697 lag=115790
-2026/12/08 06:01:56   t= 357s produced=204422368 consumed[0]=204251872 lag=170496
-2026/12/08 06:01:59 saturate/fibre-r3: saturated: 572991 msg/s acked (121.2 MB/s; seconds from 438074 to 830403), 572920 msg/s delivered; e2e p50 229.6 ms p99 515.6 ms; missing 0
-2026/12/08 06:01:59 replay: context canceled
+2026/12/09 20:51:47 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/09 20:51:47 fibre: 50 symbols, 8 shards, 2 consumers, 1+5 minutes, saturating, 200000 in flight, starting
+2026/12/09 20:52:17   t=  27s produced=24414000 consumed[0]=24238362 lag=175638
+2026/12/09 20:52:47   t=  57s produced=45480245 consumed[0]=45298371 lag=181874
+2026/12/09 20:53:17   t=  87s produced=67520474 consumed[0]=67378883 lag=141591
+2026/12/09 20:53:47   t= 117s produced=88248538 consumed[0]=88051176 lag=197362
+2026/12/09 20:54:17   t= 147s produced=109430193 consumed[0]=109240695 lag=189498
+2026/12/09 20:54:47   t= 177s produced=130389177 consumed[0]=130222000 lag=167177
+2026/12/09 20:55:17   t= 207s produced=150876340 consumed[0]=150709054 lag=167286
+2026/12/09 20:55:47   t= 237s produced=170336539 consumed[0]=170167349 lag=169190
+2026/12/09 20:56:17   t= 267s produced=191069821 consumed[0]=190982970 lag=86851
+2026/12/09 20:56:47   t= 297s produced=210760871 consumed[0]=210560863 lag=200008
+2026/12/09 20:57:17   t= 327s produced=231343824 consumed[0]=231185189 lag=158635
+2026/12/09 20:57:47   t= 357s produced=250933733 consumed[0]=250793525 lag=140208
+2026/12/09 20:57:50 saturate/fibre-r3: saturated: 683808 msg/s acked (144.3 MB/s; seconds from 445628 to 871643), 683784 msg/s delivered; e2e p50 241.0 ms p99 542.7 ms; missing 0
+2026/12/09 20:57:50 replay: context canceled

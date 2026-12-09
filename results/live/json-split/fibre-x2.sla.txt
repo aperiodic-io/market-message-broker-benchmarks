@@ -1,1 +1,1 @@
-/root/market-message-broker-benchmarks/results/live/json-split/fibre-x2.json: PASS p99=7.663ms client_cores=2.418 defects=[0, 0, 0, 0] failed=0
+/root/market-message-broker-benchmarks/results/live/json-split/fibre-x2.json: PASS p99=8.687ms client_cores=2.371 defects=[0, 0, 0, 0] failed=0

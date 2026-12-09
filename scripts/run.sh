@@ -55,6 +55,8 @@ echo "== $label: starting $system" >&2
 "${compose[@]}" up -d >/dev/null
 [ -x "$dir/post-up.sh" ] && "$dir/post-up.sh"
 containers=$("${compose[@]}" ps --format '{{.Name}}' | sort | tr '\n' ' ')
+# which broker build ran, per container: the image reference and the local image id
+broker_images=$(for c in $containers; do docker inspect -f "$c={{.Config.Image}},id={{.Image}}" "$c"; done | tr '\n' ' ')
 if [ "${PIN_THREE_NODES:-0}" = 1 ]; then
   read -ra broker_nodes <<< "$containers"
   if [ "${#broker_nodes[@]}" -eq 3 ]; then
@@ -114,13 +116,14 @@ kill "$sampler" 2>/dev/null || true; sampler=
 kill "$diskwatch" 2>/dev/null || true; diskwatch=
 "${compose[@]}" logs --no-color > "$root/results/raw/$label.log" 2>&1 || true
 python3 "$root/scripts/merge_resources.py" "$work/result.json" "$work/resources.csv" "$root/results/$label.json"
-python3 - "$root/results/$label.json" "${NETEM_US:-0}" "${BENCH_CPUS:-3}" "${PIN_THREE_NODES:-0}" <<'PY'
+python3 - "$root/results/$label.json" "${NETEM_US:-0}" "${BENCH_CPUS:-3}" "${PIN_THREE_NODES:-0}" "$broker_images" <<'PY'
 import json, sys
-p, delay, client_cpus, pinned = sys.argv[1:]
+p, delay, client_cpus, pinned, images = sys.argv[1:]
 with open(p) as f: r = json.load(f)
 r["broker_one_way_delay_us"] = int(delay)
 r["client_cpuset"] = client_cpus
 r["pin_three_nodes_requested"] = pinned == "1"
+r["broker_images"] = dict(i.split("=", 1) for i in images.split())
 with open(p, "w") as f: json.dump(r, f, indent=1); f.write("\n")
 PY
 cp "$work/resources.csv" "$root/results/raw/$label.resources.csv"

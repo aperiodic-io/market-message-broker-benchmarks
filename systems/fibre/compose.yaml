@@ -1,9 +1,11 @@
 # Fibre: 3 nodes, every stream on all 3, a batch acknowledged once 2 nodes hold it; write
 # caching (flush_delay_ms 100: fsync within 100 ms, as Kafka-style page-cache durability).
 x-node: &node
-  # Fibre's published image of main at aaf195e (ghcr.io/aperiodic-io/precog:sha-aaf195e9...;
-  # the image keeps its pre-rename name), pinned by digest.
-  image: ${FIBRE_IMAGE:-ghcr.io/aperiodic-io/precog@sha256:64f26bfd479b95759a737ba103644d200ab0493da58148d771acf1cdc17ca733}
+  # Fibre's published image of main at 3d5c518f (aperiodic-io/darkfiber#749, the last change
+  # on the append path), pinned by digest. The product was renamed darkfiber -> neofiber ->
+  # leader0; the image is ghcr.io/aperiodic-io/leader0:sha-3d5c518f43719852f364c063141b414a773da691.
+  # Results before 2026-12-09 used ghcr.io/aperiodic-io/precog@sha256:64f26bfd... (main at aaf195e).
+  image: ${FIBRE_IMAGE:-ghcr.io/aperiodic-io/leader0@sha256:1c19cbb7705cfd17808585957441776c847155eab3519e6dae0d23bd75885bcb}
   user: root
   cpuset: "${BROKER_CPUS:-0-2}"
   mem_limit: 3g
