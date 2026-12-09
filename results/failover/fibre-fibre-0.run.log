@@ -1,28 +1,28 @@
 == failover/fibre-fibre-0: starting fibre
- Network mdb Creating
- Network mdb Creating
- Network mdb Created
- Network mdb Created
- Container fibre-2 Creating
- Container fibre-1 Creating
- Container fibre-0 Creating
- Container fibre-1 Created
- Container fibre-0 Created
- Container fibre-2 Created
- Container fibre-1 Starting
- Container fibre-2 Starting
- Container fibre-0 Starting
- Container fibre-1 Started
- Container fibre-2 Started
- Container fibre-0 Started
-2026/12/07 01:07:02 producer batching: linger=0s batch_bytes=1048576 (NATS publishes individual messages without a client linger)
-2026/12/07 01:07:21 generated 7913400 messages into /cache/v2-json-binance-usdm-2025-10-10-s1-w1-m2-t1760130660000-seed1.mdb in 19s
-2026/12/07 01:07:21 fibre: 50 symbols, 4 shards, 2 consumers, 1+2 minutes, scale 1.00, starting
-2026/12/07 01:07:51   t=  27s produced=498012 consumed[0]=497996 lag=16
-2026/12/07 01:08:21   t=  57s produced=1058725 consumed[0]=1058692 lag=33
-2026/12/07 01:08:51   t=  87s produced=2372005 consumed[0]=2371937 lag=68
-2026/12/07 01:09:21   t= 117s produced=3772270 consumed[0]=3772196 lag=74
-2026/12/07 01:09:51   t= 147s produced=5698920 consumed[0]=5698691 lag=229
-2026/12/07 01:10:21   t= 177s produced=7713979 consumed[0]=7713842 lag=137
-2026/12/07 01:10:24 failover/fibre-fibre-0: 56624 msg/s avg (peak 82384/s), e2e p50 1.31 ms p99 56.03 ms p99.9 85.44 ms max 111.0 ms; ack p99 64.51 ms; missing 0 dup 0 reordered 0
+ Network mdb Creating 
+ Network mdb Creating 
+ Network mdb Created 
+ Network mdb Created 
+ Container fibre-2 Creating 
+ Container fibre-1 Creating 
+ Container fibre-0 Creating 
+ Container fibre-0 Created 
+ Container fibre-1 Created 
+ Container fibre-2 Created 
+ Container fibre-0 Starting 
+ Container fibre-1 Starting 
+ Container fibre-2 Starting 
+ Container fibre-0 Started 
+ Container fibre-1 Started 
+ Container fibre-2 Started 
+2026/12/09 22:58:44 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/09 22:59:03 generated 7913400 messages into /cache/v2-json-binance-usdm-2025-10-10-s1-w1-m2-t1760130660000-seed1.mdb in 20s
+2026/12/09 22:59:03 fibre: 50 symbols, 4 shards, 2 consumers, 1+2 minutes, scale 1.00, starting
+2026/12/09 22:59:33   t=  27s produced=498015 consumed[0]=498001 lag=14
+2026/12/09 23:00:03   t=  57s produced=1058725 consumed[0]=1058686 lag=39
+2026/12/09 23:00:33   t=  87s produced=2372006 consumed[0]=2371955 lag=51
+2026/12/09 23:01:03   t= 117s produced=3772285 consumed[0]=3771449 lag=836
+2026/12/09 23:01:33   t= 147s produced=5698939 consumed[0]=5698810 lag=129
+2026/12/09 23:02:03   t= 177s produced=7713984 consumed[0]=7713858 lag=126
+2026/12/09 23:02:06 failover/fibre-fibre-0: 56624 msg/s avg (peak 82384/s), e2e p50 1.47 ms p99 53.31 ms p99.9 85.69 ms max 118.5 ms; ack p99 60.51 ms; missing 0 dup 0 reordered 0
 == failover/fibre-fibre-0: wrote results/failover/fibre-fibre-0.json
