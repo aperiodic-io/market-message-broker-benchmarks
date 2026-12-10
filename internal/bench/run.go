@@ -183,18 +183,15 @@ func Run(ctx context.Context, d driver.Driver, o Options) (*Result, error) {
 	}
 
 	// Start a little in the future so every subscriber is ready.
-	start := time.Now().Add(3 * time.Second)
-	measureFrom := start.Add(time.Duration(warm) * time.Minute)
+	startNs := nowNs() + 3e9
+	measureFromNs := startNs + int64(warm)*60e9
+	start, measureFrom := unixTime(startNs), unixTime(measureFromNs)
 	cctx, cancelConsumers := context.WithCancel(ctx)
 	defer cancelConsumers()
 	recs := make([]*recorder, o.Consumers)
 	lateReady := make(chan error, 1)
 	for i := range recs {
-		if i == 0 {
-			recs[i] = newRecorder(len(p.Symbols), start, measureFrom, seconds, true)
-		} else {
-			recs[i] = newShardedRecorder(len(p.Symbols), start, measureFrom, seconds)
-		}
+		recs[i] = newRecorder(len(p.Symbols), startNs, measureFromNs, seconds, i == 0)
 		for _, leaf := range recs[i].leaves() {
 			leaf.strictSymbolOrder = o.Unified
 			if o.Saturate {
@@ -241,10 +238,10 @@ func Run(ctx context.Context, d driver.Driver, o Options) (*Result, error) {
 	go func() {
 		defer wg.Done()
 		if o.Saturate {
-			saturate(ctx, producers, feed, stats, start, measureFrom, start.Add(time.Duration(seconds)*time.Second),
+			saturate(ctx, producers, feed, stats, startNs, measureFromNs, startNs+int64(seconds)*1e9,
 				o.InFlight, o.Driver.Partitions, feeds, o.Unified, &produced, &p)
 		} else {
-			pace(ctx, producers, feed, stats, start, measureFrom, o.Driver.Partitions, o.Unified, &produced, &p)
+			pace(ctx, producers, feed, stats, startNs, measureFromNs, o.Driver.Partitions, o.Unified, &produced, &p)
 		}
 	}()
 	progress := time.NewTicker(30 * time.Second)
@@ -295,7 +292,7 @@ loop:
 		caught := true
 		for _, r := range recs {
 			_, u, last := r.snapshot()
-			if u < acked/int64(feeds) && time.Since(last) < 20*time.Second {
+			if u < acked/int64(feeds) && nowNs()-last < 20e9 {
 				caught = false
 			}
 		}
@@ -325,10 +322,8 @@ func trimBars(syms []gen.Symbol, from, to int) []gen.Symbol {
 // not slow the schedule; the time it costs shows up in the latencies, which are measured from
 // the intended time).
 func pace(ctx context.Context, producers []driver.Producer, feed <-chan []gen.Event, stats []*shardStats,
-	start, measureFrom time.Time, partitions int, unified bool, produced *atomic.Int64, p *gen.Profile) {
+	t0, mf int64, partitions int, unified bool, produced *atomic.Int64, p *gen.Profile) {
 	pacerThread()
-	t0 := start.UnixNano()
-	mf := measureFrom.UnixNano()
 	shards := len(producers)
 	noAckTimes := make([]bool, shards)
 	for i, pr := range producers {
@@ -338,20 +333,21 @@ func pace(ctx context.Context, producers []driver.Producer, feed <-chan []gen.Ev
 	for i, s := range p.Symbols {
 		keys[i] = []byte(s.Symbol)
 	}
+	acks := ackPool{t0: t0}
 
 	for evs := range feed {
 		for i := range evs {
 			e := &evs[i]
 			target := t0 + e.At
-			now := time.Now().UnixNano()
+			now := nowNs()
 			// Waking the pacer costs CPU on the client's core: gaps under 50 µs are not slept,
 			// and a message sent early is stamped with its actual send time (below), so
 			// sending early never flatters a system.
 			if target-now > 50_000 {
-				for d := target - time.Now().UnixNano(); d > 0; d = target - time.Now().UnixNano() {
+				for d := target - now; d > 0; d = target - now {
 					preciseSleep(d)
+					now = nowNs()
 				}
-				now = time.Now().UnixNano()
 			}
 			stamp := min(target, now)
 			if ctx.Err() != nil {
@@ -360,39 +356,69 @@ func pace(ctx context.Context, producers []driver.Producer, feed <-chan []gen.Ev
 			shard := int(e.Sym) % shards
 			st := stats[shard]
 			gen.SetSendTime(e.Payload, stamp)
-			late := max(1, (now-target)/1e3)
-			st.mu.Lock()
+			// the pacer's own counters: no lock (read once the pacer has finished)
 			st.sent++
 			st.bytes += int64(len(e.Payload))
 			if s := int(e.At / 1e9); s < len(st.perSec) {
 				st.perSec[s]++
 			}
 			if target >= mf {
-				_ = st.late.RecordValue(min(late, histMax))
+				_ = st.late.RecordValue(min(max(1, (now-target)/1e3), histMax))
 			}
-			st.mu.Unlock()
 			produced.Add(1)
-			recordAck := stamp >= mf && !noAckTimes[shard]
-			producers[shard].Send(driver.Message{Topic: topicIndex(e.Ch, unified), Partition: int(e.Sym) % partitions, Key: keys[e.Sym], Value: e.Payload},
-				func(err error) {
-					ack := max(1, (time.Now().UnixNano()-stamp)/1e3)
-					st.mu.Lock()
-					if err != nil {
-						st.failed++
-						if st.firstErr == nil {
-							st.firstErr = err
-						}
-					} else {
-						st.acked++
-						if recordAck {
-							_ = st.ack.RecordValue(min(ack, histMax))
-						}
-						st.countAck(t0)
-					}
-					st.mu.Unlock()
-				})
+			a := acks.get(st, stamp, stamp >= mf && !noAckTimes[shard])
+			producers[shard].Send(driver.Message{Topic: topicIndex(e.Ch, unified), Partition: int(e.Sym) % partitions, Key: keys[e.Sym], Value: e.Payload}, a.fn)
 		}
 	}
+}
+
+// ack is one message's acknowledgement callback, reused through ackPool so the pacer does not
+// allocate a closure per message (at 500k messages a second that garbage alone forced a
+// collection every few seconds).
+type ack struct {
+	pool   *ackPool
+	st     *shardStats
+	stamp  int64
+	record bool
+	fn     func(error) // a.done, bound once
+}
+
+type ackPool struct {
+	t0   int64
+	pool sync.Pool
+}
+
+func (p *ackPool) get(st *shardStats, stamp int64, record bool) *ack {
+	a, _ := p.pool.Get().(*ack)
+	if a == nil {
+		a = &ack{pool: p}
+		a.fn = a.done
+	}
+	a.st, a.stamp, a.record = st, stamp, record
+	return a
+}
+
+func (a *ack) done(err error) {
+	now := nowNs()
+	st := a.st
+	st.mu.Lock()
+	if err != nil {
+		st.failed++
+		if st.firstErr == nil {
+			st.firstErr = err
+		}
+	} else {
+		st.acked++
+		if a.record {
+			_ = st.ack.RecordValue(min(max(1, (now-a.stamp)/1e3), histMax))
+		}
+		if i := int((now - a.pool.t0) / 1e9); i >= 0 && i < len(st.ackSec) {
+			st.ackSec[i]++
+		}
+	}
+	st.mu.Unlock()
+	a.st = nil
+	a.pool.pool.Put(a)
 }
 
 // latencySample: in saturation runs, latency is recorded for one message in this many.
@@ -401,10 +427,9 @@ const latencySample = 8
 // saturate publishes the messages as fast as the system takes them, with at most inFlight
 // unacknowledged, until stop. Latencies are measured from the actual send time.
 func saturate(ctx context.Context, producers []driver.Producer, feed <-chan []gen.Event, stats []*shardStats,
-	start, measureFrom, stop time.Time, inFlight, partitions, feeds int, unified bool, produced *atomic.Int64, p *gen.Profile) {
+	t0, mf, end int64, inFlight, partitions, feeds int, unified bool, produced *atomic.Int64, p *gen.Profile) {
 	pacerThread()
-	t0, mf, end := start.UnixNano(), measureFrom.UnixNano(), stop.UnixNano()
-	for d := t0 - time.Now().UnixNano(); d > 0; d = t0 - time.Now().UnixNano() {
+	for d := t0 - nowNs(); d > 0; d = t0 - nowNs() {
 		preciseSleep(d)
 	}
 	nprod := len(producers)
@@ -434,7 +459,7 @@ func saturate(ctx context.Context, producers []driver.Producer, feed <-chan []ge
 				return
 			}
 			atomic.AddInt64(&st.acked, 1)
-			if j := int((time.Now().UnixNano() - t0) / 1e9); j >= 0 && j < len(st.ackSec) {
+			if j := int((nowNs() - t0) / 1e9); j >= 0 && j < len(st.ackSec) {
 				atomic.AddInt64(&st.ackSec[j], 1)
 			}
 		}
@@ -445,7 +470,7 @@ func saturate(ctx context.Context, producers []driver.Producer, feed <-chan []ge
 			for flying.Load() >= int64(inFlight) {
 				preciseSleep(20_000)
 			}
-			now := time.Now().UnixNano()
+			now := nowNs()
 			if now >= end || ctx.Err() != nil {
 				return
 			}
@@ -474,7 +499,7 @@ func saturate(ctx context.Context, producers []driver.Producer, feed <-chan []ge
 					done = func(err error) {
 						fast[shard](err)
 						if err == nil {
-							ack := max(1, (time.Now().UnixNano()-stamp)/1e3)
+							ack := max(1, (nowNs()-stamp)/1e3)
 							st.mu.Lock()
 							_ = st.ack.RecordValue(min(ack, histMax))
 							st.mu.Unlock()

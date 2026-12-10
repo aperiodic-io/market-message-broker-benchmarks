@@ -139,6 +139,7 @@ func summarize(o Options, p *gen.Profile, start, measureFrom, end, drained time.
 		SlowConsumer: o.SlowConsumer, SlowDelayNS: int64(o.SlowDelay), LateConsumer: o.LateConsumer, LateAfterNS: int64(o.LateAfter),
 		E2EChannel: map[string]Percentiles{},
 	}
+	timeline := recs[0].mergedSeconds()
 	ack, late := newHist(), newHist()
 	perSec := make([]int64, seconds)
 	ackSec := make([]int64, seconds)
@@ -185,8 +186,8 @@ func summarize(o Options, p *gen.Profile, start, measureFrom, end, drained time.
 		if r.Throughput.AckedMin < 0 || ackSec[i] < r.Throughput.AckedMin {
 			r.Throughput.AckedMin = ackSec[i]
 		}
-		if i < len(recs[0].perSecond) {
-			n := recs[0].perSecond[i].count
+		if i < len(timeline) {
+			n := timeline[i].count
 			delW += n
 			r.Throughput.DeliveredPeak = max(r.Throughput.DeliveredPeak, n)
 		}
@@ -237,10 +238,10 @@ func summarize(o Options, p *gen.Profile, start, measureFrom, end, drained time.
 		var consumer ConsumerResult
 		for _, leaf := range rec.leaves() {
 			leaf.mu.Lock()
-			consumerHist.Merge(leaf.all)
-			if idx+1 != o.SlowConsumer && idx+1 != o.LateConsumer {
-				all.Merge(leaf.all)
-				for i := range chans {
+			for i := range chans {
+				consumerHist.Merge(leaf.perChannel[i])
+				if idx+1 != o.SlowConsumer && idx+1 != o.LateConsumer {
+					all.Merge(leaf.perChannel[i])
 					chans[i].Merge(leaf.perChannel[i])
 				}
 			}
@@ -261,19 +262,17 @@ func summarize(o Options, p *gen.Profile, start, measureFrom, end, drained time.
 		r.E2EChannel[gen.Channel(i).String()] = pct(chans[i])
 	}
 
-	rec := recs[0]
-	rec.mu.Lock()
-	defer rec.mu.Unlock()
-	rec.rollSecond()
-	for s := 0; s < seconds+int(r.DrainSec)+1 && s < len(rec.perSecond); s++ {
-		sec := Second{T: s}
-		if s < len(perSec) {
-			sec.Sent, sec.Acked = perSec[s], ackSec[s]
+	for sec := 0; sec < seconds+int(r.DrainSec)+1 && sec < len(timeline); sec++ {
+		st := Second{T: sec}
+		if sec < len(perSec) {
+			st.Sent, st.Acked = perSec[sec], ackSec[sec]
 		}
-		ss := rec.perSecond[s]
-		sec.Received, sec.P50, sec.P99, sec.Max = ss.count, ss.p50, ss.p99, ss.max
-		r.Timeline = append(r.Timeline, sec)
+		h := &timeline[sec]
+		ms := func(v int64) float64 { return math.Round(float64(v)) / 1e3 }
+		st.Received, st.P50, st.P99, st.Max = h.count, ms(h.quantile(50)), ms(h.quantile(99)), ms(h.max)
+		r.Timeline = append(r.Timeline, st)
 	}
+	perMinute := recs[0].mergedMinutes()
 	best := int64(-1)
 	for m := 0; m < p.TotalMinutes(); m++ {
 		var n int64
@@ -281,7 +280,7 @@ func summarize(o Options, p *gen.Profile, start, measureFrom, end, drained time.
 			n += perSec[s]
 		}
 		mi := Minute{M: m, Sent: n}
-		if h := rec.perMinute[m]; h != nil {
+		if h := perMinute[m]; h != nil {
 			ps := pct(h)
 			mi.P50, mi.P99, mi.P999, mi.Max = ps.P50, ps.P99, ps.P999, ps.Max
 			if m >= p.WarmupMinutes && n > best {
@@ -291,4 +290,43 @@ func summarize(o Options, p *gen.Profile, start, measureFrom, end, drained time.
 		r.Minutes = append(r.Minutes, mi)
 	}
 	return r
+}
+
+// mergedSeconds is the timeline recorder's seconds, every leaf merged.
+func (r *recorder) mergedSeconds() []secHist {
+	var out []secHist
+	for _, l := range r.leaf {
+		l.mu.Lock()
+		if out == nil {
+			out = make([]secHist, len(l.perSecond))
+		}
+		for i, h := range l.perSecond {
+			if h != nil {
+				out[i].merge(h)
+			}
+		}
+		l.mu.Unlock()
+	}
+	return out
+}
+
+// mergedMinutes is the timeline recorder's minutes, every leaf merged (nil where none).
+func (r *recorder) mergedMinutes() []*hdrhistogram.Histogram {
+	var out []*hdrhistogram.Histogram
+	for _, l := range r.leaf {
+		l.mu.Lock()
+		if out == nil {
+			out = make([]*hdrhistogram.Histogram, len(l.perMinute))
+		}
+		for i, h := range l.perMinute {
+			if h != nil {
+				if out[i] == nil {
+					out[i] = newHist()
+				}
+				out[i].Merge(h)
+			}
+		}
+		l.mu.Unlock()
+	}
+	return out
 }

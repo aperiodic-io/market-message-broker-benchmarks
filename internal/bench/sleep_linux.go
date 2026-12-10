@@ -4,6 +4,7 @@ package bench
 
 import (
 	"log"
+	"os"
 	"runtime"
 	"unsafe"
 
@@ -46,3 +47,9 @@ func backgroundThread() {
 	runtime.LockOSThread()
 	_ = unix.Setpriority(unix.PRIO_PROCESS, unix.Gettid(), 19)
 }
+
+// adviseSequential tells the kernel f is read once, front to back (larger read-ahead).
+func adviseSequential(f *os.File) { _ = unix.Fadvise(int(f.Fd()), 0, 0, unix.FADV_SEQUENTIAL) }
+
+// dropCached drops f's pages before offset upto (all of them for 0) from the page cache.
+func dropCached(f *os.File, upto int64) { _ = unix.Fadvise(int(f.Fd()), 0, upto, unix.FADV_DONTNEED) }

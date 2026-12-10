@@ -83,13 +83,15 @@ if [ "${NETEM_US:-0}" != 0 ]; then
   done
 fi
 
+# GOMAXPROCS and GOGC pass through to the client when set (for experiments; unset by default)
 docker run -d --name mdbench --network mdb --cap-add SYS_NICE --cpuset-cpus "${BENCH_CPUS:-3}" --memory 4g \
+  ${GOMAXPROCS:+-e GOMAXPROCS="$GOMAXPROCS"} ${GOGC:+-e GOGC="$GOGC"} \
   -v "$root/bin/mdbench:/usr/local/bin/mdbench:ro" -v "$root/profiles:/profiles:ro" -v "$work:/out" \
   -v "$cache_dir:/cache" \
   public.ecr.aws/docker/library/debian:bookworm-slim \
   mdbench -system "${DRIVER:-$system}" -label "$label" -brokers "$BROKERS" -cache /cache \
   -profile "/profiles/${PROFILE:-binance-usdm-2025-10-10.json}" -out /out/result.json \
-  -opt "linger=${BATCH_LINGER:-0}" -opt "batch_bytes=${BATCH_BYTES:-1048576}" -opt "batch_records=${BATCH_RECORDS:-4096}" ${OPTS:-} $satopts "$@" >/dev/null
+  -opt "linger=${BATCH_LINGER:-0}" -opt "batch_bytes=${BATCH_BYTES:-1048576}" -opt "batch_records=${BATCH_RECORDS:-4096}" ${OPTS:-} $satopts ${CPUPROFILE:+-cpuprofile /out/cpu.prof} "$@" >/dev/null
 (
   while true; do
     available=$(df -Pk "$root" | awk 'NR==2 {print $4}')
@@ -110,6 +112,8 @@ logger=$!
 code=$(timeout "${RUN_TIMEOUT:-2700}" docker wait mdbench) || { docker kill mdbench >/dev/null 2>&1; code=timeout; }
 wait "$logger" 2>/dev/null || true
 cp "$work/mdbench.log" "$root/results/raw/$label.mdbench.log" 2>/dev/null || true
+# CPUPROFILE=1: the client's CPU profile (go tool pprof bin/mdbench <file>)
+[ -z "${CPUPROFILE:-}" ] || cp "$work/cpu.prof" "$root/results/raw/$label.cpu.prof" 2>/dev/null || true
 docker rm mdbench >/dev/null
 [ "$code" = 0 ] || { echo "mdbench failed ($code)" >&2; exit 1; }
 kill "$sampler" 2>/dev/null || true; sampler=

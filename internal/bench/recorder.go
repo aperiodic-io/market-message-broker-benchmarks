@@ -2,8 +2,8 @@ package bench
 
 import (
 	"encoding/binary"
+	"math/bits"
 	"sync"
-	"time"
 
 	"github.com/HdrHistogram/hdrhistogram-go"
 
@@ -18,20 +18,29 @@ const (
 
 func newHist() *hdrhistogram.Histogram { return hdrhistogram.New(histMin, histMax, histSig) }
 
-// recorder is what one consumer saw: end-to-end latencies, and every (symbol, channel,
-// sequence) once, so loss, duplicates and reordering are exact.
+// recorderLeaves is how many independently locked shards (by symbol) a subscriber's recorder
+// has: drivers deliver from several goroutines at once (a partition, stream or subscription
+// each), and one lock per subscriber made them queue behind each other.
+const recorderLeaves = 8
+
+// recorder is what one subscriber saw: end-to-end latencies, and every (symbol, channel,
+// sequence) once, so loss, duplicates and reordering are exact. Its state is split by symbol
+// into leaves with a lock each; the result merges them.
 type recorder struct {
-	children          []*recorder // non-timeline subscribers: symbols are sharded across locks
+	leaf         [recorderLeaves]*leaf
+	start        int64 // unix ns of the run's second 0
+	keepTimeline bool
+}
+
+// leaf holds the symbols i with i % recorderLeaves == its index.
+type leaf struct {
 	mu                sync.Mutex
 	measureFrom       int64 // unix ns: messages intended before this are warm-up
 	start             int64
-	all               *hdrhistogram.Histogram
-	perChannel        [gen.NumChannels]*hdrhistogram.Histogram
-	perSecond         []secondStats           // index: second of the run (by receive time)
-	cur               *hdrhistogram.Histogram // the current second's latencies
-	curSec            int
-	perMinute         []*hdrhistogram.Histogram // by intended send time
-	seen              [][]uint64                // [sym*NumChannels+ch] bitset of sequences
+	perChannel        [gen.NumChannels]*hdrhistogram.Histogram // measured window; merged for the total
+	perSecond         []*secHist                               // [second of the run, by receive time]
+	perMinute         []*hdrhistogram.Histogram                // [minute, by intended send time]
+	seen              [][]uint64                               // [sym*NumChannels+ch] bitset of sequences
 	maxSeq            []uint64
 	maxSymbolSeq      []uint64 // [sym]: across every feed handler
 	maxFeedSeq        []uint64 // [sym*MaxFeeds+feed]: within one feed handler (one publisher)
@@ -43,197 +52,229 @@ type recorder struct {
 	reorderedAcross   int64 // strict symbol order only: behind a later message of its symbol from any publisher
 	malformed         int64
 	bytes             int64
-	lastReceive       time.Time
+	lastReceive       int64 // unix ns
 	keepTimeline      bool
 	sample            uint64 // record latency for 1 message in sample (by sequence number); 0 or 1: all
 }
 
-func newShardedRecorder(symbols int, start, measureFrom time.Time, seconds int) *recorder {
-	r := newRecorder(symbols, start, measureFrom, seconds, false)
-	for i := 0; i < 8; i++ {
-		r.children = append(r.children, newRecorder(symbols, start, measureFrom, seconds, false))
-	}
-	return r
-}
-
-func (r *recorder) leaves() []*recorder {
-	if len(r.children) == 0 {
-		return []*recorder{r}
-	}
-	return r.children
-}
-
-// secondStats summarises one second (a full histogram per second would hold ~250 KB each).
-type secondStats struct {
-	count         int64
-	p50, p99, max float64
-}
-
-func newRecorder(symbols int, start, measureFrom time.Time, seconds int, timeline bool) *recorder {
-	r := &recorder{
-		measureFrom:  measureFrom.UnixNano(),
-		start:        start.UnixNano(),
-		all:          newHist(),
-		seen:         make([][]uint64, symbols*int(gen.NumChannels)),
-		maxSeq:       make([]uint64, symbols*int(gen.NumChannels)),
-		maxSymbolSeq: make([]uint64, symbols),
-		maxFeedSeq:   make([]uint64, symbols*gen.MaxFeeds),
-		perSecond:    make([]secondStats, seconds+600),
-		curSec:       -1,
-		perMinute:    make([]*hdrhistogram.Histogram, seconds/60+2),
-		keepTimeline: timeline,
-		lastReceive:  start,
-	}
-	for i := range r.perChannel {
-		r.perChannel[i] = newHist()
-	}
-	return r
-}
-
-func (r *recorder) handle(v []byte) {
-	if len(r.children) > 0 {
-		_, _, sym, _, ok := gen.ParseHeader(v)
-		if !ok {
-			return
+func newRecorder(symbols int, start, measureFrom int64, seconds int, timeline bool) *recorder {
+	r := &recorder{start: start, keepTimeline: timeline}
+	for i := range r.leaf {
+		l := &leaf{
+			measureFrom:  measureFrom,
+			start:        start,
+			seen:         make([][]uint64, symbols*int(gen.NumChannels)),
+			maxSeq:       make([]uint64, symbols*int(gen.NumChannels)),
+			maxSymbolSeq: make([]uint64, symbols),
+			maxFeedSeq:   make([]uint64, symbols*gen.MaxFeeds),
+			keepTimeline: timeline,
+			lastReceive:  start,
 		}
-		// Invalid symbol values are sent to one shard, which counts them as malformed.
-		index := uint32(sym) % uint32(len(r.children))
-		r.children[index].handle(v)
-		return
+		for c := range l.perChannel {
+			l.perChannel[c] = newHist()
+		}
+		if timeline {
+			l.perSecond = make([]*secHist, seconds+600)
+			l.perMinute = make([]*hdrhistogram.Histogram, seconds/60+2)
+		}
+		r.leaf[i] = l
 	}
-	now := time.Now()
+	return r
+}
+
+func (r *recorder) leaves() []*leaf { return r.leaf[:] }
+
+// setStrict checks order per symbol across channels (the unified layout).
+func (r *recorder) setStrict() {
+	for _, l := range r.leaf {
+		l.strictSymbolOrder = true
+	}
+}
+
+// handle records one delivered message. The receive time is read first, before any lock, so
+// waiting for a leaf never counts as latency.
+func (r *recorder) handle(v []byte) {
+	now := nowNs()
 	sent, seq, sym, ch, ok := gen.ParseHeader(v)
 	if !ok {
 		return // the drivers' readiness probes ("warmup")
 	}
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.received++
-	r.bytes += int64(len(v))
-	r.lastReceive = now
+	// Invalid symbol values land in one leaf, which counts them as malformed.
+	r.leaf[uint32(sym)%recorderLeaves].record(v, now, sent, seq, sym, ch)
+}
+
+func (l *leaf) record(v []byte, now, sent int64, seq uint64, sym int32, ch gen.Channel) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.received++
+	l.bytes += int64(len(v))
+	l.lastReceive = now
 	k := int(sym)*int(gen.NumChannels) + int(ch)
-	if !ok || ch >= gen.NumChannels || k < 0 || k >= len(r.seen) || seq == 0 {
-		r.malformed++
+	if ch >= gen.NumChannels || k < 0 || k >= len(l.seen) || seq == 0 {
+		l.malformed++
 		return
 	}
-	if r.strictSymbolOrder && binary.LittleEndian.Uint64(v[24:32]) == 0 {
-		r.malformed++
+	if l.strictSymbolOrder && binary.LittleEndian.Uint64(v[24:32]) == 0 {
+		l.malformed++
 		return
 	}
 	word, bit := seq/64, uint64(1)<<(seq%64)
-	bs := r.seen[k]
-	for uint64(len(bs)) <= word {
-		bs = append(bs, make([]uint64, len(bs)+64)...)
+	bs := l.seen[k]
+	if uint64(len(bs)) <= word {
+		n := max(uint64(len(bs))*2, word+64)
+		grown := make([]uint64, n)
+		copy(grown, bs)
+		bs = grown
+		l.seen[k] = bs
 	}
-	r.seen[k] = bs
 	if bs[word]&bit != 0 {
-		r.duplicates++
+		l.duplicates++
 		return
 	}
 	bs[word] |= bit
-	r.unique++
-	if r.strictSymbolOrder {
+	l.unique++
+	if l.strictSymbolOrder {
 		// Order per publisher (one feed handler's copies: one writer for every driver) is
 		// what every system promises; order across publishers only those with one sequence
 		// per stream. With one feed handler the two are the same.
 		allSeq := binary.LittleEndian.Uint64(v[24:32])
 		f := int(sym)*gen.MaxFeeds + int(v[gen.FeedOffset]%gen.MaxFeeds)
-		if allSeq < r.maxFeedSeq[f] {
-			r.reordered++
+		if allSeq < l.maxFeedSeq[f] {
+			l.reordered++
 		} else {
-			r.maxFeedSeq[f] = allSeq
+			l.maxFeedSeq[f] = allSeq
 		}
-		if allSeq < r.maxSymbolSeq[sym] {
-			r.reorderedAcross++
+		if allSeq < l.maxSymbolSeq[sym] {
+			l.reorderedAcross++
 		} else {
-			r.maxSymbolSeq[sym] = allSeq
+			l.maxSymbolSeq[sym] = allSeq
 		}
-	} else if seq < r.maxSeq[k] {
-		r.reordered++
+	} else if seq < l.maxSeq[k] {
+		l.reordered++
 	} else {
-		r.maxSeq[k] = seq
+		l.maxSeq[k] = seq
 	}
-	sec := int((now.UnixNano() - r.start) / 1e9)
-	if r.keepTimeline && sec >= 0 && sec < len(r.perSecond) {
-		if sec != r.curSec {
-			r.rollSecond()
-			r.curSec = sec
-		}
-		r.perSecond[sec].count++
-	}
-	if r.sample > 1 && seq%r.sample != 0 {
-		return
-	}
-	lat := max(1, (now.UnixNano()-sent)/1e3)
-	if sent >= r.measureFrom {
-		_ = r.all.RecordValue(min(lat, histMax))
-		_ = r.perChannel[ch].RecordValue(min(lat, histMax))
-	}
-	if !r.keepTimeline {
-		return
-	}
-	if m := int((sent - r.start) / 60e9); m >= 0 && m < len(r.perMinute) {
-		if r.perMinute[m] == nil {
-			r.perMinute[m] = newHist()
-		}
-		_ = r.perMinute[m].RecordValue(min(lat, histMax))
-	}
-	if sec >= 0 && sec < len(r.perSecond) {
-		_ = r.cur.RecordValue(min(lat, histMax))
-	}
-}
-
-// rollSecond summarises the current second into perSecond and starts the next.
-func (r *recorder) rollSecond() {
-	if r.cur == nil {
-		r.cur = newHist()
-		return
-	}
-	if r.curSec >= 0 && r.cur.TotalCount() > 0 {
-		ps := pct(r.cur)
-		ss := &r.perSecond[r.curSec]
-		ss.p50, ss.p99, ss.max = ps.P50, ps.P99, ps.Max
-	}
-	r.cur.Reset()
-}
-
-func (r *recorder) snapshot() (received, unique int64, last time.Time) {
-	if len(r.children) > 0 {
-		for _, child := range r.children {
-			n, u, t := child.snapshot()
-			received += n
-			unique += u
-			if t.After(last) {
-				last = t
+	var sh *secHist
+	if l.keepTimeline {
+		if sec := int((now - l.start) / 1e9); sec >= 0 && sec < len(l.perSecond) {
+			if sh = l.perSecond[sec]; sh == nil {
+				sh = &secHist{}
+				l.perSecond[sec] = sh
 			}
+			sh.count++
 		}
+	}
+	if l.sample > 1 && seq%l.sample != 0 {
 		return
 	}
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	return r.received, r.unique, r.lastReceive
+	lat := min(max(1, (now-sent)/1e3), histMax)
+	if sent >= l.measureFrom {
+		_ = l.perChannel[ch].RecordValue(lat)
+	}
+	if !l.keepTimeline {
+		return
+	}
+	if m := int((sent - l.start) / 60e9); m >= 0 && m < len(l.perMinute) {
+		if l.perMinute[m] == nil {
+			l.perMinute[m] = newHist()
+		}
+		_ = l.perMinute[m].RecordValue(lat)
+	}
+	if sh != nil {
+		sh.record(lat)
+	}
 }
 
-// shardStats is what one publisher saw.
+func (r *recorder) snapshot() (received, unique int64, last int64) {
+	for _, l := range r.leaf {
+		l.mu.Lock()
+		received += l.received
+		unique += l.unique
+		last = max(last, l.lastReceive)
+		l.mu.Unlock()
+	}
+	return
+}
+
+// secHist is one second's latencies in one leaf, for the timeline: log-linear buckets of
+// 1/32 (about 3%) of their value above 64 µs and exact below, about 3.4 KB, merged across
+// leaves when the result is made. (A full histogram per second and leaf would hold ~250 KB.)
+type secHist struct {
+	count   int64 // delivered in this second (sampled or not)
+	samples int64
+	max     int64
+	buckets [secBuckets]uint32
+}
+
+const secBuckets = 64 + 25*32
+
+func secBucket(v int64) int {
+	if v < 64 {
+		return int(v)
+	}
+	e := bits.Len64(uint64(v)) - 6 // v >> e is in [32, 64)
+	return 64 + (e-1)*32 + int(v>>e) - 32
+}
+
+// secBucketValue is the highest value of bucket i (what a percentile reports, as HdrHistogram).
+func secBucketValue(i int) int64 {
+	if i < 64 {
+		return int64(i)
+	}
+	e := (i-64)/32 + 1
+	m := int64((i-64)%32 + 32)
+	return (m+1)<<e - 1
+}
+
+func (h *secHist) record(v int64) {
+	h.samples++
+	h.max = max(h.max, v)
+	h.buckets[secBucket(v)]++
+}
+
+func (h *secHist) merge(o *secHist) {
+	h.count += o.count
+	h.samples += o.samples
+	h.max = max(h.max, o.max)
+	for i, n := range o.buckets {
+		h.buckets[i] += n
+	}
+}
+
+// quantile returns the value at quantile q (0..100) in µs, never above the maximum seen.
+func (h *secHist) quantile(q float64) int64 {
+	if h.samples == 0 {
+		return 0
+	}
+	want := int64(float64(h.samples)*q/100 + 0.5)
+	want = max(1, want)
+	var seen int64
+	for i, n := range h.buckets {
+		seen += int64(n)
+		if seen >= want {
+			return min(secBucketValue(i), h.max)
+		}
+	}
+	return h.max
+}
+
+// shardStats is what one publisher saw. The pacer's own fields (sent, bytes, perSec, late) are
+// written only by the pacer goroutine and read after it has finished; the acknowledgement fields
+// are written by the clients' callbacks under mu.
 type shardStats struct {
+	// pacer-owned
+	late   *hdrhistogram.Histogram // intended send -> handed to the client
+	sent   int64
+	bytes  int64
+	perSec []int64 // sent per second of the run
+
 	mu         sync.Mutex
 	ack        *hdrhistogram.Histogram // send -> ack (measured window)
-	late       *hdrhistogram.Histogram // intended send -> handed to the client
-	sent       int64
 	acked      int64
 	failed     int64
-	bytes      int64
-	perSec     []int64 // sent per second of the run
 	ackSec     []int64 // acknowledged per second of the run (by ack time)
 	ackedBytes int64
 	firstErr   error
-}
-
-// countAck counts an acknowledgement in its second (the caller holds mu).
-func (s *shardStats) countAck(t0 int64) {
-	if i := int((time.Now().UnixNano() - t0) / 1e9); i >= 0 && i < len(s.ackSec) {
-		s.ackSec[i]++
-	}
 }
 
 func newShardStats(seconds int) *shardStats {
