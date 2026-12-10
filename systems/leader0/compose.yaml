@@ -1,11 +1,12 @@
 # Leader0 (formerly Fibre): 3 nodes, every stream on all 3, a batch acknowledged once 2 nodes hold it; write
 # caching (flush_delay_ms 100: fsync within 100 ms, as Kafka-style page-cache durability).
 x-node: &node
-  # Leader0's published image of main at 3d5c518f (aperiodic-io/darkfiber#749, the last change
-  # on the append path), pinned by digest. The product was renamed darkfiber -> neofiber ->
-  # leader0; the image is ghcr.io/aperiodic-io/leader0:sha-3d5c518f43719852f364c063141b414a773da691.
-  # Results before 2026-12-09 used ghcr.io/aperiodic-io/precog@sha256:64f26bfd... (main at aaf195e).
-  image: ${LEADER0_IMAGE:-ghcr.io/aperiodic-io/leader0@sha256:1c19cbb7705cfd17808585957441776c847155eab3519e6dae0d23bd75885bcb}
+  # Leader0's published image of main at 691158c (aperiodic-io/darkfiber#802, client send
+  # coalescing), pinned by digest: ghcr.io/aperiodic-io/leader0:sha-691158cc75b39d817632a4ee6d745bfb7074f715.
+  # The Go client is github.com/aperiodic-io/leader0/clients/go at 4d76075, the mirror's sync of 691158c.
+  # Results of 2026-12-10 morning used ghcr.io/aperiodic-io/leader0@sha256:1c19cbb7... (main at 3d5c518f);
+  # results before 2026-12-09 used ghcr.io/aperiodic-io/precog@sha256:64f26bfd... (main at aaf195e).
+  image: ${LEADER0_IMAGE:-ghcr.io/aperiodic-io/leader0@sha256:234b98d05e330967450c2680f02a8c700307e31a67f79c63208c9e7a3dd23be6}
   user: root
   cpuset: "${BROKER_CPUS:-0-2}"
   mem_limit: 3g
