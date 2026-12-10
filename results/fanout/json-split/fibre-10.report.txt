@@ -1,3 +1,0 @@
-/root/market-message-broker-benchmarks/results/fanout/json-split/fibre-10.json: FAIL; live p99=242.431 ms; live defects=0; publish failures=0; client cores=3.102
-slow: received=554976 missing=3359852 reordered=0 p99=9183.231 ms
-late: received=3914828 missing=0 reordered=0 p99=37191.679 ms

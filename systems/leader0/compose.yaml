@@ -1,0 +1,21 @@
+# Leader0 (formerly Fibre): 3 nodes, every stream on all 3, a batch acknowledged once 2 nodes hold it; write
+# caching (flush_delay_ms 100: fsync within 100 ms, as Kafka-style page-cache durability).
+x-node: &node
+  # Leader0's published image of main at 3d5c518f (aperiodic-io/darkfiber#749, the last change
+  # on the append path), pinned by digest. The product was renamed darkfiber -> neofiber ->
+  # leader0; the image is ghcr.io/aperiodic-io/leader0:sha-3d5c518f43719852f364c063141b414a773da691.
+  # Results before 2026-12-09 used ghcr.io/aperiodic-io/precog@sha256:64f26bfd... (main at aaf195e).
+  image: ${LEADER0_IMAGE:-ghcr.io/aperiodic-io/leader0@sha256:1c19cbb7705cfd17808585957441776c847155eab3519e6dae0d23bd75885bcb}
+  user: root
+  cpuset: "${BROKER_CPUS:-0-2}"
+  mem_limit: 3g
+  volumes: ["${LEADER0_CONFIG:-./cluster.json}:/etc/leader0/cluster.json:ro"]
+  # current-thread (Leader0's default: least CPU per record) or multi-thread (higher peak
+  # throughput, which the saturation scenario uses)
+  command: ["serve", "--config", "/etc/leader0/cluster.json", "--member-from-hostname", "--runtime", "${LEADER0_RUNTIME:-current-thread}"]
+services:
+  leader0-0: {<<: *node, hostname: leader0-0, container_name: leader0-0, networks: {default: {ipv4_address: 172.28.0.10}}}
+  leader0-1: {<<: *node, hostname: leader0-1, container_name: leader0-1, networks: {default: {ipv4_address: 172.28.0.11}}}
+  leader0-2: {<<: *node, hostname: leader0-2, container_name: leader0-2, networks: {default: {ipv4_address: 172.28.0.12}}}
+networks:
+  default: {name: mdb, ipam: {config: [{subnet: 172.28.0.0/24}]}}

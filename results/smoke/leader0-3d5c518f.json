@@ -1,5 +1,5 @@
 {
- "system": "fibre",
+ "system": "leader0",
  "label": "smoke/leader0-3d5c518f",
  "profile": "binance-usdm-2025-10-10",
  "started_at": "2026-12-09T20:19:24.524981764Z",
@@ -717,17 +717,17 @@
   "broker_disk_write_mb_s": 21.69,
   "cpu_us_per_msg": 91.75,
   "containers": {
-   "fibre-0": {
+   "leader0-0": {
     "cpu_cores": 0.357,
     "mem_peak_mb": 574,
     "disk_write_mb_s": 7.23
    },
-   "fibre-1": {
+   "leader0-1": {
     "cpu_cores": 0.356,
     "mem_peak_mb": 577,
     "disk_write_mb_s": 7.23
    },
-   "fibre-2": {
+   "leader0-2": {
     "cpu_cores": 0.997,
     "mem_peak_mb": 580,
     "disk_write_mb_s": 7.23

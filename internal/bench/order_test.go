@@ -36,6 +36,36 @@ func TestUnifiedOrderAcrossChannels(t *testing.T) {
 	}
 }
 
+// With duplicate feeds, a deduplicated stream may deliver each event from either publisher's
+// copy: order within each publisher is checked as reordered, a total order across publishers
+// separately (not every system promises one).
+func TestUnifiedOrderPerPublisher(t *testing.T) {
+	now := time.Now()
+	r := newRecorder(1, now, now.Add(-time.Second), 10, true)
+	r.strictSymbolOrder = true
+	send := func(feed byte, symbolSeq uint64) {
+		b := make([]byte, gen.HeaderLen)
+		binary.LittleEndian.PutUint64(b[0:8], uint64(now.UnixNano()))
+		binary.LittleEndian.PutUint64(b[8:16], symbolSeq)
+		b[gen.FeedOffset] = feed
+		binary.LittleEndian.PutUint64(b[24:32], symbolSeq)
+		r.handle(b)
+	}
+	send(0, 1)
+	send(1, 3) // feed 1's copy of 3 arrives first
+	send(0, 2) // in order for feed 0; behind 3 across feeds
+	send(1, 4)
+	send(0, 2) // a duplicate is not reordering
+	if r.reordered != 0 || r.reorderedAcross != 1 || r.unique != 4 || r.duplicates != 1 {
+		t.Fatalf("unique=%d reordered=%d across=%d duplicates=%d", r.unique, r.reordered, r.reorderedAcross, r.duplicates)
+	}
+	send(1, 6)
+	send(1, 5) // behind feed 1's own 6
+	if r.reordered != 1 || r.reorderedAcross != 2 {
+		t.Fatalf("a publisher's own order not checked: reordered=%d across=%d", r.reordered, r.reorderedAcross)
+	}
+}
+
 func TestCacheReplayAdvancesBothSequenceSpaces(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "events.mdb")
 	f, err := os.Create(path)

@@ -1,8 +1,0 @@
-2026/12/09 22:30:35 producer batching: linger=5ms batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
-2026/12/09 22:30:44 generated 3914828 messages into /cache/v2-binary-binance-usdm-2025-10-10-s1-w1-m1-t1760130660000-seed1.mdb in 8s
-2026/12/09 22:30:44 fibre: 50 symbols, 4 shards, 2 consumers, 1+1 minutes, scale 1.00, starting
-2026/12/09 22:31:14   t=  27s produced=498001 consumed[0]=497915 lag=86
-2026/12/09 22:31:44   t=  57s produced=1058692 consumed[0]=1058651 lag=41
-2026/12/09 22:32:14   t=  87s produced=2371946 consumed[0]=2371795 lag=151
-2026/12/09 22:32:44   t= 117s produced=3772191 consumed[0]=3771960 lag=231
-2026/12/09 22:32:47 durable/binary-unified/fibre-5ms-x1: 46605 msg/s avg (peak 56963/s), e2e p50 3.75 ms p99 6.62 ms p99.9 9.29 ms max 23.4 ms; ack p99 10.69 ms; missing 0 dup 0 reordered 0

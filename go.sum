@@ -18,10 +18,6 @@ github.com/apache/iggy/foreign/go v0.10.1-edge.2.0.20261126132604-69de4eadb618 h
 github.com/apache/iggy/foreign/go v0.10.1-edge.2.0.20261126132604-69de4eadb618/go.mod h1:v+TH78Wz9IiUBzaPOicq8D8V4srAS1kBl0d5pwNoVgI=
 github.com/apache/pulsar-client-go v0.21.0 h1:cLIsrhXCfQ12tG/wCk0SZs3/xJluH++yMZmxBVvTnhk=
 github.com/apache/pulsar-client-go v0.21.0/go.mod h1:IDGs98WESBYof6In1rFOokCBx5UvyAiqSdWogXNIEo8=
-github.com/aperiodic-io/precog-client/go v0.0.0-20261202144754-fc77d4ebc741 h1:2rMI80sd07yl1UF/rdVGaabwCYBeEe1F9geyCJf+n8w=
-github.com/aperiodic-io/precog-client/go v0.0.0-20261202144754-fc77d4ebc741/go.mod h1:L67GIMI7CLx8q6IHx3Nlsf0Upzk0P1DLLsdNDevW6Gc=
-github.com/aperiodic-io/precog-client/go v0.0.0-20261202171037-66d2fba61513 h1:6uSUM2OqII+a/0NOoGkOp35fXnmKm4/IOf8CB7sqj18=
-github.com/aperiodic-io/precog-client/go v0.0.0-20261202171037-66d2fba61513/go.mod h1:L67GIMI7CLx8q6IHx3Nlsf0Upzk0P1DLLsdNDevW6Gc=
 github.com/ardielle/ardielle-go v1.5.2 h1:TilHTpHIQJ27R1Tl/iITBzMwiUGSlVfiVhwDNGM3Zj4=
 github.com/ardielle/ardielle-go v1.5.2/go.mod h1:I4hy1n795cUhaVt/ojz83SNVCYIGsAFAONtv2Dr7HUI=
 github.com/beorn7/perks v1.0.1 h1:VlbKKnNfV8bJzeqoa4cOKqO6bYr3WgKZxO8Z16+hsOM=
@@ -218,8 +214,6 @@ github.com/tklauser/go-sysconf v0.3.16 h1:frioLaCQSsF5Cy1jgRBrzr6t502KIIwQ0MArYI
 github.com/tklauser/go-sysconf v0.3.16/go.mod h1:/qNL9xxDhc7tx3HSRsLWNnuzbVfh3e7gh/BmM179nYI=
 github.com/tklauser/numcpus v0.11.0 h1:nSTwhKH5e1dMNsCdVBukSZrURJRoHbSEQjdEbY+9RXw=
 github.com/tklauser/numcpus v0.11.0/go.mod h1:z+LwcLq54uWZTX0u/bGobaV34u6V7KNlTZejzM6/3MQ=
-github.com/twmb/franz-go v1.22.3 h1:RHe35s34pKefMLyL+ZYJ6mQVtfFZz4zHDHVkTyACur0=
-github.com/twmb/franz-go v1.22.3/go.mod h1:OhbFLkvp6GLcN5daC7I4Q2z0W/rFP16HG+gTbe9CDC4=
 github.com/twmb/franz-go/pkg/kadm v1.20.0 h1:Gx9q6UwA1QP0SXHutlT3iNpGC3dfm5DY5XDdUYrC9M8=
 github.com/twmb/franz-go/pkg/kadm v1.20.0/go.mod h1:84WtODAAftpVi1KQIr+rrIaYMjk3TXBmZKv1w1pnD8Y=
 github.com/twmb/franz-go/pkg/kmsg v1.15.1 h1:3sj7ekbH33t73nsBcHS0wtp/PyMIViHLNItZrE8V9zM=

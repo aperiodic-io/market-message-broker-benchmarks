@@ -28,11 +28,19 @@ func (c Channel) String() string { return channelNames[c] }
 //	[8:16)  sequence number within (symbol, channel), from 1
 //	[16:20) symbol index
 //	[20]    channel
-//	[21:24) zero
+//	[21]    feed handler that published this copy (0, or 0..n-1 with duplicate feeds; not
+//	        part of the dedup id, which is [8:21))
+//	[22:24) zero
 //	[24:32) sequence number within the symbol across all channels
 //
 // The rest of the payload is the message as an exchange feed would carry it (Binance-style JSON).
 const HeaderLen = 32
+
+// FeedOffset is the header byte naming the feed handler that published a copy.
+const FeedOffset = 21
+
+// MaxFeeds is how many duplicate feed handlers the header and the order checks support.
+const MaxFeeds = 8
 
 // Event is one message to publish.
 type Event struct {

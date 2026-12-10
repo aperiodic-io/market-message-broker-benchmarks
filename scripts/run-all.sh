@@ -7,7 +7,7 @@
 #   replay-1x       the market as it was: 3 + 15 minutes per system (~20 minutes)
 #   saturate        as fast as each system takes the messages: RUNS (3) runs of 1 + 5 minutes
 #   saturate-dedup  the same with every message published by two feed handlers, deduplicated
-#                   by the system (NATS JetStream, Fibre)
+#                   by the system (NATS JetStream, Leader0)
 # Results go to results/<scenario>/<system>[-r<n>].json; then the tables and charts are made.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -17,7 +17,7 @@ runs=1
 failed=0
 execution_failed=0
 case $scenario in
-  replay-1x) args=(-scale 1); default=(null fibre kafka redpanda nats pulsar rabbitmq iggy valkey questdb) ;;
+  replay-1x) args=(-scale 1); default=(null leader0 kafka redpanda nats pulsar rabbitmq iggy valkey questdb) ;;
   saturate|saturate-dedup)
     # Keep the caller's CPU allocation across scenarios; the small defaults
     # preserve the legacy stress-test setup when no allocation is supplied.
@@ -26,10 +26,10 @@ case $scenario in
     export BROKER_CPUS=${BROKER_CPUS:-0-1} BENCH_CPUS=${BENCH_CPUS:-2-3}
     args=(-saturate -warmup 1 -minutes "${SAT_MINUTES:-5}" -drain 60s -shards 8 -in-flight "${SAT_IN_FLIGHT:-200000}")
     runs=${RUNS:-3}
-    default=(null fibre kafka redpanda nats pulsar rabbitmq iggy valkey questdb)
+    default=(null leader0 kafka redpanda nats pulsar rabbitmq iggy valkey questdb)
     if [ "$scenario" = saturate-dedup ]; then
-      args+=(-dup-feeds 2 -unified -payload binary); default=(fibre nats)
-      export FIBRE_CONFIG=./cluster-dedup.json
+      args+=(-dup-feeds 2 -unified -payload binary); default=(leader0 nats)
+      export LEADER0_CONFIG=./cluster-dedup.json
     fi ;;
   *) echo "unknown scenario $scenario" >&2; exit 1 ;;
 esac

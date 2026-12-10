@@ -19,20 +19,20 @@ func TestEveryDriverRejectsInvalidBatchingBeforeConnecting(t *testing.T) {
 	}
 }
 
-func TestFibreBatchLimitDoesNotConstrainOtherDrivers(t *testing.T) {
+func TestLeader0BatchLimitDoesNotConstrainOtherDrivers(t *testing.T) {
 	cfg := driver.Config{Options: map[string]string{"batch_bytes": "2097152"}}
 	if _, err := cfg.Normalize(); err != nil {
 		t.Fatalf("common batching rejected a 2 MiB target: %v", err)
 	}
-	if _, err := newFibre(cfg); err == nil {
-		t.Fatal("Fibre accepted a target above its SDK limit")
+	if _, err := newLeader0(cfg); err == nil {
+		t.Fatal("Leader0 accepted a target above its SDK limit")
 	}
 	cfg.Options = map[string]string{"batch_records": "8192"}
 	if _, err := cfg.Normalize(); err != nil {
 		t.Fatalf("common batching rejected an 8192-record target: %v", err)
 	}
-	if _, err := newFibre(cfg); err == nil {
-		t.Fatal("Fibre accepted a record limit above its SDK limit")
+	if _, err := newLeader0(cfg); err == nil {
+		t.Fatal("Leader0 accepted a record limit above its SDK limit")
 	}
 }
 
@@ -141,12 +141,12 @@ func TestNativeProducerPolicies(t *testing.T) {
 		if opts.BatchingMaxPublishDelay != b.Linger || opts.BatchingMaxSize != uint(b.MaxBytes) || opts.DisableBatching != (b.Linger == 0) || !opts.DisableBlockIfQueueFull {
 			t.Fatalf("pulsar does not honor policy: %+v", opts)
 		}
-		f, err := newFibre(c)
+		f, err := newLeader0(c)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if f.(*fibreDriver).batching != b {
-			t.Fatal("fibre does not honor policy")
+		if f.(*leader0Driver).batching != b {
+			t.Fatal("leader0 does not honor policy")
 		}
 	}
 }

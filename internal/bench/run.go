@@ -481,7 +481,14 @@ func saturate(ctx context.Context, producers []driver.Producer, feed <-chan []ge
 						}
 					}
 				}
-				producers[shard].Send(driver.Message{Topic: topicIndex(e.Ch, unified), Partition: int(e.Sym) % partitions, Key: keys[e.Sym], Value: e.Payload, DedupID: dedup}, done)
+				value := e.Payload
+				if f > 0 {
+					// each feed's copy names its feed (outside the dedup id), so subscribers can
+					// check order per publisher as well as across publishers
+					value = append([]byte(nil), e.Payload...)
+					value[gen.FeedOffset] = byte(f)
+				}
+				producers[shard].Send(driver.Message{Topic: topicIndex(e.Ch, unified), Partition: int(e.Sym) % partitions, Key: keys[e.Sym], Value: value, DedupID: dedup}, done)
 			}
 
 		}

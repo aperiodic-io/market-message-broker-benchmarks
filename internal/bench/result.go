@@ -92,13 +92,17 @@ type Throughput struct {
 
 // ConsumerResult is what one subscriber saw over the whole run.
 type ConsumerResult struct {
-	Received   int64       `json:"received"`
-	Unique     int64       `json:"unique"`
-	Missing    int64       `json:"missing"` // acked but never received
-	Duplicates int64       `json:"duplicates"`
-	Reordered  int64       `json:"reordered"` // arrived after a later message of its symbol and channel
-	Malformed  int64       `json:"malformed"`
-	E2E        Percentiles `json:"e2e"`
+	Received   int64 `json:"received"`
+	Unique     int64 `json:"unique"`
+	Missing    int64 `json:"missing"` // acked but never received
+	Duplicates int64 `json:"duplicates"`
+	Reordered  int64 `json:"reordered"` // arrived after a later message of its symbol and channel (unified: of its symbol) from the same publisher
+	// unified topics only: arrived after a later message of its symbol from any publisher. Equal to
+	// Reordered with one feed handler; with duplicate feeds it tests a total order per stream,
+	// which not every system promises (Leader0 orders per writer only)
+	ReorderedAcrossFeeds int64       `json:"reordered_across_feeds,omitempty"`
+	Malformed            int64       `json:"malformed"`
+	E2E                  Percentiles `json:"e2e"`
 }
 
 // Second is one second of the run: scheduled sends, consumer 0's receives and latency.
@@ -244,6 +248,7 @@ func summarize(o Options, p *gen.Profile, start, measureFrom, end, drained time.
 			consumer.Unique += leaf.unique
 			consumer.Duplicates += leaf.duplicates
 			consumer.Reordered += leaf.reordered
+			consumer.ReorderedAcrossFeeds += leaf.reorderedAcross
 			consumer.Malformed += leaf.malformed
 			leaf.mu.Unlock()
 		}

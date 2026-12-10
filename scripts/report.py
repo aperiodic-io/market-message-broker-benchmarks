@@ -19,9 +19,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Display names and a fixed order (colours follow the system, never its rank).
 NAMES = {
-    "fibre": "Fibre", "kafka": "Apache Kafka", "redpanda": "Redpanda", "nats": "NATS JetStream",
+    "leader0": "Leader0", "kafka": "Apache Kafka", "redpanda": "Redpanda", "nats": "NATS JetStream",
     "pulsar": "Apache Pulsar", "rabbitmq": "RabbitMQ Streams", "iggy": "Apache Iggy", "valkey": "Valkey Streams", "questdb": "QuestDB (1 node, 1 copy)",
     "null": "harness floor (no broker)",
+    # the replay rerun with a 512 MiB JetStream stream cap (results/replay-1x/nats.json ran at 128 MiB)
+    "nats-max-bytes-512mib": "NATS JetStream, 512 MiB stream",
 }
 # Three percentile series: categorical slots 1-3 (validate all-pairs in light and dark).
 PCT_COLORS = [("p50", "#257de0"), ("p99", "#f47230"), ("p99.9", "#00b894")]
@@ -257,7 +259,7 @@ def dot_plot(rs, title, subtitle):
         b.append(f'<text x="{x(t):.1f}" y="{top + row * len(rs) + 18}" font-size="11" fill="{TEXT2}" text-anchor="middle">{tick_label(t)}</text>')
     for i, r in enumerate(rs):
         y = top + row * i + row / 2
-        name = NAMES.get(r["label"], NAMES.get(r["system"], r["label"]))
+        name = globals()["name"](r)
         b.append(f'<text x="{left - 12}" y="{y + 4}" font-size="13" fill="{TEXT}" text-anchor="end">{esc(name)}{"" if ok(r) else " ⚠"}</text>')
         p = [r["e2e"]["p50_ms"], r["e2e"]["p99_ms"], r["e2e"]["p999_ms"]]
         b.append(f'<line x1="{x(p[0]):.1f}" x2="{x(p[2]):.1f}" y1="{y}" y2="{y}" stroke="{RATE}" stroke-width="2" stroke-linecap="round"/>')
@@ -300,7 +302,7 @@ def timeline(rs, title, subtitle):
     for i, r in enumerate(rs):
         pt = top + rate_h + 24 + i * (ph + gap)
         y = log_scale(lo, hi, pt + ph, pt)
-        name = NAMES.get(r["label"], NAMES.get(r["system"], r["label"]))
+        name = globals()["name"](r)
         b.append(f'<text x="{left - 12}" y="{pt + ph / 2 + 4}" font-size="12.5" fill="{TEXT}" text-anchor="end">{esc(name)}</text>')
         t, k = lo, 0
         decades = round(math.log10(hi / lo))

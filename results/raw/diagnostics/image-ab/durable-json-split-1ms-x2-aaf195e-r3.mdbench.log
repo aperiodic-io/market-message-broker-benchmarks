@@ -1,0 +1,7 @@
+2026/12/10 15:46:20 producer batching: linger=1ms batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/10 15:46:20 fibre: 50 symbols, 4 shards, 2 consumers, 1+1 minutes, scale 2.00, starting
+2026/12/10 15:46:50   t=  27s produced=973466 consumed[0]=973427 lag=39
+2026/12/10 15:47:20   t=  57s produced=2064598 consumed[0]=2064561 lag=37
+2026/12/10 15:47:50   t=  87s produced=4689859 consumed[0]=4689774 lag=85
+2026/12/10 15:48:20   t= 117s produced=7449306 consumed[0]=7449195 lag=111
+2026/12/10 15:48:23 ab/durable-json-split-1ms-x2-aaf195e-r3: 92315 msg/s avg (peak 114881/s), e2e p50 1.35 ms p99 4.78 ms p99.9 16.62 ms max 26.5 ms; ack p99 7.88 ms; missing 0 dup 0 reordered 0

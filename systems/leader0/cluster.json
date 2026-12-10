@@ -1,0 +1,18 @@
+{
+  "id": 0,
+  "domain": "",
+  "data_dir": "/var/lib/leader0",
+  "token": "in-cluster",
+  "listen_tcp": "0.0.0.0:7000",
+  "peers": [
+    {"id": 0, "domain": "d0", "addr": "tcp://172.28.0.10:7000"},
+    {"id": 1, "domain": "d1", "addr": "tcp://172.28.0.11:7000"},
+    {"id": 2, "domain": "d2", "addr": "tcp://172.28.0.12:7000"}
+  ],
+  "target_copies": 3,
+  "segment_size": 268435456,
+  "retention_bytes": 4000000000,
+  "retention_interval_ms": 1000,
+  "repair_interval_ms": 1000,
+  "flush_delay_ms": 100
+}

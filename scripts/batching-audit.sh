@@ -5,7 +5,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 systems=("$@")
 [ ${#systems[@]} -gt 0 ] || systems=(kafka redpanda)
 export BROKER_CPUS=${BROKER_CPUS:-0-1} BENCH_CPUS=${BENCH_CPUS:-2-3}
-export FIBRE_RUNTIME=multi-thread
+export LEADER0_RUNTIME=multi-thread
 for system in "${systems[@]}"; do
   for linger in ${LINGERS:-1ms 5ms}; do
     for bytes in ${BATCH_SIZES:-65536 1048576}; do
