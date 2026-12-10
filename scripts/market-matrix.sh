@@ -4,7 +4,7 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 scenario=${1:?usage: market-matrix.sh live|unbatched|durable|fanout [systems...]}; shift
 systems=("$@")
-[ ${#systems[@]} -gt 0 ] || systems=(fibre kafka kafka-leader redpanda nats nats-core pulsar rabbitmq iggy valkey questdb)
+[ ${#systems[@]} -gt 0 ] || systems=(leader0 kafka kafka-leader redpanda nats nats-core pulsar rabbitmq iggy valkey questdb)
 # Dedicated client CPUs; broker nodes still share the broker CPU set on this one VM.
 export BROKER_CPUS=${BROKER_CPUS:-0-5} BENCH_CPUS=${BENCH_CPUS:-6-13}
 export BATCH_BYTES=${BATCH_BYTES:-1048576}
@@ -16,6 +16,9 @@ mkdir -p "$root/.cache"
 export CACHE_DIR
 CACHE_DIR=$(mktemp -d "$root/.cache/market-matrix.XXXXXX")
 trap 'rm -rf "$CACHE_DIR"' EXIT
+# REPEATS (default 1) runs each live and durable point that many times, labelled -r1, -r2, ...
+repeats() { seq 1 "${REPEATS:-1}"; }
+suffix() { [ "${REPEATS:-1}" -gt 1 ] && echo "-r$1" || true; }
 layout=split
 [ "${UNIFIED:-0}" != 1 ] || layout=unified
 variant="${PAYLOAD:-json}-$layout"
@@ -33,13 +36,16 @@ for system in "${systems[@]}"; do
   case "$scenario" in
     live)
       for scale in ${SCALES:-1 2 5 10}; do
-        if ! LABEL="live/$variant/$system-x$scale" BATCH_LINGER=0 \
+        for r in $(repeats); do
+        point="live/$variant/$system-x$scale$(suffix "$r")"
+        if ! LABEL="$point" BATCH_LINGER=0 \
           "$root/scripts/run.sh" "$broker" -scale "$scale" -offset "${OFFSET:-9}" -warmup "${WARMUP:-1}" -minutes "${MINUTES:-1}" -consumers "${CONSUMERS:-2}" -drain 120s "${base_opts[@]}"; then
           echo "== run failed; continuing with the next point" >&2
           find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete; continue
         fi
-        python3 "$root/scripts/sla-check.py" "$root/results/live/$variant/$system-x$scale.json" "${SLA_MS:-10}" "${CLIENT_CORE_LIMIT:-}" | tee "$root/results/live/$variant/$system-x$scale.sla.txt" || true
+        python3 "$root/scripts/sla-check.py" "$root/results/$point.json" "${SLA_MS:-10}" "${CLIENT_CORE_LIMIT:-}" | tee "$root/results/$point.sla.txt" || true
         find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete
+        done
       done ;;
     unbatched)
       # No linger and no coalescing: each message goes to the SDK as its own
@@ -69,12 +75,14 @@ for system in "${systems[@]}"; do
     durable)
       for linger in ${LINGERS:-1ms 5ms}; do
         for scale in ${SCALES:-1 2 5 10}; do
-          if ! LABEL="durable/$variant/$system-$linger-x$scale" BATCH_LINGER="$linger" \
+          for r in $(repeats); do
+          if ! LABEL="durable/$variant/$system-$linger-x$scale$(suffix "$r")" BATCH_LINGER="$linger" \
             "$root/scripts/run.sh" "$broker" -scale "$scale" -offset "${OFFSET:-9}" -warmup "${WARMUP:-1}" -minutes "${MINUTES:-1}" -consumers "${CONSUMERS:-2}" -drain 120s "${base_opts[@]}"; then
             echo "== run failed; continuing with the next point" >&2
             find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete; continue
           fi
           find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete
+          done
         done
       done ;;
     fanout)
@@ -83,7 +91,7 @@ for system in "${systems[@]}"; do
         continue
       fi
       extra=()
-      if [ "$system" = fibre ]; then extra=(-opt read=poll); fi
+      if [ "$system" = leader0 ]; then extra=(-opt read=poll); fi
       for live in ${LIVE_CONSUMERS:-10 20}; do
         slow=$((live+1)); late=$((live+2))
         if ! LABEL="fanout/$variant/$system-$live-control" BATCH_LINGER=0 \

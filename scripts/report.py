@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Display names and a fixed order (colours follow the system, never its rank).
 NAMES = {
-    "fibre": "Fibre", "kafka": "Apache Kafka", "redpanda": "Redpanda", "nats": "NATS JetStream",
+    "leader0": "Leader0", "kafka": "Apache Kafka", "redpanda": "Redpanda", "nats": "NATS JetStream",
     "pulsar": "Apache Pulsar", "rabbitmq": "RabbitMQ Streams", "iggy": "Apache Iggy", "valkey": "Valkey Streams", "questdb": "QuestDB (1 node, 1 copy)",
     "null": "harness floor (no broker)",
     # the replay rerun with a 512 MiB JetStream stream cap (results/replay-1x/nats.json ran at 128 MiB)

@@ -84,8 +84,11 @@ func main() {
 	if *payload == "binary" && *system == "questdb" {
 		log.Fatal("QuestDB's VARCHAR ingestion path does not support binary payloads")
 	}
-	if *lateConsumer > 0 && (*system == "nats-core" || (*system == "fibre" && o["read"] != "poll")) {
-		log.Fatal("late replay requires a history-capable consumer; Fibre requires -opt read=poll and Core NATS has no replay")
+	if *dupFeeds < 1 || *dupFeeds > gen.MaxFeeds {
+		log.Fatalf("-dup-feeds must be 1 to %d", gen.MaxFeeds)
+	}
+	if *lateConsumer > 0 && (*system == "nats-core" || (*system == "leader0" && o["read"] != "poll")) {
+		log.Fatal("late replay requires a history-capable consumer; Leader0 requires -opt read=poll and Core NATS has no replay")
 	}
 	if *label == "" {
 		*label = *system

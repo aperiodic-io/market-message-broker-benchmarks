@@ -33,12 +33,14 @@ type recorder struct {
 	perMinute         []*hdrhistogram.Histogram // by intended send time
 	seen              [][]uint64                // [sym*NumChannels+ch] bitset of sequences
 	maxSeq            []uint64
-	maxSymbolSeq      []uint64
+	maxSymbolSeq      []uint64 // [sym]: across every feed handler
+	maxFeedSeq        []uint64 // [sym*MaxFeeds+feed]: within one feed handler (one publisher)
 	strictSymbolOrder bool
 	received          int64
 	unique            int64
 	duplicates        int64
-	reordered         int64
+	reordered         int64 // within one publisher: behind a later message of its symbol (and channel, unless strict)
+	reorderedAcross   int64 // strict symbol order only: behind a later message of its symbol from any publisher
 	malformed         int64
 	bytes             int64
 	lastReceive       time.Time
@@ -75,6 +77,7 @@ func newRecorder(symbols int, start, measureFrom time.Time, seconds int, timelin
 		seen:         make([][]uint64, symbols*int(gen.NumChannels)),
 		maxSeq:       make([]uint64, symbols*int(gen.NumChannels)),
 		maxSymbolSeq: make([]uint64, symbols),
+		maxFeedSeq:   make([]uint64, symbols*gen.MaxFeeds),
 		perSecond:    make([]secondStats, seconds+600),
 		curSec:       -1,
 		perMinute:    make([]*hdrhistogram.Histogram, seconds/60+2),
@@ -130,9 +133,18 @@ func (r *recorder) handle(v []byte) {
 	bs[word] |= bit
 	r.unique++
 	if r.strictSymbolOrder {
+		// Order per publisher (one feed handler's copies: one writer for every driver) is
+		// what every system promises; order across publishers only those with one sequence
+		// per stream. With one feed handler the two are the same.
 		allSeq := binary.LittleEndian.Uint64(v[24:32])
-		if allSeq < r.maxSymbolSeq[sym] {
+		f := int(sym)*gen.MaxFeeds + int(v[gen.FeedOffset]%gen.MaxFeeds)
+		if allSeq < r.maxFeedSeq[f] {
 			r.reordered++
+		} else {
+			r.maxFeedSeq[f] = allSeq
+		}
+		if allSeq < r.maxSymbolSeq[sym] {
+			r.reorderedAcross++
 		} else {
 			r.maxSymbolSeq[sym] = allSeq
 		}

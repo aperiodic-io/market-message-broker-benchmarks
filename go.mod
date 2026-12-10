@@ -6,7 +6,6 @@ require (
 	github.com/HdrHistogram/hdrhistogram-go v1.4.0
 	github.com/apache/iggy/foreign/go v0.10.1-edge.2.0.20261126132604-69de4eadb618
 	github.com/apache/pulsar-client-go v0.21.0
-	github.com/aperiodic-io/precog-client/go v0.0.0-20261202171037-66d2fba61513
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/nats-io/nats.go v1.56.0
 	github.com/questdb/go-questdb-client/v4 v4.3.1
@@ -22,6 +21,7 @@ require (
 	github.com/AthenZ/athenz v1.12.13 // indirect
 	github.com/DataDog/zstd v1.5.0 // indirect
 	github.com/RoaringBitmap/roaring/v2 v2.8.0 // indirect
+	github.com/aperiodic-io/precog-core/clients/go v0.0.0
 	github.com/ardielle/ardielle-go v1.5.2 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/bits-and-blooms/bitset v1.12.0 // indirect
@@ -86,3 +86,5 @@ require (
 )
 
 replace github.com/twmb/franz-go => ./third_party/franz-go
+
+replace github.com/aperiodic-io/precog-core/clients/go => ./third_party/leader0-client-go

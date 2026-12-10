@@ -10,7 +10,7 @@ node with the same total resources.
 
 | System | Version / image | Licence | Replication used here | Go client | Why it is here |
 |---|---|---|---|---|---|
-| **Fibre** | `ghcr.io/aperiodic-io/leader0` (main at 3d5c518f, pinned digest; renamed darkfiber → neofiber → leader0) | broker source not public; Apache-2.0 SDK | leaderless, acked on 2 of 3, write caching (fsync ≤ 100 ms) | `github.com/aperiodic-io/precog-client/go` (fibre-client) | the system under study |
+| **Leader0** | `ghcr.io/aperiodic-io/leader0` (main at 3d5c518f, pinned digest; renamed darkfiber → neofiber → leader0) | broker source not public; Apache-2.0 SDK | leaderless, acked on 2 of 3, write caching (fsync ≤ 100 ms) | Go client from `clients/go` at 3d5c518f, vendored in `third_party/leader0-client-go` | the system under study |
 | **Apache Kafka** | `apache/kafka:4.2.0` (KRaft) | Apache-2.0 | RF 3, `acks=all`, `min.insync.replicas=2`, page cache | `github.com/twmb/franz-go` | the default choice for market-data pipelines |
 | **Redpanda** | `redpandadata/redpanda:v25.3.1` | BSL | Raft RF 3 (majority ack), `write_caching_default=true` | franz-go (Kafka API) | Kafka API in C++, thread per core, marketed to trading firms |
 | **NATS JetStream** | `nats:2.12-alpine` | Apache-2.0 | R3 streams (Raft quorum), periodic sync | `github.com/nats-io/nats.go/jetstream` | light, low latency, common for internal market-data buses |

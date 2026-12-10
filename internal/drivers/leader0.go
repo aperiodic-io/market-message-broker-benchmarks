@@ -7,14 +7,14 @@ import (
 	"sync"
 	"time"
 
-	fibre "github.com/aperiodic-io/precog-client/go"
+	leader0 "github.com/aperiodic-io/precog-core/clients/go"
 
 	"github.com/aperiodic-io/market-message-broker-benchmarks/internal/driver"
 )
 
-// fibreDriver publishes to Fibre with its Go client.
+// leader0Driver publishes to Leader0 with its Go client.
 //
-// Topology: one stream per channel ("md.trades", ...). Fibre has no partitions: a stream is
+// Topology: one stream per channel ("md.trades", ...). Leader0 has no partitions: a stream is
 // made of writer logs, each ordered, and every producer shard is one writer of each stream,
 // so a symbol's messages (always from the same shard) stay in order. A batch is acknowledged
 // once 2 of the 3 nodes hold it (the cluster's config). Each (shard, stream) producer runs in
@@ -23,16 +23,16 @@ import (
 //
 // Subscribers: a live feed (Client.Follow) of the three streams per subscriber, or with
 // -opt read=poll a cursor-based Consumer per stream polling from the beginning.
-type fibreDriver struct {
+type leader0Driver struct {
 	cfg      driver.Config
 	nodes    []string
 	token    string
 	batching driver.Batching
 }
 
-func init() { driver.Register("fibre", newFibre) }
+func init() { driver.Register("leader0", newLeader0) }
 
-func newFibre(c driver.Config) (driver.Driver, error) {
+func newLeader0(c driver.Config) (driver.Driver, error) {
 	var nodes []string
 	for _, b := range c.Split() {
 		nodes = append(nodes, "tcp://"+b)
@@ -42,19 +42,19 @@ func newFibre(c driver.Config) (driver.Driver, error) {
 		return nil, err
 	}
 	if b.MaxBytes > 1<<20 {
-		return nil, fmt.Errorf("fibre batch_bytes cannot exceed 1048576")
+		return nil, fmt.Errorf("leader0 batch_bytes cannot exceed 1048576")
 	}
 	if b.MaxRecords > driver.MaxBatchRecords {
-		return nil, fmt.Errorf("fibre batch_records cannot exceed %d", driver.MaxBatchRecords)
+		return nil, fmt.Errorf("leader0 batch_records cannot exceed %d", driver.MaxBatchRecords)
 	}
-	return &fibreDriver{cfg: c, nodes: nodes, token: c.Opt("token", "in-cluster"), batching: b}, nil
+	return &leader0Driver{cfg: c, nodes: nodes, token: c.Opt("token", "in-cluster"), batching: b}, nil
 }
 
-func (d *fibreDriver) Setup(ctx context.Context) error {
+func (d *leader0Driver) Setup(ctx context.Context) error {
 	deadline := time.Now().Add(3 * time.Minute)
 	for {
 		err := func() error {
-			cl, err := fibre.Connect(d.nodes, d.token)
+			cl, err := leader0.Connect(d.nodes, d.token)
 			if err != nil {
 				return err
 			}
@@ -75,21 +75,21 @@ func (d *fibreDriver) Setup(ctx context.Context) error {
 			return nil
 		}
 		if time.Now().After(deadline) {
-			return fmt.Errorf("fibre not ready: %w", err)
+			return fmt.Errorf("leader0 not ready: %w", err)
 		}
 		time.Sleep(time.Second)
 	}
 }
 
-func (d *fibreDriver) NewProducer(ctx context.Context, id int) (driver.Producer, error) {
+func (d *leader0Driver) NewProducer(ctx context.Context, id int) (driver.Producer, error) {
 	enableBatchStats(d.cfg)
-	cl, err := fibre.Connect(d.nodes, d.token)
+	cl, err := leader0.Connect(d.nodes, d.token)
 	if err != nil {
 		return nil, err
 	}
-	p := &fibreProducer{cl: cl}
+	p := &leader0Producer{cl: cl}
 	for _, t := range d.cfg.Topics {
-		w := &fibreWriter{p: cl.Producer(t, "shard-"+strconv.Itoa(id)), q: make(chan fibreMsg, 1<<16), batching: d.batching}
+		w := &leader0Writer{p: cl.Producer(t, "shard-"+strconv.Itoa(id)), q: make(chan leader0Msg, 1<<16), batching: d.batching}
 		w.p.SetCompression(d.cfg.Opt("compression", "false") == "true")
 		p.writers = append(p.writers, w)
 		p.wg.Add(1)
@@ -98,23 +98,23 @@ func (d *fibreDriver) NewProducer(ctx context.Context, id int) (driver.Producer,
 	return p, nil
 }
 
-type fibreMsg struct {
+type leader0Msg struct {
 	v     []byte
 	dedup []byte // the message's dedup id (duplicated feed handlers), or nil
 	done  func(error)
 }
 
-type fibreProducer struct {
-	cl      *fibre.Client
-	writers []*fibreWriter
+type leader0Producer struct {
+	cl      *leader0.Client
+	writers []*leader0Writer
 	wg      sync.WaitGroup
 }
 
-func (p *fibreProducer) Send(m driver.Message, done func(error)) {
-	p.writers[m.Topic].q <- fibreMsg{m.Value, m.DedupID, done}
+func (p *leader0Producer) Send(m driver.Message, done func(error)) {
+	p.writers[m.Topic].q <- leader0Msg{m.Value, m.DedupID, done}
 }
 
-func (p *fibreProducer) Close() error {
+func (p *leader0Producer) Close() error {
 	for _, w := range p.writers {
 		close(w.q)
 	}
@@ -122,17 +122,17 @@ func (p *fibreProducer) Close() error {
 	return p.cl.Close()
 }
 
-type fibreWriter struct {
-	p        *fibre.Producer
-	q        chan fibreMsg
+type leader0Writer struct {
+	p        *leader0.Producer
+	q        chan leader0Msg
 	batching driver.Batching
 	// done callbacks of the batches in flight, oldest first
 	flying [][]func(error)
 }
 
-func (w *fibreWriter) run() {
+func (w *leader0Writer) run() {
 	ctx := context.Background()
-	r := batchReader[fibreMsg]{q: w.q, policy: w.batching, size: func(m fibreMsg) int {
+	r := batchReader[leader0Msg]{q: w.q, policy: w.batching, size: func(m leader0Msg) int {
 		n := 14 + len(m.v)
 		if len(m.dedup) > 0 {
 			n += 8
@@ -163,7 +163,7 @@ func (w *fibreWriter) run() {
 			release(n, err)
 		}
 		// nothing queued: wait for the next message or the oldest batch's ack, whichever first
-		var m fibreMsg
+		var m leader0Msg
 		var ok bool
 		if r.pending != nil {
 			m, ok = *r.pending, true
@@ -203,14 +203,14 @@ func (w *fibreWriter) run() {
 	}
 }
 
-func (d *fibreDriver) Consume(ctx context.Context, id int, h driver.Handler) error {
-	cl, err := fibre.Connect(d.nodes, d.token)
+func (d *leader0Driver) Consume(ctx context.Context, id int, h driver.Handler) error {
+	cl, err := leader0.Connect(d.nodes, d.token)
 	if err != nil {
 		return err
 	}
 	if d.cfg.Opt("read", "follow") == "poll" {
 		for _, t := range d.cfg.Topics {
-			c, err := cl.Consumer(ctx, t, "", fibre.Beginning())
+			c, err := cl.Consumer(ctx, t, "", leader0.Beginning())
 			if err != nil {
 				return err
 			}
@@ -264,4 +264,4 @@ func (d *fibreDriver) Consume(ctx context.Context, id int, h driver.Handler) err
 	return nil
 }
 
-func (d *fibreDriver) Close() error { return nil }
+func (d *leader0Driver) Close() error { return nil }

@@ -1,7 +1,7 @@
 {
   "id": 0,
   "domain": "",
-  "data_dir": "/var/lib/precog",
+  "data_dir": "/var/lib/leader0",
   "token": "in-cluster",
   "listen_tcp": "0.0.0.0:7000",
   "peers": [

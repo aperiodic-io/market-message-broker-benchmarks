@@ -8,7 +8,7 @@ new unbatched profile. No benchmark is running.
 
 - `third_party/franz-go` is franz-go v1.22.3 with one addition,
   `kgo.ProducerBatchMaxRecords`. Kafka and Redpanda now honour `batch_records`
-  like the adapter collectors, Pulsar and Fibre (default ceiling 4,096).
+  like the adapter collectors, Pulsar and Leader0 (default ceiling 4,096).
   Before this, `batch_records=1` still produced up to 407 (Kafka) and 7,102
   (Redpanda) records per batch. Kafka/Redpanda live, durable and replay results
   are within run-to-run noise of their v2 values.
@@ -23,14 +23,14 @@ new unbatched profile. No benchmark is running.
 - Unbatched sweeps, both variants (`results/unbatched/README.md`). Only Core
   NATS (non-durable) meets the 10 ms p99 SLA unbatched; every durable system
   saturates at 1x (JetStream JSON/split at 2x).
-- All ten 3 + 15 minute replays (`results/replay-1x/`). Fibre, Kafka, Redpanda,
+- All ten 3 + 15 minute replays (`results/replay-1x/`). Leader0, Kafka, Redpanda,
   Iggy, QuestDB and Valkey delivered everything. RabbitMQ delivered everything
   but fell 228 s behind and exceeded the client CPU budget. Pulsar filled its
   client memory buffer and failed 9.86M sends. JetStream with 128 MiB per
   stream lost 4.08M messages for a lagging subscriber; with 512 MiB
   (`replay-1x/nats-max-bytes-512mib.json`) it lost none but p99 was 184 s.
 - All 28 saturation points (`results/saturate/`). Kafka (~1.0M/s), Redpanda
-  (~930k/s) and Fibre (~565k/s) delivered everything. RabbitMQ, Iggy and QuestDB
+  (~930k/s) and Leader0 (~565k/s) delivered everything. RabbitMQ, Iggy and QuestDB
   acknowledged faster than subscribers read; Iggy r3 logged missing segment
   files and `unauthenticated` client errors; Valkey hit `maxmemory`; JetStream
   and Pulsar fell far behind.
@@ -51,7 +51,7 @@ new unbatched profile. No benchmark is running.
 4. `run-all.sh` resumes results that match batching options but not CPU sets,
    in-flight limits, minutes or network delay. Use `FORCE=1` after changes.
 5. Backlog semantics differ at drain end: Kafka/Redpanda fail buffered records,
-   Pulsar refuses sends when its queue is full, and Fibre, Iggy and Valkey keep
+   Pulsar refuses sends when its queue is full, and Leader0, Iggy and Valkey keep
    draining past the deadline. `failed` and `missing` are not comparable across
    drivers under overload; "missing" means not delivered before the run ended.
 6. GC is disabled with a 2.5 GiB soft limit. A driver that buffers millions of

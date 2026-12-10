@@ -124,6 +124,25 @@ r["broker_one_way_delay_us"] = int(delay)
 r["client_cpuset"] = client_cpus
 r["pin_three_nodes_requested"] = pinned == "1"
 r["broker_images"] = dict(i.split("=", 1) for i in images.split())
+# the machine, so later runs can be compared: CPU, cores, memory, disk, kernel, virtualization
+import os, platform, re, subprocess
+def sh(*a):
+    try: return subprocess.run(a, capture_output=True, text=True, timeout=10).stdout.strip()
+    except Exception: return ""
+cpu = dict(re.findall(r"^([^:]+):\s*(.*)$", sh("lscpu"), re.M))
+root_dev = sh("findmnt", "-no", "SOURCE", "--target", os.path.dirname(p))
+disk = sh("lsblk", "-ndo", "PKNAME", root_dev) or os.path.basename(root_dev)
+mem_kib = int(re.search(r"MemTotal:\s+(\d+)", open("/proc/meminfo").read()).group(1))
+r["host"] = {
+    "cpu_model": cpu.get("Model name", ""), "logical_cpus": os.cpu_count(),
+    "threads_per_core": cpu.get("Thread(s) per core", ""), "hypervisor": cpu.get("Hypervisor vendor", "none"),
+    "memory_gib": round(mem_kib / 2**20, 1), "kernel": platform.release(),
+    "disk": {"device": disk, "model": sh("lsblk", "-ndo", "MODEL", "/dev/" + disk),
+             "rotational": sh("lsblk", "-ndo", "ROTA", "/dev/" + disk) == "1",
+             "filesystem": sh("findmnt", "-no", "FSTYPE", "--target", os.path.dirname(p))},
+    "vendor": " ".join(sh("cat", f"/sys/devices/virtual/dmi/id/{k}") for k in ("sys_vendor", "product_name")).strip(),
+    "docker": sh("docker", "version", "--format", "{{.Server.Version}}"),
+}
 with open(p, "w") as f: json.dump(r, f, indent=1); f.write("\n")
 PY
 cp "$work/resources.csv" "$root/results/raw/$label.resources.csv"
