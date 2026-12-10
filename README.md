@@ -102,8 +102,7 @@ binary-unified:
 | Valkey Streams | 200 | 502 | 46.2 s | 162.5 s |
 
 Raw results and SLA checks are in `results/live/`; the same sweep with 1 ms and 5 ms
-linger is in `results/durable/`, one record per send in `results/unbatched/`, and 10 or
-20 subscribers with a slow and a late one in `results/fanout/`.
+linger is in `results/durable/`, and 10 or 20 subscribers with a slow and a late one in `results/fanout/`.
 
 ## Saturation
 
@@ -172,6 +171,6 @@ document their limits and reproduction commands.
 ## Reproducing
 
 `scripts/run-all.sh replay-1x`, then `saturate` and `saturate-dedup`, fill the tables
-above; `scripts/market-matrix.sh live|durable|fanout|unbatched` runs the rate sweeps.
+above; `scripts/market-matrix.sh live|durable|fanout` runs the rate sweeps.
 The scripts replace results and charts as they go; inspect each run's `failed`,
 subscriber counts and options before interpreting a summary.

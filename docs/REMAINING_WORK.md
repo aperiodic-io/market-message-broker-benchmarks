@@ -29,17 +29,11 @@ is running.
   Before this, `batch_records=1` still produced up to 407 (Kafka) and 7,102
   (Redpanda) records per batch. Kafka/Redpanda live, durable and replay results
   are within run-to-run noise of their v2 values.
-- `scripts/market-matrix.sh unbatched` runs `linger=0 batch_records=1` with
-  `-opt batch_stats=true`; client logs confirm one record per batch. It stops
-  raising the rate at the first saturated point (p99 > 1 s) or failed run.
 - `scripts/run.sh` keeps each client log as `results/raw/<label>.mdbench.log`.
   A failed point no longer aborts a matrix sweep.
 
 ## What is complete
 
-- Unbatched sweeps, both variants (`results/unbatched/README.md`). Only Core
-  NATS (non-durable) meets the 10 ms p99 SLA unbatched; every durable system
-  saturates at 1x (JetStream JSON/split at 2x).
 - All ten 3 + 15 minute replays (`results/replay-1x/`). Leader0, Kafka, Redpanda,
   Iggy, QuestDB and Valkey delivered everything. RabbitMQ delivered everything
   but fell 228 s behind and exceeded the client CPU budget. Pulsar filled its
@@ -72,7 +66,7 @@ is running.
    draining past the deadline. `failed` and `missing` are not comparable across
    drivers under overload; "missing" means not delivered before the run ended.
 6. GC is disabled with a 2.5 GiB soft limit. A driver that buffers millions of
-   records (Kafka unbatched) thrashes the GC and exceeds the client CPU budget.
+   records thrashes the GC and exceeds the client CPU budget.
 7. Subscriber zero holds a global recorder mutex for timeline statistics, which
    can make it lag first; Iggy, Valkey and QuestDB send one batch per lane.
 8. `PIN_THREE_NODES` uses fixed CPU sets 0-1, 2-3, 4-5 regardless of

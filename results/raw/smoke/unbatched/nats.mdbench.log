@@ -1,5 +1,0 @@
-2026/12/07 21:54:37 producer batching: linger=0s batch_bytes=1048576 batch_records=1 (NATS ignores these and publishes individual messages; franz-go has no record cap)
-2026/12/07 21:54:37 nats: 50 symbols, 4 shards, 2 consumers, 0+1 minutes, scale 1.00, starting
-2026/12/07 21:55:07   t=  27s produced=498590 consumed[0]=498521 lag=69
-2026/12/07 21:55:37   t=  57s produced=1059365 consumed[0]=1059295 lag=70
-2026/12/07 21:55:41 smoke/unbatched/nats: 18642 msg/s avg (peak 23518/s), e2e p50 3.84 ms p99 19.30 ms p99.9 37.05 ms max 68.2 ms; ack p99 23.81 ms; missing 0 dup 0 reordered 0
