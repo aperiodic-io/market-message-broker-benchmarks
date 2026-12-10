@@ -1,10 +1,11 @@
 package gen
 
 import (
+	"cmp"
 	"encoding/binary"
 	"math"
 	"math/rand/v2"
-	"sort"
+	"slices"
 	"strconv"
 )
 
@@ -160,7 +161,9 @@ func (g *Generator) Next() ([]Event, bool) {
 		}
 		evs = g.symbolSlice(s, sl, evs)
 	}
-	sort.SliceStable(evs, func(i, j int) bool { return evs[i].At < evs[j].At })
+	// (stable, so the order, and every cache file, is the same as before: slices' generic sort
+	// avoids sort.SliceStable's reflection, half the generator's time)
+	slices.SortStableFunc(evs, func(a, b Event) int { return cmp.Compare(a.At, b.At) })
 	// sequence numbers in publish order
 	for i := range evs {
 		e := &evs[i]

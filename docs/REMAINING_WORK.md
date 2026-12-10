@@ -67,8 +67,8 @@ is running.
    drivers under overload; "missing" means not delivered before the run ended.
 6. GC is disabled with a 2.5 GiB soft limit. A driver that buffers millions of
    records thrashes the GC and exceeds the client CPU budget.
-7. Subscriber zero holds a global recorder mutex for timeline statistics, which
-   can make it lag first; Iggy, Valkey and QuestDB send one batch per lane.
+7. Iggy, Valkey and QuestDB send one batch per lane. (Subscriber zero's global
+   recorder mutex is gone: every subscriber's recorder is sharded by symbol.)
 8. `PIN_THREE_NODES` uses fixed CPU sets 0-1, 2-3, 4-5 regardless of
    `BROKER_CPUS`.
 

@@ -16,6 +16,9 @@ mkdir -p "$root/.cache"
 export CACHE_DIR
 CACHE_DIR=$(mktemp -d "$root/.cache/market-matrix.XXXXXX")
 trap 'rm -rf "$CACHE_DIR"' EXIT
+# A point's messages are generated once into CACHE_DIR and replayed by each of its repeats
+# (identical input); drop_cache removes them before the next point (x10 is ~8 GB).
+drop_cache() { find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb*' -delete; }
 # REPEATS (default 1) runs each live and durable point that many times, labelled -r1, -r2, ...
 repeats() { seq 1 "${REPEATS:-1}"; }
 suffix() { [ "${REPEATS:-1}" -gt 1 ] && echo "-r$1" || true; }
@@ -41,11 +44,11 @@ for system in "${systems[@]}"; do
         if ! LABEL="$point" BATCH_LINGER=0 \
           "$root/scripts/run.sh" "$broker" -scale "$scale" -offset "${OFFSET:-9}" -warmup "${WARMUP:-1}" -minutes "${MINUTES:-1}" -consumers "${CONSUMERS:-2}" -drain 120s "${base_opts[@]}"; then
           echo "== run failed; continuing with the next point" >&2
-          find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete; continue
+          continue
         fi
         python3 "$root/scripts/sla-check.py" "$root/results/$point.json" "${SLA_MS:-10}" "${CLIENT_CORE_LIMIT:-}" | tee "$root/results/$point.sla.txt" || true
-        find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete
         done
+        drop_cache
       done ;;
     durable)
       for linger in ${LINGERS:-1ms 5ms}; do
@@ -54,10 +57,10 @@ for system in "${systems[@]}"; do
           if ! LABEL="durable/$variant/$system-$linger-x$scale$(suffix "$r")" BATCH_LINGER="$linger" \
             "$root/scripts/run.sh" "$broker" -scale "$scale" -offset "${OFFSET:-9}" -warmup "${WARMUP:-1}" -minutes "${MINUTES:-1}" -consumers "${CONSUMERS:-2}" -drain 120s "${base_opts[@]}"; then
             echo "== run failed; continuing with the next point" >&2
-            find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete; continue
+            continue
           fi
-          find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete
           done
+          drop_cache
         done
       done ;;
     fanout)

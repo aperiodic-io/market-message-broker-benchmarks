@@ -77,54 +77,119 @@ func ensureCache(path string, p *gen.Profile, scale float64, seed uint64, compac
 // number of each (symbol, channel) on every pass, so every message stays unique.
 func replayCache(ctx context.Context, path string, feed chan<- []gen.Event, loop bool) error {
 	defer close(feed)
-	maxSeq := map[uint64]uint64{}
+	var maxSeq seqMax
 	for pass := uint64(0); ; pass++ {
-		if err := replayPass(ctx, path, feed, pass, maxSeq); err != nil || !loop || ctx.Err() != nil {
+		if err := replayPass(ctx, path, feed, pass, &maxSeq); err != nil || !loop || ctx.Err() != nil {
 			return err
 		}
 	}
 }
 
-func replayPass(ctx context.Context, path string, feed chan<- []gen.Event, pass uint64, maxSeq map[uint64]uint64) error {
+// seqMax is the highest sequence number of each (symbol, channel), and of each symbol across
+// channels (channel 255), in the first pass: index sym*256 + channel.
+type seqMax []uint64
+
+func (m *seqMax) at(sym uint32, ch byte) *uint64 {
+	i := int(sym)<<8 | int(ch)
+	if i >= len(*m) {
+		grown := make([]uint64, max(i+1, 2*len(*m), 64<<8))
+		copy(grown, *m)
+		*m = grown
+	}
+	return &(*m)[i]
+}
+
+// chunkSize is how much of the cache file replayPass reads at once, straight into a fresh
+// buffer that the payloads are then sliced from: one copy from the page cache, one allocation
+// per ~10,000 messages, and each payload capped so a driver appending to one cannot write into
+// the next.
+const chunkSize = 4 << 20
+
+// dropEvery is how often replayPass tells the kernel it is done with the bytes read so far:
+// a cache file is read once per pass, and its pages would otherwise fill the client container's
+// page cache up to its memory limit, where the kernel reclaims them in the harness's threads.
+const dropEvery = 64 << 20
+
+const recordHeader = 17 // At (i64), Sym (i32), Ch (u8), len (u32)
+
+func replayPass(ctx context.Context, path string, feed chan<- []gen.Event, pass uint64, maxSeq *seqMax) error {
 	f, err := os.Open(path)
 	if err != nil {
 		return err
 	}
 	defer f.Close()
-	r := bufio.NewReaderSize(f, 4<<20)
+	adviseSequential(f)
 	magic := make([]byte, 4)
-	if _, err := io.ReadFull(r, magic); err != nil || string(magic) != cacheMagic {
+	if _, err := io.ReadFull(f, magic); err != nil || string(magic) != cacheMagic {
 		return fmt.Errorf("%s: not a message cache", path)
 	}
-	var hdr [17]byte
 	var cur []gen.Event
 	slice := int64(-1)
-	for {
-		if _, err := io.ReadFull(r, hdr[:]); err != nil {
+	var buf []byte // read but not yet parsed (the tail of the current chunk)
+	read, dropped := int64(4), int64(0)
+	eof := false
+	// fill makes at least n bytes available in buf, moving a partial record into a new chunk
+	fill := func(n int) error {
+		if len(buf) >= n {
+			return nil
+		}
+		chunk := make([]byte, max(chunkSize, n))
+		k := copy(chunk, buf)
+		for k < n {
+			m, err := f.Read(chunk[k:])
+			k += m
+			read += int64(m)
 			if err == io.EOF {
+				eof = true
+				break
+			}
+			if err != nil {
+				return err
+			}
+			if k >= n && m > 0 {
+				break
+			}
+		}
+		buf = chunk[:k]
+		if read-dropped >= dropEvery {
+			dropCached(f, read&^4095)
+			dropped = read
+		}
+		if k < n {
+			return io.ErrUnexpectedEOF
+		}
+		return nil
+	}
+	for {
+		if err := fill(recordHeader); err != nil {
+			if eof && len(buf) == 0 {
 				break
 			}
 			return err
 		}
+		hdr := buf[:recordHeader]
 		at := int64(binary.LittleEndian.Uint64(hdr[0:8]))
-		payload := make([]byte, binary.LittleEndian.Uint32(hdr[13:17]))
-		if _, err := io.ReadFull(r, payload); err != nil {
+		sym32 := int32(binary.LittleEndian.Uint32(hdr[8:12]))
+		ch8 := gen.Channel(hdr[12])
+		n := int(binary.LittleEndian.Uint32(hdr[13:17]))
+		if err := fill(recordHeader + n); err != nil {
 			return err
 		}
+		payload := buf[recordHeader : recordHeader+n : recordHeader+n]
+		buf = buf[recordHeader+n:]
 		if len(payload) >= gen.HeaderLen {
-			k := uint64(binary.LittleEndian.Uint32(payload[16:20]))<<8 | uint64(payload[20])
+			sym, ch := binary.LittleEndian.Uint32(payload[16:20]), payload[20]
 			seq := binary.LittleEndian.Uint64(payload[8:16])
-			if pass == 0 {
-				maxSeq[k] = max(maxSeq[k], seq)
+			if m := maxSeq.at(sym, ch); pass == 0 {
+				*m = max(*m, seq)
 			} else {
-				binary.LittleEndian.PutUint64(payload[8:16], seq+pass*maxSeq[k])
+				binary.LittleEndian.PutUint64(payload[8:16], seq+pass**m)
 			}
-			allKey := uint64(binary.LittleEndian.Uint32(payload[16:20]))<<8 | 255
 			allSeq := binary.LittleEndian.Uint64(payload[24:32])
-			if pass == 0 {
-				maxSeq[allKey] = max(maxSeq[allKey], allSeq)
+			if m := maxSeq.at(sym, 255); pass == 0 {
+				*m = max(*m, allSeq)
 			} else {
-				binary.LittleEndian.PutUint64(payload[24:32], allSeq+pass*maxSeq[allKey])
+				binary.LittleEndian.PutUint64(payload[24:32], allSeq+pass**m)
 			}
 		}
 		if s := at / gen.SliceNs; s != slice {
@@ -137,7 +202,7 @@ func replayPass(ctx context.Context, path string, feed chan<- []gen.Event, pass 
 			}
 			cur, slice = make([]gen.Event, 0, cap(cur)), s
 		}
-		cur = append(cur, gen.Event{At: at, Sym: int32(binary.LittleEndian.Uint32(hdr[8:12])), Ch: gen.Channel(hdr[12]), Payload: payload})
+		cur = append(cur, gen.Event{At: at, Sym: sym32, Ch: ch8, Payload: payload})
 	}
 	if len(cur) > 0 {
 		select {
@@ -145,5 +210,6 @@ func replayPass(ctx context.Context, path string, feed chan<- []gen.Event, pass 
 		case <-ctx.Done():
 		}
 	}
+	dropCached(f, 0)
 	return nil
 }
