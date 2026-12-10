@@ -1,1 +1,1 @@
-/root/market-message-broker-benchmarks/results/unbatched/json-split/fibre-x1.json: FAIL p99=102891.519ms client_cores=2.025 defects=[0, 0, 0, 0] failed=0
+/root/market-message-broker-benchmarks/results/unbatched/json-split/fibre-x1.json: FAIL p99=126484.479ms client_cores=1.852 defects=[0, 0, 0, 0] failed=0

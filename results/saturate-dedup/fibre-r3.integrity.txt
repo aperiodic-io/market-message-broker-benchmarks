@@ -1,1 +1,1 @@
-/root/market-message-broker-benchmarks/results/saturate-dedup/fibre-r3.json: FAIL subscriber 0: 633240 reordered; subscriber 1: 633240 reordered
+/root/market-message-broker-benchmarks/results/saturate-dedup/fibre-r3.json: FAIL subscriber 0: 572218 reordered; subscriber 1: 572218 reordered
