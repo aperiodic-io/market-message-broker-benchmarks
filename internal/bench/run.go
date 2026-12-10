@@ -333,7 +333,6 @@ func pace(ctx context.Context, producers []driver.Producer, feed <-chan []gen.Ev
 	for i, s := range p.Symbols {
 		keys[i] = []byte(s.Symbol)
 	}
-	acks := ackPool{t0: t0}
 
 	for evs := range feed {
 		for i := range evs {
@@ -366,41 +365,18 @@ func pace(ctx context.Context, producers []driver.Producer, feed <-chan []gen.Ev
 				_ = st.late.RecordValue(min(max(1, (now-target)/1e3), histMax))
 			}
 			produced.Add(1)
-			a := acks.get(st, stamp, stamp >= mf && !noAckTimes[shard])
-			producers[shard].Send(driver.Message{Topic: topicIndex(e.Ch, unified), Partition: int(e.Sym) % partitions, Key: keys[e.Sym], Value: e.Payload}, a.fn)
+			// one closure per message (~60 ns): a pool of callbacks was slower, as clients
+			// acknowledge on their own goroutines, leaving the pacer's local pool empty
+			record := stamp >= mf && !noAckTimes[shard]
+			producers[shard].Send(driver.Message{Topic: topicIndex(e.Ch, unified), Partition: int(e.Sym) % partitions, Key: keys[e.Sym], Value: e.Payload},
+				func(err error) { st.acknowledge(err, stamp, record, t0) })
 		}
 	}
 }
 
-// ack is one message's acknowledgement callback, reused through ackPool so the pacer does not
-// allocate a closure per message (at 500k messages a second that garbage alone forced a
-// collection every few seconds).
-type ack struct {
-	pool   *ackPool
-	st     *shardStats
-	stamp  int64
-	record bool
-	fn     func(error) // a.done, bound once
-}
-
-type ackPool struct {
-	t0   int64
-	pool sync.Pool
-}
-
-func (p *ackPool) get(st *shardStats, stamp int64, record bool) *ack {
-	a, _ := p.pool.Get().(*ack)
-	if a == nil {
-		a = &ack{pool: p}
-		a.fn = a.done
-	}
-	a.st, a.stamp, a.record = st, stamp, record
-	return a
-}
-
-func (a *ack) done(err error) {
+// acknowledge counts one message's outcome (called by the client, on any goroutine).
+func (st *shardStats) acknowledge(err error, stamp int64, record bool, t0 int64) {
 	now := nowNs()
-	st := a.st
 	st.mu.Lock()
 	if err != nil {
 		st.failed++
@@ -409,16 +385,14 @@ func (a *ack) done(err error) {
 		}
 	} else {
 		st.acked++
-		if a.record {
-			_ = st.ack.RecordValue(min(max(1, (now-a.stamp)/1e3), histMax))
+		if record {
+			_ = st.ack.RecordValue(min(max(1, (now-stamp)/1e3), histMax))
 		}
-		if i := int((now - a.pool.t0) / 1e9); i >= 0 && i < len(st.ackSec) {
+		if i := int((now - t0) / 1e9); i >= 0 && i < len(st.ackSec) {
 			st.ackSec[i]++
 		}
 	}
 	st.mu.Unlock()
-	a.st = nil
-	a.pool.pool.Put(a)
 }
 
 // latencySample: in saturation runs, latency is recorded for one message in this many.

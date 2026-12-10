@@ -128,7 +128,7 @@ kill "$diskwatch" 2>/dev/null || true; diskwatch=
 "${compose[@]}" logs --no-color > "$root/results/raw/$label.log" 2>&1 || true
 python3 "$root/scripts/merge_resources.py" "$work/result.json" "$work/resources.csv" "$root/results/$label.json"
 harness=$(sha256sum "$mdbench_bin" | cut -c1-16)
-harness_rev=$(go version -m "$mdbench_bin" 2>/dev/null | awk '$2=="vcs.revision"{r=$3} $2=="vcs.modified"{m=$3} END{print r (m=="true"?"+modified":"")}')
+harness_rev=$(go version -m "$mdbench_bin" 2>/dev/null | awk '{split($2, kv, "=")} kv[1]=="vcs.revision"{r=kv[2]} kv[1]=="vcs.modified"{m=kv[2]} END{print r (m=="true"?"+modified":"")}')
 python3 - "$root/results/$label.json" "${NETEM_US:-0}" "${BENCH_CPUS:-3}" "${PIN_THREE_NODES:-0}" "$broker_images" "$harness" "$harness_rev" <<'PY'
 import json, sys
 p, delay, client_cpus, pinned, images, harness, harness_rev = sys.argv[1:]

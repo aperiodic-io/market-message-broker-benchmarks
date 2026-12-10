@@ -21,7 +21,8 @@ diagnostics.
 Setup: one 16-core VM. Three-node clusters get two dedicated cores per node (CPUs 0-5),
 with 200 µs one-way delay between nodes; systems with another node count share CPUs
 0-5. The benchmark client has eight dedicated cores (6-13); a run whose busiest 10 s used
-40% of them (3.2 cores) or more is flagged, since the client may then be the bottleneck.
+40% of them (3.2 cores) or more is flagged, since the client may then be the bottleneck
+(75%, 6 cores, for runs of the optimized harness, which keeps its schedule well past 40%).
 Durability differs: Leader0 acknowledges once 2 of 3 nodes hold a batch (fsync within
 100 ms); Kafka `acks=all` waits for all in-sync replicas; QuestDB is a single node with
 one copy, not a replicated broker. Batching scope, wire overhead and semantics differ by
