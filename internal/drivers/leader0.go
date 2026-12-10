@@ -2,6 +2,7 @@ package drivers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"sync"
@@ -90,6 +91,10 @@ func (d *leader0Driver) NewProducer(ctx context.Context, id int) (driver.Produce
 	p := &leader0Producer{cl: cl}
 	for _, t := range d.cfg.Topics {
 		w := &leader0Writer{p: cl.Producer(t, "shard-"+strconv.Itoa(id)), q: make(chan leader0Msg, 1<<16), batching: d.batching}
+		// max_in_flight (default 0: the client's own limit, MaxInFlight) caps the batches a
+		// writer keeps unacknowledged; a diagnostic: with no linger, a smaller window makes
+		// batches grow while the oldest is acknowledged
+		w.maxInFlight, _ = strconv.Atoi(d.cfg.Opt("max_in_flight", "0"))
 		w.p.SetCompression(d.cfg.Opt("compression", "false") == "true")
 		p.writers = append(p.writers, w)
 		p.wg.Add(1)
@@ -122,10 +127,22 @@ func (p *leader0Producer) Close() error {
 	return p.cl.Close()
 }
 
+// settled is the error to report for the batches the client counted as finished. The client
+// reports ErrStillInFlight for the oldest batch when its outcome is still unknown at the append
+// deadline: that batch is sent again and stays in flight (not counted), so the batches that did
+// finish before it succeeded.
+func settled(err error) error {
+	if errors.Is(err, leader0.ErrStillInFlight) {
+		return nil
+	}
+	return err
+}
+
 type leader0Writer struct {
-	p        *leader0.Producer
-	q        chan leader0Msg
-	batching driver.Batching
+	p           *leader0.Producer
+	q           chan leader0Msg
+	batching    driver.Batching
+	maxInFlight int
 	// done callbacks of the batches in flight, oldest first
 	flying [][]func(error)
 }
@@ -134,9 +151,7 @@ func (w *leader0Writer) run() {
 	ctx := context.Background()
 	r := batchReader[leader0Msg]{q: w.q, policy: w.batching, size: func(m leader0Msg) int {
 		n := 14 + len(m.v)
-		if len(m.dedup) > 0 {
-			n += 8
-		}
+		n += len(m.dedup) // the client sends an id of up to 1 KiB as itself
 		return n
 	}}
 	finish := func() {
@@ -160,7 +175,16 @@ func (w *leader0Writer) run() {
 		// take the acks that have arrived (the client's Reap: without it, a batch's ack is seen
 		// only when Flush needs its slot, or on Sync)
 		if n, err := w.p.Reap(); n > 0 {
-			release(n, err)
+			release(n, settled(err))
+		}
+		// at the driver's own window: wait for the oldest batch's ack before sending another
+		if w.maxInFlight > 0 && w.p.InFlight() >= w.maxInFlight {
+			if oldest := w.p.Oldest(); oldest != nil {
+				if err := w.p.Reaped(<-oldest); !errors.Is(err, leader0.ErrStillInFlight) {
+					release(1, err)
+				}
+				continue
+			}
 		}
 		// nothing queued: wait for the next message or the oldest batch's ack, whichever first
 		var m leader0Msg
@@ -172,7 +196,9 @@ func (w *leader0Writer) run() {
 			select {
 			case m, ok = <-w.q:
 			case err := <-oldest:
-				release(1, w.p.Reaped(err))
+				if err := w.p.Reaped(err); !errors.Is(err, leader0.ErrStillInFlight) {
+					release(1, err)
+				}
 				continue
 			}
 		} else {
@@ -194,6 +220,7 @@ func (w *leader0Writer) run() {
 		err := w.p.Flush(ctx)
 		w.flying = append(w.flying, batch)
 		// batches the client reaped to make room were acknowledged (or failed: err)
+		err = settled(err)
 		for reaped := before + 1 - w.p.InFlight(); reaped > 0 && len(w.flying) > 0; reaped-- {
 			for _, d := range w.flying[0] {
 				d(err)

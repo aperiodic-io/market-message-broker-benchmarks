@@ -6,20 +6,27 @@ of the real-time load, the latency at fixed multiples of it, and how fast each s
 takes messages when pushed as hard as possible. Every table here was measured under the
 current producer settings (batching policy v3, [docs/BATCHING.md](docs/BATCHING.md)):
 no linger, batches of up to 1 MiB or 4096 records, the client sending whatever has
-accumulated as soon as the previous send allows. Fibre was measured on main at 3d5c518f
-(`ghcr.io/aperiodic-io/leader0`, 2026-12-09); the other systems on 2026-12-06 to 12-08
-([results/FIBRE-3d5c518f.md](results/FIBRE-3d5c518f.md) compares Fibre with its previous
-image).
+accumulated as soon as the previous send allows. Leader0 (formerly Fibre) was measured on
+2026-12-10 on main at 3d5c518f, with the image and the Go client from that commit; the other
+systems on 2026-12-06 to 12-08.
+
+**Leader0 at zero linger:** its 3d5c518f client keeps up to 128 batches in flight per
+producer (the previous client kept 8). With no linger that turns bursts into many tiny
+batches, and the Leader0 rows below are 2–20× slower than with the previous client; split-topic
+saturation collapses. With 1 ms linger, or with the driver capping the window at 8, the same
+client is faster than before everywhere measured (saturation 1.00M msg/s, nothing missing).
+[results/LEADER0-3d5c518f.md](results/LEADER0-3d5c518f.md) has the comparison and the
+diagnostics.
 
 Setup: one 16-core VM. Three-node clusters get two dedicated cores per node (CPUs 0-5),
 with 200 µs one-way delay between nodes; systems with another node count share CPUs
 0-5. The benchmark client has eight dedicated cores (6-13); a run whose busiest 10 s used
 40% of them (3.2 cores) or more is flagged, since the client may then be the bottleneck.
-Durability differs: Fibre acknowledges once 2 of 3 nodes hold a batch (fsync within
+Durability differs: Leader0 acknowledges once 2 of 3 nodes hold a batch (fsync within
 100 ms); Kafka `acks=all` waits for all in-sync replicas; QuestDB is a single node with
 one copy, not a replicated broker. Batching scope, wire overhead and semantics differ by
 driver ([docs/METHODOLOGY.md](docs/METHODOLOGY.md)). This is not a substitute for
-dedicated hosts.
+dedicated hosts. Every result records the host (`host`) and the broker images (`broker_images`).
 
 ## Real-time load
 
@@ -31,9 +38,9 @@ The day's busiest 18 minutes (3 warm-up, 15 measured) replayed at the recorded r
 |---|---:|---:|---:|---:|---:|---:|---:|---|
 | harness floor (no broker) | 0.08 | 0.32 | 1.40 | 9.95 | 0.26 | 0.25 | 0.13 | all, in order |
 | Apache Iggy | 4.28 | 12.6 | 21.2 | 103 | 9.54 | 13.0 | 11.6 | all, in order |
-| Fibre | 5.20 | 18.2 | 44.1 | 123 | 4.37 | 19.8 | 24.3 | all, in order |
 | Redpanda | 7.09 | 19.5 | 27.9 | 62.8 | 12.6 | 20.0 | 20.5 | all, in order |
 | Apache Kafka | 16.7 | 35.7 | 49.7 | 109 | 30.3 | 36.2 | 34.9 | all, in order |
+| Leader0 | 7.51 | 76.0 | 176 | 308 | 6.48 | 90.2 | 53.5 | all, in order |
 | QuestDB (1 node, 1 copy) | 37.7 | 449 | 913 | 2.1 s | 338 | 469 | 6.42 | all, in order |
 | Valkey Streams | 2.75 | 1.8 s | 3.2 s | 3.6 s | 74.4 | 1.6 s | 1.9 s | all, in order |
 | NATS JetStream, 512 MiB stream | 30.4 | 184.3 s | 231.1 s | 236.5 s | 17.5 | 155.2 s | 2.3 s | all, in order |
@@ -42,7 +49,7 @@ The day's busiest 18 minutes (3 warm-up, 15 measured) replayed at the recorded r
 | Apache Pulsar | 101 | 600.3 s | 600.3 s | 600.3 s | 600.3 s | 422.6 s | 18.4 s | **6,475,516 missing**, 2,319 duplicates, 9,857,766 publishes failed |
 <!-- /TABLE -->
 
-Iggy, Fibre, Redpanda, Kafka, QuestDB, Valkey and RabbitMQ delivered every message to
+Iggy, Redpanda, Kafka, Leader0, QuestDB, Valkey and RabbitMQ delivered every message to
 both subscribers in order with no publish failures; Valkey and RabbitMQ fell seconds to
 minutes behind during the spike. The first NATS JetStream row ran with a 128 MiB stream
 cap: retention removed 4.1 million messages before one subscriber read them. With a
@@ -59,15 +66,15 @@ The busiest minute before the spike (offset 9), replayed at 1, 2, 5 and 10 times
 recorded rate for one minute after a one-minute warm-up, with two subscribers: e2e p99
 in ms. **Bold** meets 10 ms with no defects and the client within its CPU budget.
 `json-split` sends JSON messages to one topic per channel; `binary-unified` sends a
-compact binary encoding to one topic for all channels (QuestDB takes neither). Each
-point is a single run; NATS JetStream's x1 p99 varied from 0.16 to 17 s across
-equivalent runs.
+compact binary encoding to one topic for all channels (QuestDB takes neither). Leader0's
+points are the median of three runs (min–max in brackets); the others are single runs.
+NATS JetStream's x1 p99 varied from 0.16 to 17 s across equivalent runs.
 
 json-split (46k msg/s at x1):
 
 | System | x1 | x2 | x5 | x10 |
 |---|---:|---:|---:|---:|
-| Fibre | **7.2** | **8.7** | 16.7 | 116 |
+| Leader0 | 17.0 (16.2–21.3) | 41.1 (30.6–55.0) | 202 (164–265) | 230.7 s ⚠ defects (211.7 s–232.1 s) |
 | Apache Kafka (acks=all) | 33.3 | 46.2 | 41.9 | 64.7 ⚠ client CPU |
 | Apache Kafka (acks=leader) | 19.3 ⚠ client CPU | 23.8 ⚠ client CPU | 24.2 ⚠ client CPU | 33.7 ⚠ client CPU |
 | Redpanda | 16.1 | 21.5 | 37.0 | 76.0 |
@@ -83,7 +90,7 @@ binary-unified:
 
 | System | x1 | x2 | x5 | x10 |
 |---|---:|---:|---:|---:|
-| Fibre | **7.7** | **8.1** | **8.0** | 10.1 ⚠ client CPU |
+| Leader0 | 10.7 (9.9–11.0) | 16.4 (16.4–17.5) | 23.8 (21.8–35.7) | 87.7 ⚠ client CPU (67.5–116) |
 | Apache Kafka (acks=all) | 29.7 | 28.8 | 33.3 | 37.6 ⚠ client CPU |
 | Apache Kafka (acks=leader) | 12.4 ⚠ client CPU | 25.7 ⚠ client CPU | 18.6 ⚠ client CPU | 31.3 ⚠ client CPU |
 | Redpanda | 12.4 | 12.0 | 14.2 | 21.3 |
@@ -112,15 +119,17 @@ reflects the in-flight limit and queueing, not the real-time load.
 | Apache Iggy | **1,017k** | 858k–1,019k (3 runs) | 215 | 913k | 14% | 923k | 74.6 | 13.6 s | 5.12 | 5.0 | 7.6 GiB | **37,152,302 missing**, 49,669,658 publishes failed | 4.13 ⚠ over budget |
 | Redpanda | **926k** | 925k–937k (3 runs) | 196 | 844k | 8% | 927k | 132 | 968 | 2.93 | 3.2 | 7.9 GiB | all, in order | 3.55 ⚠ over budget |
 | RabbitMQ Streams | **856k** | 856k–859k (3 runs) | 180 | 798k | 7% | 469k | 6.0 s | 26.9 s | 5.77 | 6.7 | 3.2 GiB | **133,112,468 missing** | 5.50 ⚠ over budget |
-| Fibre | **684k** | 668k–699k (3 runs) | 144 | 620k | 10% | 684k | 241 | 543 | 1.40 | 2.1 | 2.9 GiB | all, in order | 2.49 |
 | QuestDB (1 node, 1 copy) | **419k** | 408k–419k (3 runs) | 88 | 361k | 15% | 320k | 26.5 s | 122.4 s | 5.92 | 14.1 | 4.0 GiB | **16,677,139 missing** | 3.38 ⚠ over budget |
+| Leader0 | **129k** | 74k–247k (3 runs) | 28 | 32k | 99% | 5.6k | 0.00 | 0.00 | 1.84 | 14.2 | 6.1 GiB | **88,417,518 missing** | 1.38 |
 | Valkey Streams | **104k** | 103k–105k (3 runs) | 22 | – | 44% | 97k | 9.9 s | 20.2 s | 3.49 | 21.9 | 10.1 GiB | **3,810,366 missing**, 18,352,569 publishes failed | 1.61 |
 | NATS JetStream | **76k** | 59k–90k (3 runs) | 16 | 66k | 27% | 60k | 821 | 150.3 s | 5.37 | 70.7 | 6.7 GiB | **8,725,510 missing** | 3.26 ⚠ over budget |
 | Apache Pulsar | **40k** | 40k–46k (3 runs) | 9 | 34k | 20% | 16k | 14.0 s | 342.6 s | 5.87 | 146.2 | 5.3 GiB | **9,593,369 missing** | 2.83 |
 <!-- /TABLE-SAT -->
 
-Kafka, Redpanda and Fibre delivered every acknowledged message in order in all three
-runs. In every run of Iggy, RabbitMQ, QuestDB, Valkey, NATS and Pulsar, subscribers had
+Kafka and Redpanda delivered every acknowledged message in order in all three runs.
+Leader0's subscribers read only 6k–21k msg/s against 74k–247k acknowledged (the client's
+default window at zero linger; capped at 8 it delivered 1.00M msg/s with nothing missing).
+In every run of Iggy, RabbitMQ, QuestDB, Valkey, NATS and Pulsar, subscribers had
 not received tens of thousands to 133 million acknowledged messages when the 60 s drain
 ended; with a backlog that large this is mostly delivery falling behind, and can include
 records removed by retention, so it is not by itself proof of broker data loss. One Iggy
@@ -141,13 +150,14 @@ only when both copies succeed and the deduplication checks pass.
 <!-- TABLE-DEDUP -->
 | System | unique msg/s (copies acked / 2), median of runs | range across runs | MB/s | sustained floor (worst 10 s, p5) | variation per second | delivered msg/s (subscriber 0) | e2e p50 (ms) | e2e p99 | broker CPU (cores) | broker CPU per message (µs) | broker memory (RSS), peak | delivery defects, maxima across runs | client CPU, busiest 10 s (cores) |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
-| Fibre | **529k** | 525k–537k (3 runs) | 60 | 477k | 10% | 529k | 113 | 268 | 1.17 | 2.2 | 3.6 GiB | 606,913 out of order | 2.82 |
+| Leader0 | **442k** | 440k–445k (3 runs) | 50 | 401k | 8% | 442k | 131 | 274 | 1.42 | 3.2 | 3.9 GiB | all, in order | 2.62 |
 | NATS JetStream | **37k** | 34k–37k (3 runs) | 5 | 31k | 51% | 29k | 1.6 s | 119.4 s | 5.22 | 141.6 | 9.5 GiB | **3,912,090 missing**, 4 out of order | 3.41 ⚠ over budget |
 <!-- /TABLE-DEDUP -->
 
-Fibre delivered no duplicate or missing events, but both subscribers observed
-535,002–606,913 events per run out of order across channels (about 0.3% of
-deliveries; the previous image had the same rate). NATS JetStream (measured
+Leader0 delivered every unique event once, in each publisher's order, in all three runs.
+About 0.3% of deliveries are out of order across the two publishers: Leader0 orders a plain
+stream per writer log and does not promise an order across writers, so
+`check-integrity.py` reports that count without failing it. NATS JetStream (measured
 2026-12-07) left 272,478–3,912,090 acknowledged unique events unread per subscriber
 and reordered 4 in one run; its rates are not clean deduplication throughput.
 

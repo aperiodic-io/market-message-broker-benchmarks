@@ -1,3 +1,0 @@
-/root/market-message-broker-benchmarks/results/fanout/binary-unified/fibre-20.json: FAIL; live p99=311.807 ms; live defects=0; publish failures=0; client cores=3.054
-slow: received=218376 missing=3696452 reordered=0 p99=0 ms
-late: received=3914828 missing=0 reordered=0 p99=42139.647 ms

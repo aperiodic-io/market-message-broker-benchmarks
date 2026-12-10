@@ -1,0 +1,16 @@
+2026/12/10 15:55:02 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/10 15:55:02 leader0: 50 symbols, 8 shards, 2 consumers, 1+5 minutes, saturating, 200000 in flight, starting
+2026/12/10 15:55:32   t=  27s produced=11812039 consumed[0]=2582174 lag=9229865
+2026/12/10 15:56:02   t=  57s produced=23781014 consumed[0]=3762523 lag=20018491
+2026/12/10 15:56:32   t=  87s produced=33517660 consumed[0]=5800219 lag=27717441
+2026/12/10 15:57:02   t= 117s produced=43262268 consumed[0]=7414068 lag=35848200
+2026/12/10 15:57:32   t= 147s produced=44710377 consumed[0]=8664045 lag=36046332
+2026/12/10 15:58:02   t= 177s produced=46831265 consumed[0]=9531643 lag=37299622
+2026/12/10 15:58:32   t= 207s produced=50211464 consumed[0]=10279341 lag=39932123
+2026/12/10 15:59:02   t= 237s produced=56518200 consumed[0]=10391909 lag=46126291
+2026/12/10 15:59:32   t= 267s produced=64029923 consumed[0]=10391909 lag=53638014
+2026/12/10 16:00:02   t= 297s produced=74035093 consumed[0]=10391909 lag=63643184
+2026/12/10 16:00:32   t= 327s produced=85412544 consumed[0]=10391909 lag=75020635
+2026/12/10 16:01:02   t= 357s produced=97525015 consumed[0]=10391909 lag=87133106
+2026/12/10 16:01:05 saturate/leader0-r1: saturated: 246823 msg/s acked (52.4 MB/s; seconds from 0 to 587765), 21398 msg/s delivered; e2e p50 110755.8 ms p99 137625.6 ms; missing 88411778
+2026/12/10 16:01:05 replay: context canceled

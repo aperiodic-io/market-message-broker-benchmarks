@@ -1,8 +1,25 @@
 # Remaining benchmark work
 
-Status as of December 8, 2026. PR #4 now contains a complete rerun of the
-missing replays and saturation points under batching policy version 3, plus a
-new unbatched profile. No benchmark is running.
+Status as of December 10, 2026. PR #4 reran every system under batching policy
+version 3. Leader0 (formerly Fibre) was then rerun on main at 3d5c518f, with the
+image and the Go client from that commit, and three runs per live and durable
+point: [results/LEADER0-3d5c518f.md](../results/LEADER0-3d5c518f.md). No benchmark
+is running.
+
+## Leader0 at 3d5c518f
+
+- The 3d5c518f client keeps up to 128 batches in flight per producer (the Dec 2
+  client: 8). With linger 1 ms or 5 ms every point is the same or better. With
+  zero linger, bursts go out as tiny batches that saturate each node's single
+  runtime thread: live, replay, fanout and failover latency is 2–20× worse, and
+  split-topic saturation subscribers fell to 6k–21k msg/s. Capped at 8 (`-opt max_in_flight=8`,
+  diagnostic only), the same client does better than the Dec 2 one everywhere
+  measured (saturation 1.00M msg/s, nothing missing). This goes back to Leader0.
+- Unbatched now keeps up at x1 (p99 1.9 s, was 127 s); the node thread is next.
+- saturate-dedup now checks order per publisher (0 reordered in every run) and
+  reports order across publishers, which Leader0 does not promise, separately.
+- The same-client A/B of aaf195e and 3d5c518f (`results/diagnostics/image-ab/`)
+  found no image regression at the low-rate points.
 
 ## What changed in policy version 3
 
@@ -29,8 +46,8 @@ new unbatched profile. No benchmark is running.
   client memory buffer and failed 9.86M sends. JetStream with 128 MiB per
   stream lost 4.08M messages for a lagging subscriber; with 512 MiB
   (`replay-1x/nats-max-bytes-512mib.json`) it lost none but p99 was 184 s.
-- All 28 saturation points (`results/saturate/`). Kafka (~1.0M/s), Redpanda
-  (~930k/s) and Leader0 (~565k/s) delivered everything. RabbitMQ, Iggy and QuestDB
+- All 28 saturation points (`results/saturate/`). Kafka (~1.0M/s) and Redpanda
+  (~930k/s) delivered everything; Leader0 is above. RabbitMQ, Iggy and QuestDB
   acknowledged faster than subscribers read; Iggy r3 logged missing segment
   files and `unauthenticated` client errors; Valkey hit `maxmemory`; JetStream
   and Pulsar fell far behind.
@@ -67,5 +84,10 @@ new unbatched profile. No benchmark is running.
 - Size JetStream retention for the replay (512 MiB per stream avoided loss)
   and Valkey `maxmemory` for saturation; record the settings in results.
 - Verify node roles in failure injection and measure leadership changes.
-- Regenerate README tables and charts from the current results (runs used
-  `SKIP_SUMMARY=1`), then run `go test -race ./...` and `go vet ./...`.
+- Decide which Leader0 client setting the headline tables use: the client's
+  default window (128, as published) or a smaller one; rerun once Leader0 changes
+  the default or the client coalesces.
+- Rerun the other systems' live and durable points three times each (only
+  Leader0's have repeats).
+- Move from the vendored Leader0 client to leader0-core once the mirror carries
+  3d5c518f or a release.

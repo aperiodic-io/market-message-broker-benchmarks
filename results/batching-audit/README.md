@@ -48,7 +48,7 @@ LABEL=batching-audit/kafka-1ms-65536 BROKER_CPUS=8-9 BENCH_CPUS=10-11 \
   -opt topic.config=segment.bytes:8388608
 ```
 
-Live functional checks also passed on three-node Fibre, RabbitMQ and Valkey
+Live functional checks also passed on three-node Leader0 (then named Fibre), RabbitMQ and Valkey
 clusters with defaults (1 ms / 64 KiB), 5 ms / 1 MiB and zero linger / 64 KiB.
 Each case sent 2,500 records of 8 KiB and checked all acknowledgment callbacks
 and deliveries. Those ran on separate Docker networks and CPUs 12-15; see

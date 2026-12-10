@@ -1,0 +1,39 @@
+2026/12/10 13:52:21 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/10 13:52:21 leader0: 50 symbols, 4 shards, 2 consumers, 3+15 minutes, scale 1.00, starting
+2026/12/10 13:52:51   t=  27s produced=662213 consumed[0]=662195 lag=18
+2026/12/10 13:53:21   t=  57s produced=1415128 consumed[0]=1415107 lag=21
+2026/12/10 13:53:51   t=  87s produced=2075110 consumed[0]=2075055 lag=55
+2026/12/10 13:54:21   t= 117s produced=2754053 consumed[0]=2754010 lag=43
+2026/12/10 13:54:51   t= 147s produced=3328427 consumed[0]=3328377 lag=50
+2026/12/10 13:55:21   t= 177s produced=3906477 consumed[0]=3906401 lag=76
+2026/12/10 13:55:51   t= 207s produced=4444530 consumed[0]=4444525 lag=5
+2026/12/10 13:56:21   t= 237s produced=4966969 consumed[0]=4966950 lag=19
+2026/12/10 13:56:51   t= 267s produced=5450296 consumed[0]=5450294 lag=2
+2026/12/10 13:57:21   t= 297s produced=5933315 consumed[0]=5933308 lag=7
+2026/12/10 13:57:51   t= 327s produced=6389211 consumed[0]=6389193 lag=18
+2026/12/10 13:58:21   t= 357s produced=6842334 consumed[0]=6842322 lag=12
+2026/12/10 13:58:51   t= 387s produced=7382120 consumed[0]=7382118 lag=2
+2026/12/10 13:59:21   t= 417s produced=7915205 consumed[0]=7915146 lag=59
+2026/12/10 13:59:51   t= 447s produced=8361419 consumed[0]=8361399 lag=20
+2026/12/10 14:00:21   t= 477s produced=8802224 consumed[0]=8802205 lag=19
+2026/12/10 14:00:51   t= 507s produced=9201088 consumed[0]=9201053 lag=35
+2026/12/10 14:01:21   t= 537s produced=9611433 consumed[0]=9611421 lag=12
+2026/12/10 14:01:51   t= 567s produced=10154130 consumed[0]=10154120 lag=10
+2026/12/10 14:02:21   t= 597s produced=10715485 consumed[0]=10715473 lag=12
+2026/12/10 14:02:51   t= 627s produced=12038610 consumed[0]=12038401 lag=209
+2026/12/10 14:03:21   t= 657s produced=13443644 consumed[0]=13443567 lag=77
+2026/12/10 14:03:51   t= 687s produced=15409167 consumed[0]=15409066 lag=101
+2026/12/10 14:04:21   t= 717s produced=17375037 consumed[0]=17374516 lag=521
+2026/12/10 14:04:51   t= 747s produced=19093203 consumed[0]=19092995 lag=208
+2026/12/10 14:05:21   t= 777s produced=20796522 consumed[0]=20796320 lag=202
+2026/12/10 14:05:51   t= 807s produced=22332892 consumed[0]=22332590 lag=302
+2026/12/10 14:06:21   t= 837s produced=23882345 consumed[0]=23882054 lag=291
+2026/12/10 14:06:51   t= 867s produced=25629156 consumed[0]=25628608 lag=548
+2026/12/10 14:07:21   t= 897s produced=27435380 consumed[0]=27435236 lag=144
+2026/12/10 14:07:51   t= 927s produced=29270378 consumed[0]=29269944 lag=434
+2026/12/10 14:08:21   t= 957s produced=31098263 consumed[0]=31097747 lag=516
+2026/12/10 14:08:51   t= 987s produced=32851353 consumed[0]=32850998 lag=355
+2026/12/10 14:09:21   t=1017s produced=34632791 consumed[0]=34632628 lag=163
+2026/12/10 14:09:51   t=1047s produced=36340030 consumed[0]=36339912 lag=118
+2026/12/10 14:10:21   t=1077s produced=38021283 consumed[0]=38021202 lag=81
+2026/12/10 14:10:24 diagnostics/replay-1x-leader0-max-in-flight-8: 38036 msg/s avg (peak 83862/s), e2e p50 4.01 ms p99 16.46 ms p99.9 50.30 ms max 125.4 ms; ack p99 19.63 ms; missing 0 dup 0 reordered 0
