@@ -1,1 +1,1 @@
-/root/market-message-broker-benchmarks/results/live/binary-unified/leader0-x10-r2.json: INVALID_CLIENT_CPU p99=67.519ms client_cores=3.376 defects=[0, 0, 0, 0] failed=0
+/root/market-message-broker-benchmarks/results/live/binary-unified/leader0-x10-r2.json: PASS p99=8.279ms client_cores=3.539 defects=[0, 0, 0, 0] failed=0

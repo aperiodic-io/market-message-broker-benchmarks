@@ -1,8 +1,8 @@
-2026/12/10 11:38:58 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
-2026/12/10 11:39:08 generated 3914828 messages into /cache/v2-json-binance-usdm-2025-10-10-s1-w1-m1-t1760130660000-seed1.mdb in 10s
-2026/12/10 11:39:08 leader0: 50 symbols, 4 shards, 12 consumers, 1+1 minutes, scale 1.00, starting
-2026/12/10 11:39:38   t=  27s produced=498029 consumed[0]=497993 lag=36
-2026/12/10 11:40:08   t=  57s produced=1058740 consumed[0]=1058644 lag=96
-2026/12/10 11:40:38   t=  87s produced=2372036 consumed[0]=2371831 lag=205
-2026/12/10 11:41:08   t= 117s produced=3772312 consumed[0]=3771831 lag=481
-2026/12/10 11:43:11 fanout/json-split/leader0-10: 46605 msg/s avg (peak 56963/s), e2e p50 7.44 ms p99 2965.50 ms p99.9 4030.46 ms max 4935.7 ms; ack p99 1733.63 ms; missing 0 dup 0 reordered 0
+2026/12/11 00:49:18 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/11 00:49:25 generated 3914828 messages into /cache/v2-json-binance-usdm-2025-10-10-s1-w1-m1-t1760130660000-seed1.mdb in 7s
+2026/12/11 00:49:25 leader0: 50 symbols, 4 shards, 12 consumers, 1+1 minutes, scale 1.00, starting
+2026/12/11 00:49:55   t=  27s produced=498035 consumed[0]=498003 lag=32
+2026/12/11 00:50:25   t=  57s produced=1058747 consumed[0]=1058682 lag=65
+2026/12/11 00:50:55   t=  87s produced=2372083 consumed[0]=2371943 lag=140
+2026/12/11 00:51:25   t= 117s produced=3772337 consumed[0]=3772149 lag=188
+2026/12/11 00:53:29 fanout/json-split/leader0-10: 46605 msg/s avg (peak 56963/s), e2e p50 5.29 ms p99 1794.05 ms p99.9 2902.01 ms max 4141.1 ms; ack p99 1076.22 ms; missing 0 dup 0 reordered 0

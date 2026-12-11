@@ -1,1 +1,1 @@
-/root/market-message-broker-benchmarks/results/live/binary-unified/leader0-x5-r2.json: FAIL p99=21.839ms client_cores=3.062 defects=[0, 0, 0, 0] failed=0
+/root/market-message-broker-benchmarks/results/live/binary-unified/leader0-x5-r2.json: PASS p99=6.799ms client_cores=3.155 defects=[0, 0, 0, 0] failed=0

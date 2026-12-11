@@ -1,25 +1,24 @@
 # Remaining benchmark work
 
-Status as of December 10, 2026. PR #4 reran every system under batching policy
-version 3. Leader0 (formerly Fibre) was then rerun on main at 3d5c518f, with the
-image and the Go client from that commit, and three runs per live and durable
-point: [results/LEADER0-3d5c518f.md](../results/LEADER0-3d5c518f.md). No benchmark
-is running.
+Status as of December 11, 2026. PR #4 reran every system under batching policy
+version 3. Leader0 (formerly Fibre) was then rerun on main at 691158c, with that
+image and the published Go client synced from it, on the optimized harness, with
+three runs per live and durable point:
+[results/LEADER0-691158c.md](../results/LEADER0-691158c.md) (the 3d5c518f run:
+[results/LEADER0-3d5c518f.md](../results/LEADER0-3d5c518f.md)). No benchmark is running.
 
-## Leader0 at 3d5c518f
+## Leader0 at 691158c
 
-- The 3d5c518f client keeps up to 128 batches in flight per producer (the Dec 2
-  client: 8). With linger 1 ms or 5 ms every point is the same or better. With
-  zero linger, bursts go out as tiny batches that saturate each node's single
-  runtime thread: live, replay, fanout and failover latency is 2–20× worse, and
-  split-topic saturation subscribers fell to 6k–21k msg/s. Capped at 8 (`-opt max_in_flight=8`,
-  diagnostic only), the same client does better than the Dec 2 one everywhere
-  measured (saturation 1.00M msg/s, nothing missing). This goes back to Leader0.
-- Unbatched now keeps up at x1 (p99 1.9 s, was 127 s); the node thread is next.
-- saturate-dedup now checks order per publisher (0 reordered in every run) and
+- The client now coalesces (a flush joins the held batch while 8 appends are
+  unanswered); the driver's window cap is gone. Zero-linger saturation went from
+  74k–247k (up to 88M missing) to 1.09M–1.11M msg/s, delivered in full and in order;
+  replay p99 from 76 to 14.8 ms.
+- Still open for Leader0: a slow plus a late subscriber raise live subscribers'
+  p99 to 0.44–15 s (reader isolation), json-split x10 is 37–58 ms, and the client
+  findings listed at the end of the write-up (one `writev` per frame, a goroutine
+  per append, no long-poll read).
+- saturate-dedup checks order per publisher (0 reordered in every run) and
   reports order across publishers, which Leader0 does not promise, separately.
-- The same-client A/B of aaf195e and 3d5c518f (`results/diagnostics/image-ab/`)
-  found no image regression at the low-rate points.
 
 ## What changed in policy version 3
 
@@ -78,10 +77,7 @@ is running.
 - Size JetStream retention for the replay (512 MiB per stream avoided loss)
   and Valkey `maxmemory` for saturation; record the settings in results.
 - Verify node roles in failure injection and measure leadership changes.
-- Decide which Leader0 client setting the headline tables use: the client's
-  default window (128, as published) or a smaller one; rerun once Leader0 changes
-  the default or the client coalesces.
 - Rerun the other systems' live and durable points three times each (only
   Leader0's have repeats).
-- Move from the vendored Leader0 client to leader0-core once the mirror carries
-  3d5c518f or a release.
+- Rerun the other systems on the optimized harness (results record the build in
+  `harness`); the paired check found it changes Core NATS a lot, Kafka and Leader0 not.
