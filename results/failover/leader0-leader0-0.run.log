@@ -3,25 +3,25 @@
  Network mdb Creating 
  Network mdb Created 
  Network mdb Created 
- Container leader0-2 Creating 
- Container leader0-1 Creating 
  Container leader0-0 Creating 
+ Container leader0-1 Creating 
+ Container leader0-2 Creating 
  Container leader0-0 Created 
  Container leader0-2 Created 
  Container leader0-1 Created 
- Container leader0-1 Starting 
  Container leader0-0 Starting 
  Container leader0-2 Starting 
- Container leader0-1 Started 
+ Container leader0-1 Starting 
  Container leader0-0 Started 
  Container leader0-2 Started 
-2026/12/10 13:38:08 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
-2026/12/10 13:38:08 leader0: 50 symbols, 4 shards, 2 consumers, 1+2 minutes, scale 1.00, starting
-2026/12/10 13:38:38   t=  27s produced=497993 consumed[0]=497969 lag=24
-2026/12/10 13:39:08   t=  57s produced=1058692 consumed[0]=1058657 lag=35
-2026/12/10 13:39:38   t=  87s produced=2371943 consumed[0]=2371867 lag=76
-2026/12/10 13:40:08   t= 117s produced=3772187 consumed[0]=3720866 lag=51321
-2026/12/10 13:40:38   t= 147s produced=5698838 consumed[0]=5619723 lag=79115
-2026/12/10 13:41:08   t= 177s produced=7713900 consumed[0]=7655061 lag=58839
-2026/12/10 13:41:14 failover/leader0-leader0-0: 56624 msg/s avg (peak 82384/s), e2e p50 1.97 ms p99 3164.16 ms p99.9 4214.78 ms max 4534.3 ms; ack p99 3168.26 ms; missing 0 dup 0 reordered 0
+ Container leader0-1 Started 
+2026/12/11 02:32:28 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/11 02:32:28 leader0: 50 symbols, 4 shards, 2 consumers, 1+2 minutes, scale 1.00, starting
+2026/12/11 02:32:58   t=  27s produced=498001 consumed[0]=497981 lag=20
+2026/12/11 02:33:28   t=  57s produced=1058694 consumed[0]=1058668 lag=26
+2026/12/11 02:33:58   t=  87s produced=2371953 consumed[0]=2371800 lag=153
+2026/12/11 02:34:28   t= 117s produced=3772196 consumed[0]=3739912 lag=32284
+2026/12/11 02:34:58   t= 147s produced=5698854 consumed[0]=5641757 lag=57097
+2026/12/11 02:35:28   t= 177s produced=7713926 consumed[0]=7665624 lag=48302
+2026/12/11 02:35:34 failover/leader0-leader0-0: 56624 msg/s avg (peak 82384/s), e2e p50 1.67 ms p99 2324.48 ms p99.9 2924.54 ms max 3045.4 ms; ack p99 2324.48 ms; missing 0 dup 0 reordered 0
 == failover/leader0-leader0-0: wrote results/failover/leader0-leader0-0.json

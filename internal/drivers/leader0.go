@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	leader0 "github.com/aperiodic-io/precog-core/clients/go"
+	leader0 "github.com/aperiodic-io/leader0/clients/go"
 
 	"github.com/aperiodic-io/market-message-broker-benchmarks/internal/driver"
 )
@@ -91,10 +91,6 @@ func (d *leader0Driver) NewProducer(ctx context.Context, id int) (driver.Produce
 	p := &leader0Producer{cl: cl}
 	for _, t := range d.cfg.Topics {
 		w := &leader0Writer{p: cl.Producer(t, "shard-"+strconv.Itoa(id)), q: make(chan leader0Msg, 1<<16), batching: d.batching}
-		// max_in_flight (default 0: the client's own limit, MaxInFlight) caps the batches a
-		// writer keeps unacknowledged; a diagnostic: with no linger, a smaller window makes
-		// batches grow while the oldest is acknowledged
-		w.maxInFlight, _ = strconv.Atoi(d.cfg.Opt("max_in_flight", "0"))
 		w.p.SetCompression(d.cfg.Opt("compression", "false") == "true")
 		p.writers = append(p.writers, w)
 		p.wg.Add(1)
@@ -139,10 +135,9 @@ func settled(err error) error {
 }
 
 type leader0Writer struct {
-	p           *leader0.Producer
-	q           chan leader0Msg
-	batching    driver.Batching
-	maxInFlight int
+	p        *leader0.Producer
+	q        chan leader0Msg
+	batching driver.Batching
 	// done callbacks of the batches in flight, oldest first
 	flying [][]func(error)
 }
@@ -176,15 +171,6 @@ func (w *leader0Writer) run() {
 		// only when Flush needs its slot, or on Sync)
 		if n, err := w.p.Reap(); n > 0 {
 			release(n, settled(err))
-		}
-		// at the driver's own window: wait for the oldest batch's ack before sending another
-		if w.maxInFlight > 0 && w.p.InFlight() >= w.maxInFlight {
-			if oldest := w.p.Oldest(); oldest != nil {
-				if err := w.p.Reaped(<-oldest); !errors.Is(err, leader0.ErrStillInFlight) {
-					release(1, err)
-				}
-				continue
-			}
 		}
 		// nothing queued: wait for the next message or the oldest batch's ack, whichever first
 		var m leader0Msg

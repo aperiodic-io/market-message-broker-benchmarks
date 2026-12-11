@@ -42,7 +42,14 @@ cleanup() {
 }
 trap cleanup EXIT
 
-"$root/scripts/build.sh" >/dev/null
+# MDBENCH_BIN runs that prebuilt client binary as is; otherwise bin/mdbench is rebuilt from the
+# working tree (so editing the source during a suite changes the runs that follow: pin it then).
+if [ -n "${MDBENCH_BIN:-}" ]; then
+  mdbench_bin=$(realpath "$MDBENCH_BIN")
+else
+  "$root/scripts/build.sh" >/dev/null
+  mdbench_bin=$root/bin/mdbench
+fi
 cache_dir=${CACHE_DIR:-$root/.cache/messages}
 mkdir -p "$cache_dir"
 docker rm -f mdbench >/dev/null 2>&1 || true
@@ -83,13 +90,15 @@ if [ "${NETEM_US:-0}" != 0 ]; then
   done
 fi
 
+# GOMAXPROCS and GOGC pass through to the client when set (for experiments; unset by default)
 docker run -d --name mdbench --network mdb --cap-add SYS_NICE --cpuset-cpus "${BENCH_CPUS:-3}" --memory 4g \
-  -v "$root/bin/mdbench:/usr/local/bin/mdbench:ro" -v "$root/profiles:/profiles:ro" -v "$work:/out" \
+  ${GOMAXPROCS:+-e GOMAXPROCS="$GOMAXPROCS"} ${GOGC:+-e GOGC="$GOGC"} \
+  -v "$mdbench_bin:/usr/local/bin/mdbench:ro" -v "$root/profiles:/profiles:ro" -v "$work:/out" \
   -v "$cache_dir:/cache" \
   public.ecr.aws/docker/library/debian:bookworm-slim \
   mdbench -system "${DRIVER:-$system}" -label "$label" -brokers "$BROKERS" -cache /cache \
   -profile "/profiles/${PROFILE:-binance-usdm-2025-10-10.json}" -out /out/result.json \
-  -opt "linger=${BATCH_LINGER:-0}" -opt "batch_bytes=${BATCH_BYTES:-1048576}" -opt "batch_records=${BATCH_RECORDS:-4096}" ${OPTS:-} $satopts "$@" >/dev/null
+  -opt "linger=${BATCH_LINGER:-0}" -opt "batch_bytes=${BATCH_BYTES:-1048576}" -opt "batch_records=${BATCH_RECORDS:-4096}" ${OPTS:-} $satopts ${CPUPROFILE:+-cpuprofile /out/cpu.prof} "$@" >/dev/null
 (
   while true; do
     available=$(df -Pk "$root" | awk 'NR==2 {print $4}')
@@ -110,16 +119,22 @@ logger=$!
 code=$(timeout "${RUN_TIMEOUT:-2700}" docker wait mdbench) || { docker kill mdbench >/dev/null 2>&1; code=timeout; }
 wait "$logger" 2>/dev/null || true
 cp "$work/mdbench.log" "$root/results/raw/$label.mdbench.log" 2>/dev/null || true
+# CPUPROFILE=1: the client's CPU profile (go tool pprof bin/mdbench <file>)
+[ -z "${CPUPROFILE:-}" ] || cp "$work/cpu.prof" "$root/results/raw/$label.cpu.prof" 2>/dev/null || true
 docker rm mdbench >/dev/null
 [ "$code" = 0 ] || { echo "mdbench failed ($code)" >&2; exit 1; }
 kill "$sampler" 2>/dev/null || true; sampler=
 kill "$diskwatch" 2>/dev/null || true; diskwatch=
 "${compose[@]}" logs --no-color > "$root/results/raw/$label.log" 2>&1 || true
 python3 "$root/scripts/merge_resources.py" "$work/result.json" "$work/resources.csv" "$root/results/$label.json"
-python3 - "$root/results/$label.json" "${NETEM_US:-0}" "${BENCH_CPUS:-3}" "${PIN_THREE_NODES:-0}" "$broker_images" <<'PY'
+harness=$(sha256sum "$mdbench_bin" | cut -c1-16)
+harness_rev=$(go version -m "$mdbench_bin" 2>/dev/null | awk '{split($2, kv, "=")} kv[1]=="vcs.revision"{r=kv[2]} kv[1]=="vcs.modified"{m=kv[2]} END{print r (m=="true"?"+modified":"")}')
+python3 - "$root/results/$label.json" "${NETEM_US:-0}" "${BENCH_CPUS:-3}" "${PIN_THREE_NODES:-0}" "$broker_images" "$harness" "$harness_rev" <<'PY'
 import json, sys
-p, delay, client_cpus, pinned, images = sys.argv[1:]
+p, delay, client_cpus, pinned, images, harness, harness_rev = sys.argv[1:]
 with open(p) as f: r = json.load(f)
+# which client build measured this: the binary's hash and the commit it was built from
+r["harness"] = {"binary_sha256_16": harness, "revision": harness_rev}
 r["broker_one_way_delay_us"] = int(delay)
 r["client_cpuset"] = client_cpus
 r["pin_three_nodes_requested"] = pinned == "1"

@@ -41,9 +41,7 @@ brokers can impose their own limits. Invalid settings fail before broker setup.
 be raised per run; Leader0 enforces its own 4,096-record ceiling. Since policy
 version 3, Kafka and Redpanda also apply it through `kgo.ProducerBatchMaxRecords`,
 added in the vendored franz-go fork under `third_party/franz-go`.
-`linger=0 batch_records=1` (`scripts/market-matrix.sh unbatched`) sends every
-record in its own batch for the adapter collectors, Leader0, Kafka and Redpanda;
-`-opt batch_stats=true` logs records per batch to confirm it. NATS ignores the
+`-opt batch_stats=true` logs records per batch. NATS ignores the
 batching options. `linger=0` alone drains only queued records in adapter collectors; Pulsar disables
 batching because its SDK interprets a zero delay as its default delay.
 

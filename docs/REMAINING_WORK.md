@@ -1,25 +1,24 @@
 # Remaining benchmark work
 
-Status as of December 10, 2026. PR #4 reran every system under batching policy
-version 3. Leader0 (formerly Fibre) was then rerun on main at 3d5c518f, with the
-image and the Go client from that commit, and three runs per live and durable
-point: [results/LEADER0-3d5c518f.md](../results/LEADER0-3d5c518f.md). No benchmark
-is running.
+Status as of December 11, 2026. PR #4 reran every system under batching policy
+version 3. Leader0 (formerly Fibre) was then rerun on main at 691158c, with that
+image and the published Go client synced from it, on the optimized harness, with
+three runs per live and durable point:
+[results/LEADER0-691158c.md](../results/LEADER0-691158c.md) (the 3d5c518f run:
+[results/LEADER0-3d5c518f.md](../results/LEADER0-3d5c518f.md)). No benchmark is running.
 
-## Leader0 at 3d5c518f
+## Leader0 at 691158c
 
-- The 3d5c518f client keeps up to 128 batches in flight per producer (the Dec 2
-  client: 8). With linger 1 ms or 5 ms every point is the same or better. With
-  zero linger, bursts go out as tiny batches that saturate each node's single
-  runtime thread: live, replay, fanout and failover latency is 2–20× worse, and
-  split-topic saturation subscribers fell to 6k–21k msg/s. Capped at 8 (`-opt max_in_flight=8`,
-  diagnostic only), the same client does better than the Dec 2 one everywhere
-  measured (saturation 1.00M msg/s, nothing missing). This goes back to Leader0.
-- Unbatched now keeps up at x1 (p99 1.9 s, was 127 s); the node thread is next.
-- saturate-dedup now checks order per publisher (0 reordered in every run) and
+- The client now coalesces (a flush joins the held batch while 8 appends are
+  unanswered); the driver's window cap is gone. Zero-linger saturation went from
+  74k–247k (up to 88M missing) to 1.09M–1.11M msg/s, delivered in full and in order;
+  replay p99 from 76 to 14.8 ms.
+- Still open for Leader0: a slow plus a late subscriber raise live subscribers'
+  p99 to 0.44–15 s (reader isolation), json-split x10 is 37–58 ms, and the client
+  findings listed at the end of the write-up (one `writev` per frame, a goroutine
+  per append, no long-poll read).
+- saturate-dedup checks order per publisher (0 reordered in every run) and
   reports order across publishers, which Leader0 does not promise, separately.
-- The same-client A/B of aaf195e and 3d5c518f (`results/diagnostics/image-ab/`)
-  found no image regression at the low-rate points.
 
 ## What changed in policy version 3
 
@@ -29,17 +28,11 @@ is running.
   Before this, `batch_records=1` still produced up to 407 (Kafka) and 7,102
   (Redpanda) records per batch. Kafka/Redpanda live, durable and replay results
   are within run-to-run noise of their v2 values.
-- `scripts/market-matrix.sh unbatched` runs `linger=0 batch_records=1` with
-  `-opt batch_stats=true`; client logs confirm one record per batch. It stops
-  raising the rate at the first saturated point (p99 > 1 s) or failed run.
 - `scripts/run.sh` keeps each client log as `results/raw/<label>.mdbench.log`.
   A failed point no longer aborts a matrix sweep.
 
 ## What is complete
 
-- Unbatched sweeps, both variants (`results/unbatched/README.md`). Only Core
-  NATS (non-durable) meets the 10 ms p99 SLA unbatched; every durable system
-  saturates at 1x (JetStream JSON/split at 2x).
 - All ten 3 + 15 minute replays (`results/replay-1x/`). Leader0, Kafka, Redpanda,
   Iggy, QuestDB and Valkey delivered everything. RabbitMQ delivered everything
   but fell 228 s behind and exceeded the client CPU budget. Pulsar filled its
@@ -72,9 +65,9 @@ is running.
    draining past the deadline. `failed` and `missing` are not comparable across
    drivers under overload; "missing" means not delivered before the run ended.
 6. GC is disabled with a 2.5 GiB soft limit. A driver that buffers millions of
-   records (Kafka unbatched) thrashes the GC and exceeds the client CPU budget.
-7. Subscriber zero holds a global recorder mutex for timeline statistics, which
-   can make it lag first; Iggy, Valkey and QuestDB send one batch per lane.
+   records thrashes the GC and exceeds the client CPU budget.
+7. Iggy, Valkey and QuestDB send one batch per lane. (Subscriber zero's global
+   recorder mutex is gone: every subscriber's recorder is sharded by symbol.)
 8. `PIN_THREE_NODES` uses fixed CPU sets 0-1, 2-3, 4-5 regardless of
    `BROKER_CPUS`.
 
@@ -84,10 +77,7 @@ is running.
 - Size JetStream retention for the replay (512 MiB per stream avoided loss)
   and Valkey `maxmemory` for saturation; record the settings in results.
 - Verify node roles in failure injection and measure leadership changes.
-- Decide which Leader0 client setting the headline tables use: the client's
-  default window (128, as published) or a smaller one; rerun once Leader0 changes
-  the default or the client coalesces.
 - Rerun the other systems' live and durable points three times each (only
   Leader0's have repeats).
-- Move from the vendored Leader0 client to leader0-core once the mirror carries
-  3d5c518f or a release.
+- Rerun the other systems on the optimized harness (results record the build in
+  `harness`); the paired check found it changes Core NATS a lot, Kafka and Leader0 not.

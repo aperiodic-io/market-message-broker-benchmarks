@@ -219,6 +219,17 @@ How the client keeps its own cost and jitter down:
   sleep for gaps under 50 µs, and stamps a message sent early with its actual send time, so
   sending early never flatters a system.
 - The garbage collector runs only near a memory limit (scheduled collections made the pacer late).
+- Every timestamp (send stamp, acknowledgement, each subscriber's receive) is one read of the
+  monotonic clock, offset to read as unix nanoseconds: half the cost of `time.Now` on the KVM
+  host, and immune to wall-clock steps or slews during a run.
+- Each subscriber's recorder is split by symbol into 8 independently locked leaves (subscriber
+  zero's per-second timeline included: small per-leaf histograms of 1/32 resolution, merged at
+  the end), so a driver delivering from several goroutines does not queue on one lock, and the
+  receive time is read before any lock.
+- The cache file is read in 4 MiB chunks that the payloads are sliced from (one copy, one
+  allocation per ~10,000 messages), its pages are dropped from the page cache as they are read
+  (they would fill the client container to its memory limit, where the kernel reclaims in the
+  harness's threads).
 
 ## Running it
 
@@ -240,6 +251,7 @@ measurement. Each finding below changed the benchmark:
 | Sequence numbers were assigned before events were sorted by time, which made in-order delivery look reordered. | Numbered in publish order; a unit test checks it. |
 | The harness's own latency was too high (p99.9 10 ms, max 47 ms with no broker). Go's timers wake up to 1 ms late; a spinning pacer starved the network poller, which delayed every client's acks and reads by up to 10 ms (and showed up as a 10–40 ms median for every system); scheduled garbage collections made the pacer late. | Raw `nanosleep` on a dedicated high-priority thread; no spinning; garbage collection only near a memory limit; messages pre-generated. Floor now about 0.05 ms median, 0.5 ms p99. |
 | The client was saturated at the spike's peak: one core could not generate, publish and consume ~60k msg/s. Every system's latency would then have measured the client. | 4 publishers instead of 8 (one venue rarely needs more feed handlers, and fewer connections batch better), per-second statistics summarised on the fly instead of kept as full histograms, messages pre-generated, and the client's CPU recorded and checked in every run. |
+| A profile of the harness with no broker at 10x (460k msg/s) showed its own CPU in clock reads (`time.Now`, two clock reads each, 9%), a copy and allocation per replayed message, and subscriber zero's single lock; its p99 was 8.9 ms and p99.9 28 ms on two cores. | One monotonic clock read per timestamp, chunked cache replay with page-cache drops, symbol-sharded recorders for every subscriber, a generic stable sort in the generator (same order, so byte-identical cache files). Same messages, counts and checks; client CPU −24%, harness p99 2.5 ms and p99.9 6 ms on the same two cores. |
 | With "send immediately" batching, clients and brokers spent their CPU on many tiny batches whatever the message rate (CPU barely changed between half and full rate). Feed handlers in production batch for a moment. | Every client that has a batching window uses 1 ms (Kafka 4's own Java client defaults to 5 ms). At the spike's peak this took Leader0's p99 from 171 ms to 10 ms and halved its broker CPU. |
 
 ## Limitations

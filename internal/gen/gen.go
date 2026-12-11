@@ -1,10 +1,11 @@
 package gen
 
 import (
+	"cmp"
 	"encoding/binary"
 	"math"
 	"math/rand/v2"
-	"sort"
+	"slices"
 	"strconv"
 )
 
@@ -160,7 +161,7 @@ func (g *Generator) Next() ([]Event, bool) {
 		}
 		evs = g.symbolSlice(s, sl, evs)
 	}
-	sort.SliceStable(evs, func(i, j int) bool { return evs[i].At < evs[j].At })
+	evs = sortByTime(evs)
 	// sequence numbers in publish order
 	for i := range evs {
 		e := &evs[i]
@@ -171,6 +172,35 @@ func (g *Generator) Next() ([]Event, bool) {
 		binary.LittleEndian.PutUint64(e.Payload[24:32], st.allSeq)
 	}
 	return evs, true
+}
+
+// sortByTime orders events by time, ties in their original order: the order of a stable sort
+// (so every cache file is byte-identical to sort.SliceStable's), but by sorting small (time,
+// position) keys with pdqsort, O(n log n), instead of moving 40-byte events in an in-place
+// stable merge, O(n log² n), which was half the generator's time.
+func sortByTime(evs []Event) []Event {
+	if slices.IsSortedFunc(evs, func(a, b Event) int { return cmp.Compare(a.At, b.At) }) {
+		return evs
+	}
+	type key struct {
+		at int64
+		i  int32
+	}
+	keys := make([]key, len(evs))
+	for i := range evs {
+		keys[i] = key{evs[i].At, int32(i)}
+	}
+	slices.SortFunc(keys, func(a, b key) int {
+		if c := cmp.Compare(a.at, b.at); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.i, b.i)
+	})
+	out := make([]Event, len(evs))
+	for j, k := range keys {
+		out[j] = evs[k.i]
+	}
+	return out
 }
 
 func (g *Generator) newMinute(s *symState, minute int) {

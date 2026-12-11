@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unsafe"
 
 	"github.com/jackc/pgx/v5"
 	qdb "github.com/questdb/go-questdb-client/v4"
@@ -124,7 +125,7 @@ func (p *questdbProducer) row(m questdbMsg) error {
 	p.pseq[m.ch]++
 	return p.s.Table(questdbTables[m.ch]).Symbol("symbol", m.key).Int64Column("pub", int64(p.id)).
 		Int64Column("pseq", p.pseq[m.ch]).Int64Column("sent", sent).Int64Column("seq", int64(seq)).
-		Int64Column("sym", int64(sym)).StringColumn("payload", string(m.v[gen.HeaderLen:])).AtNow(context.Background())
+		Int64Column("sym", int64(sym)).StringColumn("payload", unsafe.String(unsafe.SliceData(m.v[gen.HeaderLen:]), len(m.v)-gen.HeaderLen)).AtNow(context.Background())
 }
 
 func (p *questdbProducer) run() {

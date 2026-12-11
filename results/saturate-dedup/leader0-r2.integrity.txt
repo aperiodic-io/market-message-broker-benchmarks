@@ -1,1 +1,1 @@
-/root/market-message-broker-benchmarks/results/saturate-dedup/leader0-r2.json: PASS (not promised, not failed: subscriber 0: 3035691 reordered across publishers; subscriber 1: 3035691 reordered across publishers)
+/root/market-message-broker-benchmarks/results/saturate-dedup/leader0-r2.json: PASS (not promised, not failed: subscriber 0: 59468 reordered across publishers; subscriber 1: 59468 reordered across publishers)

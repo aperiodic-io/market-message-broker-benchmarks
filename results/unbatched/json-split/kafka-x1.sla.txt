@@ -1,1 +1,0 @@
-/root/market-message-broker-benchmarks/results/unbatched/json-split/kafka-x1.json: INVALID_CLIENT_CPU p99=268697.599ms client_cores=6.545 defects=[0, 0, 0, 0] failed=1910806
