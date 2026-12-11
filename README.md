@@ -62,6 +62,10 @@ before the drain ended.
 
 ![End-to-end latency by system](docs/img/replay-1x-latency.svg)
 
+Second by second, the p99 of each system through the warm-up, the calm minutes and the spike:
+
+![p99 end-to-end latency per second, by system](docs/img/replay-1x-timeline.svg)
+
 ## Fixed multiples of the real-time load
 
 The busiest minute before the spike (offset 9), replayed at 1, 2, 5 and 10 times the
@@ -89,6 +93,8 @@ json-split (46k msg/s at x1):
 | Valkey Streams | 427 | 2.1 s | 58.5 s | 213.3 s |
 | QuestDB (1 node, 1 copy) | 493 | 505 | 823 | 6.6 s ⚠ client CPU |
 
+![p99 at x1 to x10, JSON, one topic per channel](docs/img/live-json-split.svg)
+
 binary-unified:
 
 | System | x1 | x2 | x5 | x10 |
@@ -104,8 +110,29 @@ binary-unified:
 | Apache Iggy | **8.4** | **9.1** | 65.2 | 52.2 ⚠ client CPU |
 | Valkey Streams | 200 | 502 | 46.2 s | 162.5 s |
 
-Raw results and SLA checks are in `results/live/`; the same sweep with 1 ms and 5 ms
-linger is in `results/durable/`, and 10 or 20 subscribers with a slow and a late one in `results/fanout/`.
+![p99 at x1 to x10, compact binary, one topic](docs/img/live-binary-unified.svg)
+
+Raw results and SLA checks are in `results/live/`.
+
+## With 1 ms and 5 ms linger
+
+The same sweep with producers waiting up to 1 ms or 5 ms to fill a batch (`results/durable/`):
+fewer, larger batches, at the cost of up to the linger in latency.
+
+![p99 at x1 to x10 with 1 ms and 5 ms linger, JSON, one topic per channel](docs/img/durable-json-split.svg)
+
+![p99 at x1 to x10 with 1 ms and 5 ms linger, compact binary, one topic](docs/img/durable-binary-unified.svg)
+
+## A slow and a late subscriber
+
+10 or 20 live subscribers at x1, alone and then beside one subscriber that takes 1 ms per
+message and one that starts 90 s late from the beginning of the streams
+(`results/fanout/`): how much a reader that falls behind, or one catching up from history,
+costs the live ones. Core NATS keeps no history and is not run.
+
+![Fanout, JSON, one topic per channel](docs/img/fanout-json-split.svg)
+
+![Fanout, compact binary, one topic](docs/img/fanout-binary-unified.svg)
 
 ## Saturation
 
@@ -164,6 +191,16 @@ stream per writer log and does not promise an order across writers, so
 2026-12-07) left 272,478–3,912,090 acknowledged unique events unread per subscriber
 and reordered 4 in one run; its rates are not clean deduplication throughput.
 
+![Unique events per second with two feed handlers](docs/img/saturate-dedup-throughput.svg)
+
+## Failover
+
+One node of three killed (`docker kill`) 90 s into a 3-minute run of the busiest window,
+with two subscribers (`scripts/failover-test.sh`, `results/failover/`). Valkey and QuestDB
+are not run (Valkey's run produced no result; QuestDB is a single node).
+
+![Messages delivered per second around the kill, by system](docs/img/failover-delivery.svg)
+
 ## Why batch size matters
 
 Kafka and Redpanda amortize produce requests over the records in a batch. In a
@@ -175,6 +212,8 @@ document their limits and reproduction commands.
 ## Reproducing
 
 `scripts/run-all.sh replay-1x`, then `saturate` and `saturate-dedup`, fill the tables
-above; `scripts/market-matrix.sh live|durable|fanout` runs the rate sweeps.
+above; `scripts/market-matrix.sh live|durable|fanout` runs the rate sweeps and
+`scripts/failover-test.sh SYSTEM NODE` the failover; `scripts/charts.py` redraws the sweep,
+fanout, deduplication and failover charts from `results/`.
 The scripts replace results and charts as they go; inspect each run's `failed`,
 subscriber counts and options before interpreting a summary.
