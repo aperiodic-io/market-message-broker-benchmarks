@@ -1,19 +1,23 @@
 # Leader0 (formerly Fibre): 3 nodes, every stream on all 3, a batch acknowledged once 2 nodes hold it; write
 # caching (flush_delay_ms 100: fsync within 100 ms, as Kafka-style page-cache durability).
 x-node: &node
-  # Leader0's published image of main at 691158c (aperiodic-io/darkfiber#802, client send
-  # coalescing), pinned by digest: ghcr.io/aperiodic-io/leader0:sha-691158cc75b39d817632a4ee6d745bfb7074f715.
-  # The Go client is github.com/aperiodic-io/leader0/clients/go at 4d76075, the mirror's sync of 691158c.
-  # Results of 2026-12-10 morning used ghcr.io/aperiodic-io/leader0@sha256:1c19cbb7... (main at 3d5c518f);
-  # results before 2026-12-09 used ghcr.io/aperiodic-io/precog@sha256:64f26bfd... (main at aaf195e).
-  image: ${LEADER0_IMAGE:-ghcr.io/aperiodic-io/leader0@sha256:234b98d05e330967450c2680f02a8c700307e31a67f79c63208c9e7a3dd23be6}
+  # Leader0's published image of main at ba97e82 (aperiodic-io/darkfiber#841 follow-ups: history
+  # reads off the main thread #846, per-batch CPU #809, Follows spread over nodes #815, no spike at
+  # segment roll #821), pinned by digest: ghcr.io/aperiodic-io/leader0:sha-ba97e82b98c20f42683f7ea3d25a8a7c6cbaae05.
+  # The Go client is github.com/aperiodic-io/leader0/clients/go at db7b523.
+  # Results of 2026-12-10/11 used ghcr.io/aperiodic-io/leader0@sha256:234b98d0... (main at 691158c,
+  # client 4d76075); 2026-12-10 morning @sha256:1c19cbb7... (main at 3d5c518f); before 2026-12-09
+  # ghcr.io/aperiodic-io/precog@sha256:64f26bfd... (main at aaf195e).
+  image: ${LEADER0_IMAGE:-ghcr.io/aperiodic-io/leader0@sha256:fa00a271d97b0fbb37ed8f612b3fb11811ea061e21a8c1d9712f686e1b8adcbb}
   user: root
   cpuset: "${BROKER_CPUS:-0-2}"
   mem_limit: 3g
   volumes: ["${LEADER0_CONFIG:-./cluster.json}:/etc/leader0/cluster.json:ro"]
-  # current-thread (Leader0's default: least CPU per record) or multi-thread (higher peak
-  # throughput, which the saturation scenario uses)
-  command: ["serve", "--config", "/etc/leader0/cluster.json", "--member-from-hostname", "--runtime", "${LEADER0_RUNTIME:-current-thread}"]
+  # Threading, as one flag and its value: --threads N (multi-thread runtime, N workers) by default
+  # 2, since each node has two cores to itself (BROKER_CPUS 0-5, PIN_THREE_NODES). Leader0's own
+  # default (no --threads) is --runtime current-thread: one thread, the least CPU per record, which
+  # results before ba97e82 ran: LEADER0_RUNTIME_FLAG=--runtime LEADER0_RUNTIME_ARG=current-thread.
+  command: ["serve", "--config", "/etc/leader0/cluster.json", "--member-from-hostname", "${LEADER0_RUNTIME_FLAG:---threads}", "${LEADER0_RUNTIME_ARG:-2}"]
 services:
   leader0-0: {<<: *node, hostname: leader0-0, container_name: leader0-0, networks: {default: {ipv4_address: 172.28.0.10}}}
   leader0-1: {<<: *node, hostname: leader0-1, container_name: leader0-1, networks: {default: {ipv4_address: 172.28.0.11}}}

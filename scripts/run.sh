@@ -64,6 +64,8 @@ echo "== $label: starting $system" >&2
 containers=$("${compose[@]}" ps --format '{{.Name}}' | sort | tr '\n' ' ')
 # which broker build ran, per container: the image reference and the local image id
 broker_images=$(for c in $containers; do docker inspect -f "$c={{.Config.Image}},id={{.Image}}" "$c"; done | tr '\n' ' ')
+# and how it was started (e.g. Leader0's --threads), per container
+broker_commands=$(for c in $containers; do docker inspect -f "$c={{join .Config.Cmd \" \"}}" "$c"; done | tr '\n' '\t')
 if [ "${PIN_THREE_NODES:-0}" = 1 ]; then
   read -ra broker_nodes <<< "$containers"
   if [ "${#broker_nodes[@]}" -eq 3 ]; then
@@ -129,9 +131,9 @@ kill "$diskwatch" 2>/dev/null || true; diskwatch=
 python3 "$root/scripts/merge_resources.py" "$work/result.json" "$work/resources.csv" "$root/results/$label.json"
 harness=$(sha256sum "$mdbench_bin" | cut -c1-16)
 harness_rev=$(go version -m "$mdbench_bin" 2>/dev/null | awk '{split($2, kv, "=")} kv[1]=="vcs.revision"{r=kv[2]} kv[1]=="vcs.modified"{m=kv[2]} END{print r (m=="true"?"+modified":"")}')
-python3 - "$root/results/$label.json" "${NETEM_US:-0}" "${BENCH_CPUS:-3}" "${PIN_THREE_NODES:-0}" "$broker_images" "$harness" "$harness_rev" <<'PY'
+python3 - "$root/results/$label.json" "${NETEM_US:-0}" "${BENCH_CPUS:-3}" "${PIN_THREE_NODES:-0}" "$broker_images" "$harness" "$harness_rev" "$broker_commands" <<'PY'
 import json, sys
-p, delay, client_cpus, pinned, images, harness, harness_rev = sys.argv[1:]
+p, delay, client_cpus, pinned, images, harness, harness_rev, commands = sys.argv[1:]
 with open(p) as f: r = json.load(f)
 # which client build measured this: the binary's hash and the commit it was built from
 r["harness"] = {"binary_sha256_16": harness, "revision": harness_rev}
@@ -139,6 +141,7 @@ r["broker_one_way_delay_us"] = int(delay)
 r["client_cpuset"] = client_cpus
 r["pin_three_nodes_requested"] = pinned == "1"
 r["broker_images"] = dict(i.split("=", 1) for i in images.split())
+r["broker_commands"] = dict(i.split("=", 1) for i in commands.split("\t") if "=" in i)
 # the machine, so later runs can be compared: CPU, cores, memory, disk, kernel, virtualization
 import os, platform, re, subprocess
 def sh(*a):

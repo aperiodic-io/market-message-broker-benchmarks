@@ -1,16 +1,16 @@
-2026/12/10 22:55:10 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
-2026/12/10 22:55:10 leader0: 50 symbols, 8 shards, 2 consumers, 1+5 minutes, saturating, 200000 in flight, starting
-2026/12/10 22:55:40   t=  27s produced=37116424 consumed[0]=36756163 lag=360261
-2026/12/10 22:56:10   t=  57s produced=73302134 consumed[0]=72897775 lag=404359
-2026/12/10 22:56:40   t=  87s produced=109076066 consumed[0]=108867295 lag=208771
-2026/12/10 22:57:10   t= 117s produced=144125665 consumed[0]=143923179 lag=202486
-2026/12/10 22:57:40   t= 147s produced=178686387 consumed[0]=178495133 lag=191254
-2026/12/10 22:58:10   t= 177s produced=212641194 consumed[0]=212262615 lag=378579
-2026/12/10 22:58:40   t= 207s produced=243397863 consumed[0]=243173277 lag=224586
-2026/12/10 22:59:10   t= 237s produced=276478748 consumed[0]=276295389 lag=183359
-2026/12/10 22:59:40   t= 267s produced=309865972 consumed[0]=309661349 lag=204623
-2026/12/10 23:00:10   t= 297s produced=341398212 consumed[0]=341078836 lag=319376
-2026/12/10 23:00:40   t= 327s produced=373284658 consumed[0]=373117764 lag=166894
-2026/12/10 23:01:10   t= 357s produced=406090875 consumed[0]=405889004 lag=201871
-2026/12/10 23:01:13 saturate/leader0-r2: saturated: 1108912 msg/s acked (233.6 MB/s; seconds from 780654 to 1463336), 1109132 msg/s delivered; e2e p50 199.2 ms p99 567.8 ms; missing 0
-2026/12/10 23:01:13 replay: context canceled
+2026/12/11 12:50:15 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/11 12:50:15 leader0: 50 symbols, 8 shards, 2 consumers, 1+5 minutes, saturating, 200000 in flight, starting
+2026/12/11 12:50:45   t=  27s produced=42303664 consumed[0]=42161816 lag=141848
+2026/12/11 12:51:15   t=  57s produced=88315328 consumed[0]=88164846 lag=150482
+2026/12/11 12:51:45   t=  87s produced=134484955 consumed[0]=134338451 lag=146504
+2026/12/11 12:52:15   t= 117s produced=179045821 consumed[0]=178845635 lag=200186
+2026/12/11 12:52:45   t= 147s produced=224061875 consumed[0]=223918521 lag=143354
+2026/12/11 12:53:15   t= 177s produced=268374640 consumed[0]=268144493 lag=230147
+2026/12/11 12:53:45   t= 207s produced=311983716 consumed[0]=311715025 lag=268691
+2026/12/11 12:54:15   t= 237s produced=354599225 consumed[0]=354418294 lag=180931
+2026/12/11 12:54:45   t= 267s produced=398294036 consumed[0]=398093182 lag=200854
+2026/12/11 12:55:15   t= 297s produced=440686999 consumed[0]=440509480 lag=177519
+2026/12/11 12:55:45   t= 327s produced=482486280 consumed[0]=482308023 lag=178257
+2026/12/11 12:56:15   t= 357s produced=524439778 consumed[0]=524293862 lag=145916
+2026/12/11 12:56:18 saturate/leader0-r2: saturated: 1452095 msg/s acked (305.7 MB/s; seconds from 1075623 to 1709666), 1451999 msg/s delivered; e2e p50 114.5 ms p99 282.6 ms; missing 0
+2026/12/11 12:56:18 replay: context canceled

@@ -6,7 +6,7 @@ require (
 	github.com/HdrHistogram/hdrhistogram-go v1.4.0
 	github.com/apache/iggy/foreign/go v0.10.1-edge.2.0.20261126132604-69de4eadb618
 	github.com/apache/pulsar-client-go v0.21.0
-	github.com/aperiodic-io/leader0/clients/go v0.0.0-20261210183309-4d7607561e32
+	github.com/aperiodic-io/leader0/clients/go v0.0.0-20261211112145-db7b523fb762
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/nats-io/nats.go v1.56.0
 	github.com/questdb/go-questdb-client/v4 v4.3.1

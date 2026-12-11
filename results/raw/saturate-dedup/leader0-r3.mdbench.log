@@ -1,17 +1,17 @@
-2026/12/10 23:19:48 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
-2026/12/10 23:19:48 leader0: 50 symbols, 8 shards, 2 consumers, 1+5 minutes, saturating, 200000 in flight, starting
-2026/12/10 23:20:18   t=  27s produced=47767920 consumed[0]=23852763 lag=23915157
-2026/12/10 23:20:48   t=  57s produced=85945840 consumed[0]=42901367 lag=43044473
-2026/12/10 23:21:18   t=  87s produced=119055094 consumed[0]=59497806 lag=59557288
-2026/12/10 23:21:48   t= 117s produced=154002170 consumed[0]=76927406 lag=77074764
-2026/12/10 23:22:18   t= 147s produced=185577268 consumed[0]=92735062 lag=92842206
-2026/12/10 23:22:48   t= 177s produced=219374220 consumed[0]=109625667 lag=109748553
-2026/12/10 23:23:18   t= 207s produced=249642930 consumed[0]=124775793 lag=124867137
-2026/12/10 23:23:48   t= 237s produced=282395922 consumed[0]=141138177 lag=141257745
-2026/12/10 23:24:18   t= 267s produced=314418802 consumed[0]=157151963 lag=157266839
-2026/12/10 23:24:48   t= 297s produced=346376922 consumed[0]=173128786 lag=173248136
-2026/12/10 23:25:18   t= 327s produced=379443986 consumed[0]=189654060 lag=189789926
-2026/12/10 23:25:48   t= 357s produced=409455124 consumed[0]=204687320 lag=204767804
-2026/12/10 23:25:51 saturate-dedup/leader0-r3: 2 feed handlers: 539581 unique msg/s; duplicates delivered 0
-2026/12/10 23:25:51 saturate-dedup/leader0-r3: saturated: 1079161 msg/s acked (122.9 MB/s; seconds from 777238 to 1271579), 539713 msg/s delivered; e2e p50 104.8 ms p99 215.4 ms; missing 0
-2026/12/10 23:25:51 replay: context canceled
+2026/12/11 13:14:52 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/11 13:14:52 leader0: 50 symbols, 8 shards, 2 consumers, 1+5 minutes, saturating, 200000 in flight, starting
+2026/12/11 13:15:22   t=  27s produced=57533796 consumed[0]=28695973 lag=28837823
+2026/12/11 13:15:52   t=  57s produced=111550424 consumed[0]=55713792 lag=55836632
+2026/12/11 13:16:22   t=  87s produced=164367995 consumed[0]=82126882 lag=82241113
+2026/12/11 13:16:52   t= 117s produced=216527290 consumed[0]=108188494 lag=108338796
+2026/12/11 13:17:22   t= 147s produced=264100141 consumed[0]=132029415 lag=132070726
+2026/12/11 13:17:52   t= 177s produced=314243992 consumed[0]=157009659 lag=157234333
+2026/12/11 13:18:22   t= 207s produced=363655924 consumed[0]=181765819 lag=181890105
+2026/12/11 13:18:52   t= 237s produced=412126078 consumed[0]=206002514 lag=206123564
+2026/12/11 13:19:22   t= 267s produced=461787735 consumed[0]=230827049 lag=230960686
+2026/12/11 13:19:52   t= 297s produced=510166579 consumed[0]=255045815 lag=255120764
+2026/12/11 13:20:22   t= 327s produced=556591248 consumed[0]=278245839 lag=278345409
+2026/12/11 13:20:52   t= 357s produced=607880292 consumed[0]=303851301 lag=304028991
+2026/12/11 13:20:55 saturate-dedup/leader0-r3: 2 feed handlers: 826757 unique msg/s; duplicates delivered 0
+2026/12/11 13:20:55 saturate-dedup/leader0-r3: saturated: 1653513 msg/s acked (186.2 MB/s; seconds from 1126169 to 2477456), 826751 msg/s delivered; e2e p50 69.5 ms p99 176.5 ms; missing 0
+2026/12/11 13:20:55 replay: context canceled

@@ -1,3 +1,3 @@
-/root/market-message-broker-benchmarks/results/fanout/json-split/leader0-10.json: FAIL; live p99=1794.047 ms; live defects=0; publish failures=0; client cores=3.718
-slow: received=566311 missing=3348517 reordered=0 p99=8003.583 ms
-late: received=3914828 missing=0 reordered=0 p99=38862.847 ms
+/root/market-message-broker-benchmarks/results/fanout/json-split/leader0-10.json: FAIL; live p99=17.295 ms; live defects=0; publish failures=0; client cores=3.774
+slow: received=569686 missing=3345142 reordered=0 p99=2959.359 ms
+late: received=3914828 missing=0 reordered=0 p99=32686.079 ms

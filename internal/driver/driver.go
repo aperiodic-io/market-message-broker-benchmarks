@@ -20,6 +20,9 @@ type Config struct {
 	Partitions int
 	// Consumers is the number of independent subscribers (Consume ids 0..Consumers-1).
 	Consumers int
+	// LateConsumer is the 1-based id of the subscriber that starts after the run has begun
+	// (0: none). A driver whose live feed starts from now reads that one from a position.
+	LateConsumer int
 	// Replicas is the replication factor (3) and AckReplicas the copies a publish waits for (2).
 	Replicas, AckReplicas int
 	// Options are driver-specific key=value settings (-opt).
