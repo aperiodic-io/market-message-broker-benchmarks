@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"strconv"
 	"sync"
 	"time"
@@ -26,7 +27,10 @@ import (
 // -opt read=poll, a cursor-based Consumer per stream polling from the beginning (with an idle
 // backoff of 100 µs to 1 ms: Poll answers at once). With -opt read=push, Follow for the
 // subscribers present from the start and, for the late one, a Tail per stream from the
-// beginning; both wait on the node (pushed), with no poll loop.
+// beginning; both wait on the node (pushed), with no poll loop. With -opt read=tail, a Tail per
+// stream for every subscriber: it keeps its position, so one that ends (its node went) resumes
+// from there on another node. A Follow has no position: when one of its nodes goes it ends,
+// and the subscriber stops (logged).
 type leader0Driver struct {
 	cfg      driver.Config
 	nodes    []string
@@ -249,7 +253,7 @@ func (d *leader0Driver) Consume(ctx context.Context, id int, h driver.Handler) e
 		go func() { <-ctx.Done(); cl.Close() }()
 		return nil
 	}
-	if d.cfg.Opt("read", "follow") == "push" && id+1 == d.cfg.LateConsumer {
+	if read := d.cfg.Opt("read", "follow"); read == "tail" || (read == "push" && id+1 == d.cfg.LateConsumer) {
 		for _, t := range d.cfg.Topics {
 			tl, err := cl.Tail(ctx, t, leader0.Cursor{})
 			if err != nil {
@@ -306,6 +310,9 @@ func (d *leader0Driver) Consume(ctx context.Context, id int, h driver.Handler) e
 		for ctx.Err() == nil {
 			evs, _, err := f.Next(ctx)
 			if err != nil {
+				if ctx.Err() == nil {
+					log.Printf("leader0: subscriber %d: follow ended: %v", id, err)
+				}
 				return
 			}
 			for _, e := range evs {
