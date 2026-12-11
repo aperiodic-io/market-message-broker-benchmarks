@@ -22,8 +22,11 @@ import (
 // its own goroutine: it batches using the common linger and byte target and keeps up to 8
 // batches in flight (the client's pipelining), without payload compression.
 //
-// Subscribers: a live feed (Client.Follow) of the three streams per subscriber, or with
-// -opt read=poll a cursor-based Consumer per stream polling from the beginning.
+// Subscribers: a live feed (Client.Follow) of the three streams per subscriber. With
+// -opt read=poll, a cursor-based Consumer per stream polling from the beginning (with an idle
+// backoff of 100 µs to 1 ms: Poll answers at once). With -opt read=push, Follow for the
+// subscribers present from the start and, for the late one, a Tail per stream from the
+// beginning; both wait on the node (pushed), with no poll loop.
 type leader0Driver struct {
 	cfg      driver.Config
 	nodes    []string
@@ -240,6 +243,42 @@ func (d *leader0Driver) Consume(ctx context.Context, id int, h driver.Handler) e
 					for _, e := range evs {
 						h(e.Payload)
 					}
+				}
+			}()
+		}
+		go func() { <-ctx.Done(); cl.Close() }()
+		return nil
+	}
+	if d.cfg.Opt("read", "follow") == "push" && id+1 == d.cfg.LateConsumer {
+		for _, t := range d.cfg.Topics {
+			tl, err := cl.Tail(ctx, t, leader0.Cursor{})
+			if err != nil {
+				return err
+			}
+			go func() {
+				for ctx.Err() == nil {
+					evs, err := tl.Next(ctx)
+					if err != nil {
+						if ctx.Err() != nil {
+							break
+						}
+						// the tail ended (its node or connection): resume from its position
+						at := tl.Cursor()
+						_ = tl.Close()
+						for ctx.Err() == nil {
+							if tl, err = cl.Tail(ctx, t, at); err == nil {
+								break
+							}
+							time.Sleep(100 * time.Millisecond)
+						}
+						continue
+					}
+					for _, e := range evs {
+						h(e.Payload)
+					}
+				}
+				if tl != nil {
+					_ = tl.Close()
 				}
 			}()
 		}

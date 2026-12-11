@@ -87,8 +87,8 @@ func main() {
 	if *dupFeeds < 1 || *dupFeeds > gen.MaxFeeds {
 		log.Fatalf("-dup-feeds must be 1 to %d", gen.MaxFeeds)
 	}
-	if *lateConsumer > 0 && (*system == "nats-core" || (*system == "leader0" && o["read"] != "poll")) {
-		log.Fatal("late replay requires a history-capable consumer; Leader0 requires -opt read=poll and Core NATS has no replay")
+	if *lateConsumer > 0 && (*system == "nats-core" || (*system == "leader0" && o["read"] != "poll" && o["read"] != "push")) {
+		log.Fatal("late replay requires a history-capable consumer; Leader0 requires -opt read=poll or read=push and Core NATS has no replay")
 	}
 	if *label == "" {
 		*label = *system
@@ -98,7 +98,7 @@ func main() {
 		log.Fatal(err)
 	}
 	cfg := driver.Config{
-		Brokers: *brokers, Topics: []string{"md.trades", "md.quotes", "md.l2"}, Partitions: *partitions, Consumers: *consumers,
+		Brokers: *brokers, Topics: []string{"md.trades", "md.quotes", "md.l2"}, Partitions: *partitions, Consumers: *consumers, LateConsumer: *lateConsumer,
 		Replicas: *replicas, AckReplicas: *ackReplicas, Options: o,
 	}
 	if *unified {

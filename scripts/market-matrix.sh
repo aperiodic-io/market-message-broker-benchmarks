@@ -40,7 +40,7 @@ for system in "${systems[@]}"; do
     live)
       for scale in ${SCALES:-1 2 5 10}; do
         for r in $(repeats); do
-        point="live/$variant/$system-x$scale$(suffix "$r")"
+        point="live/$variant/$system${LIVE_TAG:-}-x$scale$(suffix "$r")"  # LIVE_TAG: a variant of the system
         if ! LABEL="$point" BATCH_LINGER=0 \
           "$root/scripts/run.sh" "$broker" -scale "$scale" -offset "${OFFSET:-9}" -warmup "${WARMUP:-1}" -minutes "${MINUTES:-1}" -consumers "${CONSUMERS:-2}" -drain 120s "${base_opts[@]}"; then
           echo "== run failed; continuing with the next point" >&2
@@ -69,10 +69,12 @@ for system in "${systems[@]}"; do
         continue
       fi
       extra=()
-      if [ "$system" = leader0 ]; then extra=(-opt read=poll); fi
+      # Leader0: LEADER0_FANOUT_READ=poll (Consumer.Poll per stream with an idle backoff) or push
+      # (Follow, and a Tail per stream from the start for the late reader); FANOUT_TAG names the variant
+      if [ "$system" = leader0 ]; then extra=(-opt "read=${LEADER0_FANOUT_READ:-poll}"); fi
       for live in ${LIVE_CONSUMERS:-10 20}; do
         slow=$((live+1)); late=$((live+2))
-        if ! LABEL="fanout/$variant/$system-$live-control" BATCH_LINGER=0 \
+        if ! LABEL="fanout/$variant/$system${FANOUT_TAG:-}-$live-control" BATCH_LINGER=0 \
           "$root/scripts/run.sh" "$broker" -scale "${SCALE:-1}" -offset "${OFFSET:-9}" \
           -warmup "${WARMUP:-1}" -minutes "${MINUTES:-1}" -consumers "$live" \
           -drain "${DRAIN:-120s}" "${base_opts[@]}" "${extra[@]}"; then
@@ -80,7 +82,7 @@ for system in "${systems[@]}"; do
           find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete; continue
         fi
         find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete
-        if ! LABEL="fanout/$variant/$system-$live" BATCH_LINGER=0 \
+        if ! LABEL="fanout/$variant/$system${FANOUT_TAG:-}-$live" BATCH_LINGER=0 \
           "$root/scripts/run.sh" "$broker" -scale "${SCALE:-1}" -offset "${OFFSET:-9}" \
           -warmup "${WARMUP:-1}" -minutes "${MINUTES:-1}" -consumers "$late" \
           -slow-consumer "$slow" -slow-delay "${SLOW_DELAY:-1ms}" \
@@ -88,7 +90,7 @@ for system in "${systems[@]}"; do
           echo "== run failed; continuing with the next point" >&2
           find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete; continue
         fi
-        python3 "$root/scripts/fanout-report.py" "$root/results/fanout/$variant/$system-$live.json" "${CLIENT_CORE_LIMIT:-}" "${SLA_MS:-10}" | tee "$root/results/fanout/$variant/$system-$live.report.txt" || true
+        python3 "$root/scripts/fanout-report.py" "$root/results/fanout/$variant/$system${FANOUT_TAG:-}-$live.json" "${CLIENT_CORE_LIMIT:-}" "${SLA_MS:-10}" | tee "$root/results/fanout/$variant/$system${FANOUT_TAG:-}-$live.report.txt" || true
         find "$CACHE_DIR" -maxdepth 1 -type f -name 'v2-*.mdb' -delete
       done ;;
     *) echo "unknown scenario: $scenario" >&2; exit 2 ;;
