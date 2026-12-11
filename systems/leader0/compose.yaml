@@ -1,14 +1,15 @@
 # Leader0 (formerly Fibre): 3 nodes, every stream on all 3, a batch acknowledged once 2 nodes hold it; write
 # caching (flush_delay_ms 100: fsync within 100 ms, as Kafka-style page-cache durability).
 x-node: &node
-  # Leader0's published image of main at ba97e82 (aperiodic-io/darkfiber#841 follow-ups: history
-  # reads off the main thread #846, per-batch CPU #809, Follows spread over nodes #815, no spike at
-  # segment roll #821), pinned by digest: ghcr.io/aperiodic-io/leader0:sha-ba97e82b98c20f42683f7ea3d25a8a7c6cbaae05.
-  # The Go client is github.com/aperiodic-io/leader0/clients/go at db7b523.
-  # Results of 2026-12-10/11 used ghcr.io/aperiodic-io/leader0@sha256:234b98d0... (main at 691158c,
-  # client 4d76075); 2026-12-10 morning @sha256:1c19cbb7... (main at 3d5c518f); before 2026-12-09
+  # Leader0's published image of main at 1815d0d (after #909: the segment synced once when a node
+  # opens; with #879, the slow-Follow fix, and #896/#897), pinned by digest:
+  # ghcr.io/aperiodic-io/leader0:sha-1815d0d258fd8f96aed827d649d931a6ad080555.
+  # The Go client is github.com/aperiodic-io/leader0/clients/go at db7b523 (unchanged since ba97e82).
+  # Results of 2026-12-11 (afternoon) used ghcr.io/aperiodic-io/leader0@sha256:fa00a271... (main at
+  # ba97e82); 2026-12-10/11 @sha256:234b98d0... (main at 691158c, client 4d76075); 2026-12-10
+  # morning @sha256:1c19cbb7... (main at 3d5c518f); before 2026-12-09
   # ghcr.io/aperiodic-io/precog@sha256:64f26bfd... (main at aaf195e).
-  image: ${LEADER0_IMAGE:-ghcr.io/aperiodic-io/leader0@sha256:fa00a271d97b0fbb37ed8f612b3fb11811ea061e21a8c1d9712f686e1b8adcbb}
+  image: ${LEADER0_IMAGE:-ghcr.io/aperiodic-io/leader0@sha256:4a1dad4bc1a1eb125a67dd1308c76a6e686807db537853204c539d675d190830}
   user: root
   cpuset: "${BROKER_CPUS:-0-2}"
   mem_limit: 3g
