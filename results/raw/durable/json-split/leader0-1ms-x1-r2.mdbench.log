@@ -1,0 +1,7 @@
+2026/12/10 23:55:20 producer batching: linger=1ms batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/10 23:55:20 leader0: 50 symbols, 4 shards, 2 consumers, 1+1 minutes, scale 1.00, starting
+2026/12/10 23:55:50   t=  27s produced=497997 consumed[0]=497955 lag=42
+2026/12/10 23:56:20   t=  57s produced=1058694 consumed[0]=1058669 lag=25
+2026/12/10 23:56:50   t=  87s produced=2371948 consumed[0]=2371864 lag=84
+2026/12/10 23:57:20   t= 117s produced=3772191 consumed[0]=3772022 lag=169
+2026/12/10 23:57:23 durable/json-split/leader0-1ms-x1-r2: 46605 msg/s avg (peak 56963/s), e2e p50 1.53 ms p99 3.67 ms p99.9 7.39 ms max 20.8 ms; ack p99 4.76 ms; missing 0 dup 0 reordered 0
