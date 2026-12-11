@@ -1,0 +1,34 @@
+== failover/leader0-leader0-0: starting leader0
+ Network mdb Creating 
+ Network mdb Creating 
+ Network mdb Created 
+ Network mdb Created 
+ Container leader0-2 Creating 
+ Container leader0-0 Creating 
+ Container leader0-1 Creating 
+ Container leader0-1 Created 
+ Container leader0-2 Created 
+ Container leader0-0 Created 
+ Container leader0-0 Starting 
+ Container leader0-2 Starting 
+ Container leader0-1 Starting 
+ Container leader0-0 Started 
+ Container leader0-2 Started 
+ Container leader0-1 Started 
+2026/12/11 17:57:05 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/11 17:57:05 leader0: 50 symbols, 4 shards, 2 consumers, 1+2 minutes, scale 1.00, starting
+2026/12/11 17:57:35   t=  27s produced=498062 consumed[0]=498049 lag=13
+2026/12/11 17:58:05   t=  57s produced=1058767 consumed[0]=1058753 lag=14
+2026/12/11 17:58:35   t=  87s produced=2372134 consumed[0]=2372102 lag=32
+2026/12/11 17:59:05   t= 117s produced=3054115 consumed[0]=2924113 lag=130002
+2026/12/11 17:59:35   t= 147s produced=3457570 consumed[0]=3362516 lag=95054
+2026/12/11 18:00:05   t= 177s produced=3928194 consumed[0]=3843217 lag=84977
+2026/12/11 18:00:35   t= 207s produced=4436011 consumed[0]=4350817 lag=85194
+2026/12/11 18:01:05   t= 237s produced=4964948 consumed[0]=4880663 lag=84285
+2026/12/11 18:01:35   t= 267s produced=5488499 consumed[0]=5407442 lag=81057
+2026/12/11 18:02:05   t= 297s produced=6008400 consumed[0]=5927198 lag=81202
+2026/12/11 18:02:35   t= 327s produced=6511556 consumed[0]=6424786 lag=86770
+2026/12/11 18:03:05   t= 357s produced=7041667 consumed[0]=6957054 lag=84613
+2026/12/11 18:03:35   t= 387s produced=7562026 consumed[0]=7475747 lag=86279
+2026/12/11 18:04:15 failover/leader0-leader0-0: 56624 msg/s avg (peak 82384/s), e2e p50 85983.23 ms p99 235536.38 ms p99.9 245760.00 ms max 247070.7 ms; ack p99 237371.39 ms; missing 0 dup 0 reordered 0
+== failover/leader0-leader0-0: wrote results/failover/leader0-leader0-0.json

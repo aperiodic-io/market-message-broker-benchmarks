@@ -7,16 +7,17 @@ takes messages when pushed as hard as possible. Every table here was measured un
 current producer settings (batching policy v3, [docs/BATCHING.md](docs/BATCHING.md)):
 no linger, batches of up to 1 MiB or 4096 records, the client sending whatever has
 accumulated as soon as the previous send allows. Leader0 (formerly Fibre) was measured on
-2026-12-10/11 on main at 691158c, with that image and the published Go client synced from it
-(`4d76075`), on the optimized harness; the other systems on 2026-12-06 to 12-08 with the
+2026-12-11 on main at ba97e82, with that image, the published Go client `db7b523` and two
+threads per node (`--threads 2`), on the optimized harness; the other systems on 2026-12-06 to 12-08 with the
 previous harness, which a paired check found equivalent for Leader0 and Kafka (it understated
 Core NATS; see [results/LEADER0-691158c.md](results/LEADER0-691158c.md)).
 
-**Leader0 at 691158c:** its client now coalesces appends on its own, which ends the
-zero-linger collapse of 3d5c518f ([results/LEADER0-3d5c518f.md](results/LEADER0-3d5c518f.md)):
-saturation rose from 74k–247k to 1.09M–1.11M msg/s with everything delivered, and replay p99
-fell from 76 to 14.8 ms. [results/LEADER0-691158c.md](results/LEADER0-691158c.md) has the
-before/after tables and the open items (reader isolation under fanout).
+**Leader0 at ba97e82:** against 691158c ([results/LEADER0-691158c.md](results/LEADER0-691158c.md)),
+saturation rose from 1.09M–1.11M to 1.42M–1.46M msg/s and replay p99 fell from 14.8 to 9.4 ms,
+with everything delivered in order; a slow and a late reader no longer slow polling subscribers.
+Open: after a node failure, publishing with the db7b523 client falls to about 17k msg/s (ack
+p99 241 s, nothing lost), and a slow push (`Follow`) subscriber holds back every live one.
+[results/LEADER0-ba97e82.md](results/LEADER0-ba97e82.md) has the tables and the diagnostics.
 
 Setup: one 16-core VM. Three-node clusters get two dedicated cores per node (CPUs 0-5),
 with 200 µs one-way delay between nodes; systems with another node count share CPUs
@@ -38,8 +39,8 @@ The day's busiest 18 minutes (3 warm-up, 15 measured) replayed at the recorded r
 | System | e2e p50 (ms) | e2e p99 | e2e p99.9 | e2e max | p99, calm minutes | p99, spike minutes | publish ack p99 | delivered |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
 | harness floor (no broker) | 0.08 | 0.32 | 1.40 | 9.95 | 0.26 | 0.25 | 0.13 | all, in order |
+| Leader0 | 2.04 | 9.37 | 16.4 | 44.2 | 3.65 | 9.82 | 10.8 | all, in order |
 | Apache Iggy | 4.28 | 12.6 | 21.2 | 103 | 9.54 | 13.0 | 11.6 | all, in order |
-| Leader0 | 3.96 | 14.8 | 29.7 | 73.0 | 5.29 | 15.6 | 17.8 | all, in order |
 | Redpanda | 7.09 | 19.5 | 27.9 | 62.8 | 12.6 | 20.0 | 20.5 | all, in order |
 | Apache Kafka | 16.7 | 35.7 | 49.7 | 109 | 30.3 | 36.2 | 34.9 | all, in order |
 | QuestDB (1 node, 1 copy) | 37.7 | 449 | 913 | 2.1 s | 338 | 469 | 6.42 | all, in order |
@@ -76,7 +77,7 @@ json-split (46k msg/s at x1):
 
 | System | x1 | x2 | x5 | x10 |
 |---|---:|---:|---:|---:|
-| Leader0 | **7.5** (7.3–7.6) | **8.8** (8.4–9.5) | 22.1 (15.0–26.0) | 57.5 (50.9–221) |
+| Leader0 | **3.7** (3.5–3.9) | **4.1** (4.0–4.1) | **6.6** (6.4–7.6) | 29.4 (27.9–31.0) |
 | Apache Kafka (acks=all) | 33.3 | 46.2 | 41.9 | 64.7 ⚠ client CPU |
 | Apache Kafka (acks=leader) | 19.3 ⚠ client CPU | 23.8 ⚠ client CPU | 24.2 ⚠ client CPU | 33.7 ⚠ client CPU |
 | Redpanda | 16.1 | 21.5 | 37.0 | 76.0 |
@@ -92,7 +93,7 @@ binary-unified:
 
 | System | x1 | x2 | x5 | x10 |
 |---|---:|---:|---:|---:|
-| Leader0 | **6.7** (6.5–7.1) | **7.3** (6.7–7.5) | **6.8** (6.7–6.8) | **8.3** (7.8–11.9) |
+| Leader0 | **3.6** (3.3–3.6) | **3.2** (2.9–3.2) | **3.7** (3.5–4.2) | **5.8** (5.7–6.8) |
 | Apache Kafka (acks=all) | 29.7 | 28.8 | 33.3 | 37.6 ⚠ client CPU |
 | Apache Kafka (acks=leader) | 12.4 ⚠ client CPU | 25.7 ⚠ client CPU | 18.6 ⚠ client CPU | 31.3 ⚠ client CPU |
 | Redpanda | 12.4 | 12.0 | 14.2 | 21.3 |
@@ -115,8 +116,8 @@ reflects the in-flight limit and queueing, not the real-time load.
 <!-- TABLE-SAT -->
 | System | acknowledged msg/s, median of runs | range across runs | MB/s | sustained floor (worst 10 s, p5) | variation per second | delivered msg/s (subscriber 0) | e2e p50 (ms) | e2e p99 | broker CPU (cores) | broker CPU per message (µs) | broker memory (RSS), peak | delivery defects, maxima across runs | client CPU, busiest 10 s (cores) |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| Leader0 | **1,452k** | 1,421k–1,460k (3 runs) | 306 | 1,316k | 9% | 1,452k | 114 | 283 | 3.11 | 2.1 | 3.0 GiB | all, in order | 5.19 |
 | harness floor (no broker) | **1,313k** | 1 run | 277 | 1,252k | 9% | 1,313k | 25.6 | 59.7 | – | – | – | all, in order | 3.56 ⚠ over budget |
-| Leader0 | **1,109k** | 1,087k–1,113k (3 runs) | 234 | 975k | 11% | 1,109k | 199 | 568 | 2.47 | 2.2 | 3.0 GiB | all, in order | 4.12 |
 | Apache Kafka | **1,018k** | 989k–1,023k (3 runs) | 215 | 928k | 11% | 1,018k | 182 | 404 | 3.39 | 3.3 | 5.0 GiB | all, in order | 3.75 ⚠ over budget |
 | Apache Iggy | **1,017k** | 858k–1,019k (3 runs) | 215 | 913k | 14% | 923k | 74.6 | 13.6 s | 5.12 | 5.0 | 7.6 GiB | **37,152,302 missing**, 49,669,658 publishes failed | 4.13 ⚠ over budget |
 | Redpanda | **926k** | 925k–937k (3 runs) | 196 | 844k | 8% | 927k | 132 | 968 | 2.93 | 3.2 | 7.9 GiB | all, in order | 3.55 ⚠ over budget |
@@ -129,7 +130,8 @@ reflects the in-flight limit and queueing, not the real-time load.
 
 Kafka and Redpanda delivered every acknowledged message in order in all three runs.
 Leader0 also delivered every acknowledged message in order in all three runs, at
-1.09M–1.11M msg/s with no node at its CPU limit.
+1.42M–1.46M msg/s; that is above the harness floor row, which was measured with the previous
+harness and is due for a rerun.
 In every run of Iggy, RabbitMQ, QuestDB, Valkey, NATS and Pulsar, subscribers had
 not received tens of thousands to 133 million acknowledged messages when the 60 s drain
 ended; with a backlog that large this is mostly delivery falling behind, and can include
@@ -151,12 +153,12 @@ only when both copies succeed and the deduplication checks pass.
 <!-- TABLE-DEDUP -->
 | System | unique msg/s (copies acked / 2), median of runs | range across runs | MB/s | sustained floor (worst 10 s, p5) | variation per second | delivered msg/s (subscriber 0) | e2e p50 (ms) | e2e p99 | broker CPU (cores) | broker CPU per message (µs) | broker memory (RSS), peak | delivery defects, maxima across runs | client CPU, busiest 10 s (cores) |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
-| Leader0 | **541k** | 540k–543k (3 runs) | 62 | 480k | 9% | 541k | 105 | 215 | 1.25 | 2.3 | 4.0 GiB | all, in order | 3.40 |
+| Leader0 | **832k** | 827k–838k (3 runs) | 94 | 752k | 11% | 832k | 68.7 | 170 | 1.81 | 2.2 | 3.8 GiB | all, in order | 5.13 |
 | NATS JetStream | **37k** | 34k–37k (3 runs) | 5 | 31k | 51% | 29k | 1.6 s | 119.4 s | 5.22 | 141.6 | 9.5 GiB | **3,912,090 missing**, 4 out of order | 3.41 ⚠ over budget |
 <!-- /TABLE-DEDUP -->
 
 Leader0 delivered every unique event once, in each publisher's order, in all three runs.
-About 0.02–0.05% of deliveries are out of order across the two publishers: Leader0 orders a plain
+About 6% of deliveries (0.02–0.05% with one thread per node, at 691158c) are out of order across the two publishers: Leader0 orders a plain
 stream per writer log and does not promise an order across writers, so
 `check-integrity.py` reports that count without failing it. NATS JetStream (measured
 2026-12-07) left 272,478–3,912,090 acknowledged unique events unread per subscriber

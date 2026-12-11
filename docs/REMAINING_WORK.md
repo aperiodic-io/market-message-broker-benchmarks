@@ -1,24 +1,28 @@
 # Remaining benchmark work
 
-Status as of December 11, 2026. PR #4 reran every system under batching policy
-version 3. Leader0 (formerly Fibre) was then rerun on main at 691158c, with that
-image and the published Go client synced from it, on the optimized harness, with
-three runs per live and durable point:
-[results/LEADER0-691158c.md](../results/LEADER0-691158c.md) (the 3d5c518f run:
-[results/LEADER0-3d5c518f.md](../results/LEADER0-3d5c518f.md)). No benchmark is running.
+Status as of December 11, 2026 (evening). PR #4 reran every system under batching
+policy version 3. Leader0 (formerly Fibre) was then rerun on main at ba97e82, with that
+image, the published Go client db7b523 and `--threads 2` per node, on the optimized harness,
+with three runs per live and durable point:
+[results/LEADER0-ba97e82.md](../results/LEADER0-ba97e82.md) (earlier:
+[691158c](../results/LEADER0-691158c.md), [3d5c518f](../results/LEADER0-3d5c518f.md)).
+No benchmark is running.
 
-## Leader0 at 691158c
+## Leader0 at ba97e82
 
-- The client now coalesces (a flush joins the held batch while 8 appends are
-  unanswered); the driver's window cap is gone. Zero-linger saturation went from
-  74k–247k (up to 88M missing) to 1.09M–1.11M msg/s, delivered in full and in order;
-  replay p99 from 76 to 14.8 ms.
-- Still open for Leader0: a slow plus a late subscriber raise live subscribers'
-  p99 to 0.44–15 s (reader isolation), json-split x10 is 37–58 ms, and the client
-  findings listed at the end of the write-up (one `writev` per frame, a goroutine
-  per append, no long-poll read).
-- saturate-dedup checks order per publisher (0 reordered in every run) and
-  reports order across publishers, which Leader0 does not promise, separately.
+- Open, with Leader0 (aperiodic-io/darkfiber#841 and the failover report):
+  - After a node is killed, publishing with the db7b523 client falls to about 17k msg/s
+    for the rest of the run (ack p99 241 s, nothing lost); the 691158c image with the
+    same client does the same, the 4d76075 client did not.
+  - A slow push (`Follow`) subscriber holds back every live subscriber (p99 5.3 s with
+    one slow beside 10 live; with one stream, the live ones fall to its pace).
+  - A `Follow` ends when one of its nodes goes and has no position; failover with
+    `Follow` subscribers leaves them stopped. `-opt read=tail` resumes without loss.
+  - json-split x10 is 29 ms.
+- The failover headline is now `read=tail`; the `Follow` run is kept as
+  `results/failover/leader0-follow-leader0-0.json`.
+- saturate-dedup checks order per publisher (0 reordered in every run) and reports order
+  across publishers, which Leader0 does not promise (about 6% with two threads), separately.
 
 ## What changed in policy version 3
 

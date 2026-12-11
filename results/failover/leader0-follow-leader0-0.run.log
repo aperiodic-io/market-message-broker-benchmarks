@@ -1,0 +1,34 @@
+== failover/leader0-leader0-0: starting leader0
+ Network mdb Creating 
+ Network mdb Creating 
+ Network mdb Created 
+ Network mdb Created 
+ Container leader0-2 Creating 
+ Container leader0-1 Creating 
+ Container leader0-0 Creating 
+ Container leader0-2 Created 
+ Container leader0-0 Created 
+ Container leader0-1 Created 
+ Container leader0-0 Starting 
+ Container leader0-2 Starting 
+ Container leader0-1 Starting 
+ Container leader0-0 Started 
+ Container leader0-2 Started 
+ Container leader0-1 Started 
+2026/12/11 17:26:02 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/11 17:26:02 leader0: 50 symbols, 4 shards, 2 consumers, 1+2 minutes, scale 1.00, starting
+2026/12/11 17:26:32   t=  27s produced=498005 consumed[0]=497996 lag=9
+2026/12/11 17:27:02   t=  57s produced=1058723 consumed[0]=1058693 lag=30
+2026/12/11 17:27:32   t=  87s produced=2371991 consumed[0]=2371943 lag=48
+2026/12/11 17:28:02   t= 117s produced=3057200 consumed[0]=2387746 lag=669454
+2026/12/11 17:28:32   t= 147s produced=3439736 consumed[0]=2387746 lag=1051990
+2026/12/11 17:29:02   t= 177s produced=3874565 consumed[0]=2387746 lag=1486819
+2026/12/11 17:29:32   t= 207s produced=4394860 consumed[0]=2387746 lag=2007114
+2026/12/11 17:30:02   t= 237s produced=4922692 consumed[0]=2387746 lag=2534946
+2026/12/11 17:30:32   t= 267s produced=5448686 consumed[0]=2387746 lag=3060940
+2026/12/11 17:31:02   t= 297s produced=5966401 consumed[0]=2387746 lag=3578655
+2026/12/11 17:31:32   t= 327s produced=6491218 consumed[0]=2387746 lag=4103472
+2026/12/11 17:32:02   t= 357s produced=6978356 consumed[0]=2387746 lag=4590610
+2026/12/11 17:32:32   t= 387s produced=7502493 consumed[0]=2387746 lag=5114747
+2026/12/11 17:33:16 failover/leader0-leader0-0: 56624 msg/s avg (peak 82384/s), e2e p50 1.08 ms p99 3.78 ms p99.9 10.46 ms max 35.8 ms; ack p99 242483.20 ms; missing 5525654 dup 0 reordered 0
+== failover/leader0-leader0-0: wrote results/failover/leader0-leader0-0.json

@@ -1,7 +1,7 @@
-2026/12/11 01:55:15 producer batching: linger=5ms batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
-2026/12/11 01:55:15 leader0: 50 symbols, 4 shards, 2 consumers, 1+1 minutes, scale 1.00, starting
-2026/12/11 01:55:45   t=  27s produced=497997 consumed[0]=497922 lag=75
-2026/12/11 01:56:15   t=  57s produced=1058694 consumed[0]=1058614 lag=80
-2026/12/11 01:56:45   t=  87s produced=2371953 consumed[0]=2371831 lag=122
-2026/12/11 01:57:15   t= 117s produced=3772193 consumed[0]=3771991 lag=202
-2026/12/11 01:57:18 durable/binary-unified/leader0-5ms-x1-r2: 46605 msg/s avg (peak 56963/s), e2e p50 3.70 ms p99 6.47 ms p99.9 7.87 ms max 17.3 ms; ack p99 10.61 ms; missing 0 dup 0 reordered 0
+2026/12/11 16:03:29 producer batching: linger=5ms batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/11 16:03:29 leader0: 50 symbols, 4 shards, 2 consumers, 1+1 minutes, scale 1.00, starting
+2026/12/11 16:03:59   t=  27s produced=497994 consumed[0]=497917 lag=77
+2026/12/11 16:04:29   t=  57s produced=1058692 consumed[0]=1058651 lag=41
+2026/12/11 16:04:59   t=  87s produced=2371943 consumed[0]=2371858 lag=85
+2026/12/11 16:05:29   t= 117s produced=3772185 consumed[0]=3771972 lag=213
+2026/12/11 16:05:32 durable/binary-unified/leader0-5ms-x1-r2: 46605 msg/s avg (peak 56963/s), e2e p50 3.74 ms p99 6.58 ms p99.9 9.02 ms max 19.0 ms; ack p99 10.67 ms; missing 0 dup 0 reordered 0
