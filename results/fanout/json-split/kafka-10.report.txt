@@ -1,3 +1,3 @@
-/root/market-message-broker-benchmarks/results/fanout/json-split/kafka-10.json: INVALID_CLIENT_CPU; live p99=59.519 ms; live defects=0; publish failures=0; client cores=4.654
-slow: received=219855 missing=3694973 reordered=0 p99=0 ms
-late: received=3914828 missing=0 reordered=0 p99=29884.415 ms
+/root/market-message-broker-benchmarks/results/fanout/json-split/kafka-10.json: FAIL; live p99=55.327 ms; live defects=0; publish failures=0; client cores=4.564
+slow: received=220954 missing=3693874 reordered=0 p99=0 ms
+late: received=3914828 missing=0 reordered=0 p99=29818.879 ms

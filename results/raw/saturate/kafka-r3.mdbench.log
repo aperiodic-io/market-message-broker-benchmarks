@@ -1,16 +1,16 @@
-2026/12/08 06:14:47 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
-2026/12/08 06:14:56 kafka: 50 symbols, 8 shards, 2 consumers, 1+5 minutes, saturating, 200000 in flight, starting
-2026/12/08 06:15:26   t=  27s produced=19484847 consumed[0]=19290512 lag=194335
-2026/12/08 06:15:56   t=  57s produced=47555299 consumed[0]=47349525 lag=205774
-2026/12/08 06:16:26   t=  87s produced=77498779 consumed[0]=77296394 lag=202385
-2026/12/08 06:16:56   t= 117s produced=106418259 consumed[0]=106215849 lag=202410
-2026/12/08 06:17:26   t= 147s produced=135407457 consumed[0]=135233558 lag=173899
-2026/12/08 06:17:56   t= 177s produced=164563543 consumed[0]=164353139 lag=210404
-2026/12/08 06:18:26   t= 207s produced=194720340 consumed[0]=194518485 lag=201855
-2026/12/08 06:18:56   t= 237s produced=224423384 consumed[0]=224225259 lag=198125
-2026/12/08 06:19:26   t= 267s produced=253540413 consumed[0]=253340317 lag=200096
-2026/12/08 06:19:56   t= 297s produced=283116615 consumed[0]=282947501 lag=169114
-2026/12/08 06:20:26   t= 327s produced=313058833 consumed[0]=312858185 lag=200648
-2026/12/08 06:20:56   t= 357s produced=344295411 consumed[0]=344095411 lag=200000
-2026/12/08 06:20:59 saturate/kafka-r3: saturated: 988737 msg/s acked (208.2 MB/s; seconds from 585290 to 1247047), 988706 msg/s delivered; e2e p50 183.9 ms p99 411.4 ms; missing 0
-2026/12/08 06:20:59 replay: context canceled
+2026/12/12 04:56:26 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/12 04:56:34 kafka: 50 symbols, 8 shards, 2 consumers, 1+5 minutes, saturating, 200000 in flight, starting
+2026/12/12 04:57:04   t=  27s produced=20968257 consumed[0]=20769928 lag=198329
+2026/12/12 04:57:34   t=  57s produced=50873632 consumed[0]=50672119 lag=201513
+2026/12/12 04:58:04   t=  87s produced=82504248 consumed[0]=82310564 lag=193684
+2026/12/12 04:58:34   t= 117s produced=114563264 consumed[0]=114366512 lag=196752
+2026/12/12 04:59:04   t= 147s produced=144806434 consumed[0]=144619805 lag=186629
+2026/12/12 04:59:34   t= 177s produced=175694333 consumed[0]=175501954 lag=192379
+2026/12/12 05:00:04   t= 207s produced=205271115 consumed[0]=205071680 lag=199435
+2026/12/12 05:00:34   t= 237s produced=235197115 consumed[0]=234999140 lag=197975
+2026/12/12 05:01:04   t= 267s produced=266739523 consumed[0]=266537641 lag=201882
+2026/12/12 05:01:34   t= 297s produced=297916728 consumed[0]=297727089 lag=189639
+2026/12/12 05:02:04   t= 327s produced=328849190 consumed[0]=328651636 lag=197554
+2026/12/12 05:02:34   t= 357s produced=360048516 consumed[0]=359860731 lag=187785
+2026/12/12 05:02:38 saturate/kafka-r3: saturated: 1030316 msg/s acked (217.3 MB/s; seconds from 618750 to 1315321), 1030327 msg/s delivered; e2e p50 182.0 ms p99 390.4 ms; missing 0
+2026/12/12 05:02:38 replay: context canceled
