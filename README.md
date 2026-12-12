@@ -1,14 +1,15 @@
 # Market-data broker benchmark
 
 How message brokers carry one day of Binance USDⓈ-M market data (50 symbols: trades, book
-tickers and depth updates) from feed handlers to subscribers. Seven benchmarks on the same
+tickers and depth updates) from feed handlers to subscribers. Eight benchmarks on the same
 data:
 
 | Benchmark | Question |
 |---|---|
 | [Real-time load](#real-time-load) | What latency does the day's busiest 18 minutes get at the recorded rate? |
 | [Multiples of the load](#multiples-of-the-real-time-load) | Where does each system leave the 10 ms target, from x1 to x10? |
-| [Linger](#with-1-ms-and-5-ms-linger) | What do 1 ms and 5 ms producer batching windows change? |
+| [1 ms linger](#with-1-ms-linger) | What does a 1 ms producer batching window change? |
+| [5 ms linger](#with-5-ms-linger) | And a 5 ms one? |
 | [Slow and late subscribers](#a-slow-and-a-late-subscriber) | Does a reader that falls behind, or one replaying history, slow the live ones? |
 | [Saturation](#saturation) | How many messages a second does each system take? |
 | [Two feed handlers](#two-feed-handlers-one-copy) | How fast does it keep one copy of a doubly-published feed? |
@@ -85,6 +86,8 @@ below 38k means the system fell behind.
 - Valkey keeps every stream in memory and Redpanda reserves its memory up front, so their RSS is high
   regardless of load.
 
+![Broker CPU and peak memory at the same throughput, by system](docs/img/replay-1x-resources.svg)
+
 ## Multiples of the real-time load
 
 The busiest minute before the spike at 1, 2, 5 and 10 times the recorded rate (one minute, after a
@@ -129,14 +132,22 @@ Raw results and SLA checks: `results/live/`.
 
 NATS JetStream's x1 p99 varied from 0.16 to 17 s across equivalent runs.
 
-## With 1 ms and 5 ms linger
+## With 1 ms linger
 
-The same sweep with producers waiting up to 1 ms or 5 ms to fill a batch: fewer, larger batches, at
-the cost of up to the linger in latency (`results/durable/`).
+The same sweep with producers waiting up to 1 ms to fill a batch: fewer, larger batches, at the cost
+of up to 1 ms in latency (`results/durable/`, `*-1ms-*`).
 
-![p99 at x1 to x10 with 1 ms and 5 ms linger, JSON, one topic per channel](docs/img/durable-json-split.svg)
+![p99 at x1 to x10 with 1 ms linger, JSON, one topic per channel](docs/img/durable-1ms-json-split.svg)
 
-![p99 at x1 to x10 with 1 ms and 5 ms linger, compact binary, one topic](docs/img/durable-binary-unified.svg)
+![p99 at x1 to x10 with 1 ms linger, compact binary, one topic](docs/img/durable-1ms-binary-unified.svg)
+
+## With 5 ms linger
+
+The same with up to 5 ms (`results/durable/`, `*-5ms-*`), the default of Kafka's own Java client.
+
+![p99 at x1 to x10 with 5 ms linger, JSON, one topic per channel](docs/img/durable-5ms-json-split.svg)
+
+![p99 at x1 to x10 with 5 ms linger, compact binary, one topic](docs/img/durable-5ms-binary-unified.svg)
 
 ## A slow and a late subscriber
 
