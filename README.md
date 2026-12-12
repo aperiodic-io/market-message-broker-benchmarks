@@ -216,9 +216,12 @@ document their limits and reproduction commands.
 
 ## Reproducing
 
-`scripts/run-all.sh replay-1x`, then `saturate` and `saturate-dedup`, fill the tables
-above; `scripts/market-matrix.sh live|durable|fanout` runs the rate sweeps and
+With `BROKER_CPUS=0-5 BENCH_CPUS=6-13 PIN_THREE_NODES=1 NETEM_US=200` exported (the layout
+above; `scripts/market-matrix.sh` sets it by default), `scripts/run-all.sh replay-1x`, then
+`saturate` and `saturate-dedup`, fill the tables above; `scripts/market-matrix.sh live|durable|fanout` runs the rate sweeps and
 `scripts/failover-test.sh SYSTEM NODE` the failover; `scripts/charts.py` redraws the sweep,
-fanout, deduplication and failover charts from `results/`.
+fanout, deduplication and failover charts from `results/`. Set `MDBENCH_BIN` to one prebuilt
+harness to run every point with the same build; each result records it, with the broker images and
+commands ([docs/METHODOLOGY.md](docs/METHODOLOGY.md#running-it)).
 The scripts replace results and charts as they go; inspect each run's `failed`,
 subscriber counts and options before interpreting a summary.

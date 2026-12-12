@@ -100,7 +100,7 @@ with the disk written behind. That is Kafka's default, and how most market-data 
 
 | System | Configuration |
 |---|---|
-| Leader0 | `target_copies: 3` (acks at 2), write caching `flush_delay_ms: 100` |
+| Leader0 | `target_copies: 3` (acks at 2), write caching `flush_delay_ms: 100`, 256 MiB segments; `serve --threads 2` (the multi-thread runtime, two workers per node, since ba97e82; the container's command is recorded in `broker_commands`) |
 | Kafka | RF 3, `min.insync.replicas=2`, `acks=all`, no `log.flush.*` |
 | Redpanda | RF 3 (Raft majority), `write_caching_default=true` |
 | NATS JetStream | R3 file streams (Raft quorum), default `sync_interval` (2 min) |
@@ -112,8 +112,9 @@ with the disk written behind. That is Kafka's default, and how most market-data 
 
 ### Clients
 
-Each driver uses the system's Go client without compression. Current code normalizes
-`-opt linger=1ms` and `-opt batch_bytes=65536` across producers that can batch.
+Each driver uses the system's Go client without compression. Batching policy v3 is the default for
+every producer that can batch: no linger (send what has accumulated as soon as the previous send
+allows), batches of up to 1 MiB or 4,096 records; the durable sweeps add 1 ms and 5 ms linger.
 The options are validated before broker access and written to every new result. The SDKs
 for Kafka/Redpanda and Pulsar apply the policy natively; Leader0, Iggy, RabbitMQ, Valkey and
 QuestDB and NATS use a common adapter collector. NATS then publishes individual
@@ -126,7 +127,7 @@ as documented in the README.
 
 | System | Client | Publish | Subscribe |
 |---|---|---|---|
-| Leader0 | Go client from the Leader0 monorepo's `clients/go` at 3d5c518f, vendored in `third_party/leader0-client-go` (module `precog-core/clients/go`) | per (publisher, stream) writer: what arrives within 1 ms goes out as one batch, up to 8 in flight | live feed (`Follow`) of the 3 streams |
+| Leader0 | Leader0's public Go client, `github.com/aperiodic-io/leader0/clients/go` (db7b523 for the 1815d0d results; `go.mod` has the pinned commit) | per (publisher, stream) producer: batches by the common policy, up to 8 in flight, acks taken with `Reap`/`Oldest` without blocking | live feed (`Follow`) of the 3 streams by default; `-opt read=poll` (a `Consumer` per stream, or per subscriber with `-opt poll=per-subscriber`), `read=push` (`Follow`, with `Tail` from the start for the late subscriber) or `read=tail` (a `Tail` per stream that resumes from its cursor on another node; used for failover) |
 | Kafka, Redpanda | franz-go 1.22 | async `Produce`, linger 1 ms, idempotent | direct assignment of all partitions |
 | NATS | nats.go 1.56 `jetstream` | common collector, then individual `PublishAsync` calls, up to 16k pending | ordered consumer per stream |
 | Pulsar | pulsar-client-go 0.21 | `SendAsync`, batching with 1 ms max delay | exclusive subscription per subscriber, acks grouped |
@@ -155,15 +156,15 @@ as the system takes them**.
   acknowledges (durably, in the same durability class as the real-time load) and delivers. Kafka's
   throughput was the same with 100,000 and 200,000 outstanding; Leader0's rose with the window
   (latency-bound), and 200,000 is where its gains flattened.
-- **The client must not be the limit.** The client gets **2 cores** and the system **2** (CPUs
-  0–1, shared by all of its containers). On its own the client delivers 1.3 million msg/s, and
+- **The client must not be the limit.** The client and the system get the same cores as in the
+  real-time load (below): 8 for the client, two per node for a three-node cluster. On its own the
+  client delivers 1.45 million msg/s (the optimized harness; 1.31 million before), and
   at saturation it records latency for one message in eight (chosen by sequence number) while
   counting every message and checking every message for loss, duplication and order. Each result
   records the client's CPU; a saturated client is flagged.
-- **Leader0 is tuned at both layers for this scenario**, as its README advises for peak
-  throughput: the multi-threaded runtime (the real-time load uses its default, single-threaded one),
-  and its Go client's non-blocking acknowledgement API (`Reap`, `Oldest`, `Reaped`), so that
-  the driver learns of each ack without blocking on `Sync`.
+- **Leader0 runs as in every other scenario:** `--threads 2` per node and its Go client's
+  non-blocking acknowledgement API (`Reap`, `Oldest`, `Reaped`), so that the driver learns of
+  each ack without blocking on `Sync`.
 - **Retention is capped** so that minutes at full speed fit the disk: Kafka and Redpanda 128 MB
   per partition (32 MB segments; Kafka checks retention every 10 s and deletes removed segments
   after 1 s), NATS 128 MB per stream, RabbitMQ 128 MB per stream, Leader0 its usual 4 GB per node,
@@ -195,19 +196,22 @@ the cluster over separate connections and either may arrive first.
 
 ## The machine
 
-One 4-vCPU, 15 GB VM (Linux 6.18, Docker 29, overlayfs on a virtual disk). Every container of
-the system under test is pinned to CPUs 0–2 and shares them, whatever the number of
-containers (Pulsar runs seven JVMs in the same three cores that Leader0 runs three
-processes in): every system gets the same budget. The benchmark client (generator,
-publishers, subscribers) runs in its own container on CPU 3. Each node is capped at 3 GB
-of memory (Pulsar's seven containers share about 10.5 GB).
+One 16-core VM (Linux 6.8, Docker, overlayfs on a virtual disk). The system under test gets CPUs
+0–5: a three-node cluster has two dedicated cores per node (`PIN_THREE_NODES=1`), and systems
+with another number of containers share the six (Pulsar runs seven JVMs on them, QuestDB one
+node). The benchmark client (generator, publishers, subscribers) runs in its own container on
+CPUs 6–13. Each node is capped at 3 GB of memory (QuestDB's single node 9 GB). `tc netem` adds
+200 µs one way between broker containers (`NETEM_US`), so every replicated write pays a 0.4 ms
+round trip; the client's own traffic to the brokers is not delayed.
 
 The client's own floor is measured as a system of its own: `-system null` delivers in process,
 with no broker, through the same generator, pacer and recorders (the first row of the results).
 
 The client is never allowed to be the bottleneck, or every system would look slow: each
 result records the client container's CPU, average and busiest 10 seconds, and the report flags
-a run whose client was saturated.
+a run whose busiest 10 s used 40% or more of the client's cores (3.2 of 8), or 75% (6 cores) for
+results of the optimized harness, which keeps its schedule well past 40%
+(`scripts/cpu_budget.py`). A flagged point is not counted as a pass.
 
 How the client keeps its own cost and jitter down:
 
@@ -235,8 +239,18 @@ How the client keeps its own cost and jitter down:
 
 `scripts/run.sh <system>` starts the system, runs the benchmark in a container next to it,
 writes `results/<label>.json` (all the numbers above, a per-second timeline and per-minute
-percentiles) and removes the system. `scripts/run-all.sh` runs every system in turn.
-`scripts/report.py` makes the tables and charts.
+percentiles) and removes the system. `scripts/run-all.sh` runs every system in turn, and
+`scripts/market-matrix.sh` the rate sweeps ([MARKET_MATRIX.md](MARKET_MATRIX.md)). `run.sh` alone
+defaults to the old layout; the published runs set
+`BROKER_CPUS=0-5 BENCH_CPUS=6-13 PIN_THREE_NODES=1 NETEM_US=200` (the matrix's defaults).
+
+Each result records what produced it: the host, every broker container's image digest
+(`broker_images`) and command (`broker_commands`), the CPU sets, and the harness build
+(`harness.binary_sha256_16` and its revision). A rerun builds the harness once and runs every
+point with that binary (`MDBENCH_BIN`), so a comparison is never across harness changes by
+accident. `scripts/update-readme.sh replay-1x|saturate|saturate-dedup` regenerates the README's
+tables with `scripts/report.py`, and `scripts/charts.py` the sweep, fanout, deduplication and
+failover charts (`docs/img/`).
 
 ## How the design was checked (and what changed)
 
@@ -259,11 +273,14 @@ measurement. Each finding below changed the benchmark:
 - **One machine.** The three nodes of each cluster share one host and one disk, and talk
   over a Linux bridge (round trips of tens of microseconds). In production, nodes sit on
   separate hosts, often in separate racks or zones, with round trips of 0.1–1 ms, which add to
-  every replicated write. The kernel of the test VM has no `netem`, so this was not emulated.
-  Absolute latencies are therefore lower than a real deployment's; the comparison between
-  systems is what this measures.
+  every replicated write. `netem` adds 200 µs one way between broker containers (0.4 ms per round
+  trip), the low end of that range; host-level effects (independent disks, NICs, failure domains)
+  are not modelled. The comparison between systems is what this measures. Rates also drift with the
+  host: Leader0's saturation was 7% lower on 2026-12-12 than on 12-11 with either image.
 - **One real-time load run per system.** Each run is 18 minutes; a second run of the same system
-  differs by a few percent at the median and more in the tails. Saturation numbers are the median of three runs.
+  differs by a few percent at the median and more in the tails. Saturation numbers are the median of
+  three runs. Leader0's live and durable points are the median of three runs (`REPEATS=3`), the
+  other systems' one run.
 - **Partitions and linger.** Kafka-style systems pay per produce request. With 6 partitions
   per topic, symbol keys and a 1 ms linger, Kafka's batches carry 3–10 records at the real-time load's
   rates (measured: `-opt batch_stats=true`, `scripts/kafka-analysis.sh`), and its brokers are
