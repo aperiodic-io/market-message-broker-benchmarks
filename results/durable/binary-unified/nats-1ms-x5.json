@@ -1296,24 +1296,27 @@
  ],
  "resources": {
   "broker_cpu_cores": 4.974,
-  "broker_mem_peak_mb": 9145,
-  "broker_rss_peak_mb": 3932,
+  "broker_mem_peak_mb": 5050,
+  "broker_rss_peak_mb": 1505,
   "broker_disk_write_mb_s": 35.37,
   "cpu_us_per_msg": 21.709,
   "containers": {
    "nats-0": {
     "cpu_cores": 1.532,
     "mem_peak_mb": 1693,
+    "rss_peak_mb": 554,
     "disk_write_mb_s": 10.66
    },
    "nats-1": {
     "cpu_cores": 1.888,
     "mem_peak_mb": 1763,
+    "rss_peak_mb": 558,
     "disk_write_mb_s": 13.41
    },
    "nats-2": {
     "cpu_cores": 1.554,
     "mem_peak_mb": 1600,
+    "rss_peak_mb": 458,
     "disk_write_mb_s": 11.3
    }
   },

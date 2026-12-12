@@ -1,3 +1,3 @@
-/root/market-message-broker-benchmarks/results/fanout/json-split/rabbitmq-20.json: INVALID_CLIENT_CPU; live p99=58982.399 ms; live defects=0; publish failures=0; client cores=5.56
-slow: received=2392210 missing=1522618 reordered=0 p99=165675.007 ms
-late: received=3914828 missing=0 reordered=0 p99=78315.519 ms
+/root/market-message-broker-benchmarks/results/fanout/json-split/rabbitmq-20.json: FAIL; live p99=52658.175 ms; live defects=0; publish failures=0; client cores=5.638
+slow: received=2411591 missing=1503237 reordered=0 p99=165543.935 ms
+late: received=3914828 missing=0 reordered=0 p99=79036.415 ms

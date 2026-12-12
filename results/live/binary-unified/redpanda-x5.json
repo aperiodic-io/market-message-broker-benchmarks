@@ -1260,24 +1260,27 @@
  ],
  "resources": {
   "broker_cpu_cores": 2.919,
-  "broker_mem_peak_mb": 9501,
-  "broker_rss_peak_mb": 7807,
+  "broker_mem_peak_mb": 5407,
+  "broker_rss_peak_mb": 5384,
   "broker_disk_write_mb_s": 67.16,
   "cpu_us_per_msg": 12.74,
   "containers": {
    "redpanda-0": {
     "cpu_cores": 0.972,
     "mem_peak_mb": 1803,
+    "rss_peak_mb": 1795,
     "disk_write_mb_s": 22.39
    },
    "redpanda-1": {
     "cpu_cores": 0.973,
     "mem_peak_mb": 1802,
+    "rss_peak_mb": 1794,
     "disk_write_mb_s": 22.39
    },
    "redpanda-2": {
     "cpu_cores": 0.975,
     "mem_peak_mb": 1802,
+    "rss_peak_mb": 1795,
     "disk_write_mb_s": 22.38
    }
   },

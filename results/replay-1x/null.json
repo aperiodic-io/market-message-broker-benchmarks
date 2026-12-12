@@ -10028,14 +10028,15 @@
  ],
  "resources": {
   "broker_cpu_cores": 0.0,
-  "broker_mem_peak_mb": 4514,
-  "broker_rss_peak_mb": 4443,
+  "broker_mem_peak_mb": 2,
+  "broker_rss_peak_mb": 0,
   "broker_disk_write_mb_s": 0.0,
   "cpu_us_per_msg": 0.0,
   "containers": {
    "idle": {
     "cpu_cores": 0.0,
     "mem_peak_mb": 2,
+    "rss_peak_mb": 0,
     "disk_write_mb_s": 0.0
    }
   },

@@ -1,7 +1,7 @@
-2026/12/12 02:22:56 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
-2026/12/12 02:22:56 leader0: 50 symbols, 4 shards, 2 consumers, 1+1 minutes, scale 10.00, starting
-2026/12/12 02:23:26   t=  27s produced=4746009 consumed[0]=4745567 lag=442
-2026/12/12 02:23:56   t=  57s produced=10109415 consumed[0]=10108995 lag=420
-2026/12/12 02:24:26   t=  87s produced=23006950 consumed[0]=23006284 lag=666
-2026/12/12 02:24:56   t= 117s produced=36808053 consumed[0]=36804909 lag=3144
-2026/12/12 02:24:59 live/json-split/leader0-threads1-x10-r3: 457554 msg/s avg (peak 617935/s), e2e p50 5.14 ms p99 35.52 ms p99.9 52.77 ms max 78.3 ms; ack p99 40.54 ms; missing 0 dup 0 reordered 0
+2026/12/12 20:00:40 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/12 20:00:40 leader0: 50 symbols, 4 shards, 2 consumers, 1+1 minutes, scale 10.00, starting
+2026/12/12 20:01:10   t=  27s produced=4745860 consumed[0]=4745389 lag=471
+2026/12/12 20:01:40   t=  57s produced=10109261 consumed[0]=10108861 lag=400
+2026/12/12 20:02:10   t=  87s produced=23006714 consumed[0]=23005793 lag=921
+2026/12/12 20:02:40   t= 117s produced=36807841 consumed[0]=36804360 lag=3481
+2026/12/12 20:02:43 live/json-split/leader0-threads1-x10-r3: 457554 msg/s avg (peak 617935/s), e2e p50 5.29 ms p99 37.34 ms p99.9 58.66 ms max 113.5 ms; ack p99 43.13 ms; missing 0 dup 0 reordered 0

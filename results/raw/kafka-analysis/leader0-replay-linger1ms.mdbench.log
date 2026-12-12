@@ -1,14 +1,14 @@
-2026/12/12 03:06:49 producer batching: linger=1ms batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
-2026/12/12 03:07:12 generated 14370035 messages into /cache/v2-json-binance-usdm-2025-10-10-s1-w1-m4-t1760130660000-seed1.mdb in 23s
-2026/12/12 03:07:12 leader0: 50 symbols, 4 shards, 2 consumers, 1+4 minutes, scale 1.00, starting
-2026/12/12 03:07:42   t=  27s produced=498027 consumed[0]=498001 lag=26
-2026/12/12 03:08:12   t=  57s produced=1058738 consumed[0]=1058718 lag=20
-2026/12/12 03:08:42   t=  87s produced=2372025 consumed[0]=2371984 lag=41
-2026/12/12 03:09:12   t= 117s produced=3772307 consumed[0]=3772216 lag=91
-2026/12/12 03:09:42   t= 147s produced=5699055 consumed[0]=5698926 lag=129
-2026/12/12 03:10:12   t= 177s produced=7714008 consumed[0]=7713953 lag=55
-2026/12/12 03:10:42   t= 207s produced=9399629 consumed[0]=9399505 lag=124
-2026/12/12 03:11:12   t= 237s produced=11113417 consumed[0]=11113325 lag=92
-2026/12/12 03:11:42   t= 267s produced=12690057 consumed[0]=12689958 lag=99
-2026/12/12 03:12:12   t= 297s produced=14224367 consumed[0]=14224318 lag=49
-2026/12/12 03:12:15 kafka-analysis/leader0-replay-linger1ms: 55215 msg/s avg (peak 82384/s), e2e p50 1.36 ms p99 3.86 ms p99.9 8.06 ms max 35.4 ms; ack p99 4.90 ms; missing 0 dup 0 reordered 0
+2026/12/12 20:36:16 producer batching: linger=1ms batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/12 20:36:39 generated 14370035 messages into /cache/v2-json-binance-usdm-2025-10-10-s1-w1-m4-t1760130660000-seed1.mdb in 24s
+2026/12/12 20:36:39 leader0: 50 symbols, 4 shards, 2 consumers, 1+4 minutes, scale 1.00, starting
+2026/12/12 20:37:09   t=  27s produced=498033 consumed[0]=498007 lag=26
+2026/12/12 20:37:39   t=  57s produced=1058742 consumed[0]=1058732 lag=10
+2026/12/12 20:38:09   t=  87s produced=2372070 consumed[0]=2371988 lag=82
+2026/12/12 20:38:39   t= 117s produced=3772315 consumed[0]=3772283 lag=32
+2026/12/12 20:39:09   t= 147s produced=5699093 consumed[0]=5698972 lag=121
+2026/12/12 20:39:39   t= 177s produced=7714044 consumed[0]=7713987 lag=57
+2026/12/12 20:40:09   t= 207s produced=9399696 consumed[0]=9399559 lag=137
+2026/12/12 20:40:39   t= 237s produced=11113474 consumed[0]=11113377 lag=97
+2026/12/12 20:41:09   t= 267s produced=12690074 consumed[0]=12690032 lag=42
+2026/12/12 20:41:39   t= 297s produced=14224395 consumed[0]=14224328 lag=67
+2026/12/12 20:41:43 kafka-analysis/leader0-replay-linger1ms: 55215 msg/s avg (peak 82384/s), e2e p50 1.45 ms p99 4.32 ms p99.9 9.60 ms max 45.2 ms; ack p99 5.32 ms; missing 0 dup 0 reordered 0

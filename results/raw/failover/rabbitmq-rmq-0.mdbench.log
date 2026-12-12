@@ -1,0 +1,52 @@
+2026/12/12 13:46:46 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/12 13:46:47 rabbitmq: 50 symbols, 4 shards, 2 consumers, 1+2 minutes, scale 1.00, starting
+2026/12/12 13:47:17   t=  27s produced=500368 consumed[0]=500247 lag=121
+2026/12/12 13:47:47   t=  57s produced=1061155 consumed[0]=1060696 lag=459
+2026/12/12 13:48:17   t=  87s produced=2377371 consumed[0]=2368247 lag=9124
+2026/12/12 13:48:18 [error] - Error handling command response: read tcp 172.28.0.5:41994->172.28.0.2:5552: read: connection reset by peer - details: handleDeliver
+2026/12/12 13:48:18 [warn] - credit error:write tcp 172.28.0.5:41994->172.28.0.2:5552: write: broken pipe
+2026/12/12 13:48:18 [warn] - error during Send client close write tcp 172.28.0.5:41994->172.28.0.2:5552: write: broken pipe
+2026/12/12 13:48:18 [warn] - error during Send client close write tcp 172.28.0.5:41968->172.28.0.2:5552: write: broken pipe
+2026/12/12 13:48:18 [info] - wait inflight messages - unconfirmed len: 64 - retry: 0
+2026/12/12 13:48:18 [info] - wait inflight messages - unconfirmed len: 108 - retry: 0
+2026/12/12 13:48:18 [info] - wait inflight messages - unconfirmed len: 39 - retry: 0
+2026/12/12 13:48:18 [info] - wait inflight messages - unconfirmed len: 60 - retry: 0
+2026/12/12 13:48:18 [warn] - received a credit for an unknown subscriptionId: 4
+2026/12/12 13:48:18 [warn] - received a credit for an unknown subscriptionId: 4
+2026/12/12 13:48:18 [warn] - received a credit for an unknown subscriptionId: 2
+2026/12/12 13:48:18 [warn] - received a credit for an unknown subscriptionId: 2
+2026/12/12 13:48:18 [warn] - received a credit for an unknown subscriptionId: 2
+2026/12/12 13:48:18 [warn] - received a credit for an unknown subscriptionId: 2
+2026/12/12 13:48:18 [warn] - received a credit for an unknown subscriptionId: 2
+2026/12/12 13:48:18 [warn] - received a credit for an unknown subscriptionId: 2
+2026/12/12 13:48:18 [warn] - received a credit for an unknown subscriptionId: 2
+2026/12/12 13:48:18 [warn] - received a credit for an unknown subscriptionId: 2
+2026/12/12 13:48:18 [warn] - received a credit for an unknown subscriptionId: 2
+2026/12/12 13:48:18 [warn] - received a credit for an unknown subscriptionId: 2
+2026/12/12 13:48:18 [warn] - received a credit for an unknown subscriptionId: 2
+2026/12/12 13:48:18 [warn] - received a credit for an unknown subscriptionId: 2
+2026/12/12 13:48:18 [warn] - received a credit for an unknown subscriptionId: 2
+2026/12/12 13:48:18 [warn] - received a credit for an unknown subscriptionId: 2
+2026/12/12 13:48:18 [warn] - received a credit for an unknown subscriptionId: 1
+2026/12/12 13:48:18 [warn] - received a credit for an unknown subscriptionId: 1
+2026/12/12 13:48:18 [warn] - received a credit for an unknown subscriptionId: 1
+2026/12/12 13:48:18 [warn] - received a credit for an unknown subscriptionId: 1
+2026/12/12 13:48:18 [warn] - received a credit for an unknown subscriptionId: 1
+2026/12/12 13:48:18 [warn] - received a credit for an unknown subscriptionId: 1
+2026/12/12 13:48:18 [warn] - received a credit for an unknown subscriptionId: 1
+2026/12/12 13:48:18 [warn] - received a credit for an unknown subscriptionId: 1
+2026/12/12 13:48:19 [info] - wait inflight messages - unconfirmed len: 53 - retry: 0
+2026/12/12 13:48:19 [info] - wait inflight messages - unconfirmed len: 42 - retry: 0
+2026/12/12 13:48:19 [info] - wait inflight messages - unconfirmed len: 43 - retry: 0
+2026/12/12 13:48:19 [info] - wait inflight messages - unconfirmed len: 360 - retry: 0
+2026/12/12 13:48:19 [info] - wait inflight messages - unconfirmed len: 6342 - retry: 0
+2026/12/12 13:48:19 [warn] - error during Send client close write tcp 172.28.0.5:41916->172.28.0.2:5552: write: broken pipe
+2026/12/12 13:48:19 [info] - wait inflight messages - unconfirmed len: 584 - retry: 0
+2026/12/12 13:48:19 [info] - wait inflight messages - unconfirmed len: 2320 - retry: 0
+2026/12/12 13:48:20 [warn] - error during Send client close write tcp 172.28.0.5:41944->172.28.0.2:5552: write: broken pipe
+2026/12/12 13:48:20 [warn] - error during Send client close write tcp 172.28.0.5:41848->172.28.0.2:5552: write: broken pipe
+2026/12/12 13:48:20 [warn] - error during Send client close write tcp 172.28.0.5:41878->172.28.0.2:5552: write: broken pipe
+2026/12/12 13:48:47   t= 117s produced=3777931 consumed[0]=2597999 lag=1179932
+2026/12/12 13:49:17   t= 147s produced=5710307 consumed[0]=2905867 lag=2804440
+2026/12/12 13:49:47   t= 177s produced=7722166 consumed[0]=3231436 lag=4490730
+2026/12/12 13:50:11 failover/rabbitmq-rmq-0: 56624 msg/s avg (peak 82384/s), e2e p50 33.02 ms p99 1297.41 ms p99.9 1619.97 ms max 1701.9 ms; ack p99 294.65 ms; missing 2623312 dup 0 reordered 0

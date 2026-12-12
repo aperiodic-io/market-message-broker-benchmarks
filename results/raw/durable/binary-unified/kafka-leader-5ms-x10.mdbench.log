@@ -1,8 +1,8 @@
-2026/12/08 10:40:02 producer batching: linger=5ms batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
-2026/12/08 10:41:16 generated 38137413 messages into /cache/v2-binary-binance-usdm-2025-10-10-s10-w1-m1-t1760130660000-seed1.mdb in 67s
-2026/12/08 10:41:16 kafka: 50 symbols, 4 shards, 2 consumers, 1+1 minutes, scale 10.00, starting
-2026/12/08 10:41:46   t=  27s produced=4745552 consumed[0]=4744803 lag=749
-2026/12/08 10:42:16   t=  57s produced=10109021 consumed[0]=10107781 lag=1240
-2026/12/08 10:42:46   t=  87s produced=23006076 consumed[0]=23004813 lag=1263
-2026/12/08 10:43:16   t= 117s produced=36807337 consumed[0]=36805975 lag=1362
-2026/12/08 10:43:19 durable/binary-unified/kafka-leader-5ms-x10: 457554 msg/s avg (peak 617935/s), e2e p50 6.17 ms p99 19.30 ms p99.9 36.93 ms max 63.7 ms; ack p99 7.78 ms; missing 0 dup 0 reordered 0
+2026/12/12 11:13:43 producer batching: linger=5ms batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/12 11:14:20 generated 38137413 messages into /cache/v2-binary-binance-usdm-2025-10-10-s10-w1-m1-t1760130660000-seed1.mdb in 26s
+2026/12/12 11:14:20 kafka: 50 symbols, 4 shards, 2 consumers, 1+1 minutes, scale 10.00, starting
+2026/12/12 11:14:50   t=  27s produced=4745526 consumed[0]=4744542 lag=984
+2026/12/12 11:15:20   t=  57s produced=10109086 consumed[0]=10107785 lag=1301
+2026/12/12 11:15:50   t=  87s produced=23006126 consumed[0]=23004746 lag=1380
+2026/12/12 11:16:20   t= 117s produced=36807676 consumed[0]=36805748 lag=1928
+2026/12/12 11:16:23 durable/binary-unified/kafka-leader-5ms-x10: 457554 msg/s avg (peak 617935/s), e2e p50 6.14 ms p99 23.98 ms p99.9 46.21 ms max 76.4 ms; ack p99 8.29 ms; missing 0 dup 0 reordered 0

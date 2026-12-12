@@ -1260,24 +1260,27 @@
  ],
  "resources": {
   "broker_cpu_cores": 4.631,
-  "broker_mem_peak_mb": 12744,
-  "broker_rss_peak_mb": 5197,
+  "broker_mem_peak_mb": 9216,
+  "broker_rss_peak_mb": 2771,
   "broker_disk_write_mb_s": 136.59,
   "cpu_us_per_msg": 20.212,
   "containers": {
    "kafka-0": {
     "cpu_cores": 1.552,
     "mem_peak_mb": 3072,
+    "rss_peak_mb": 928,
     "disk_write_mb_s": 45.73
    },
    "kafka-1": {
     "cpu_cores": 1.557,
     "mem_peak_mb": 3072,
+    "rss_peak_mb": 926,
     "disk_write_mb_s": 45.95
    },
    "kafka-2": {
     "cpu_cores": 1.522,
     "mem_peak_mb": 3072,
+    "rss_peak_mb": 918,
     "disk_write_mb_s": 44.91
    }
   },

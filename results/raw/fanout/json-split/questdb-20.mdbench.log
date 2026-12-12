@@ -1,0 +1,10 @@
+2026/12/12 15:12:33 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/12 15:12:43 generated 3914828 messages into /cache/v2-json-binance-usdm-2025-10-10-s1-w1-m1-t1760130660000-seed1.mdb in 7s
+2026/12/12 15:12:44 questdb: 50 symbols, 4 shards, 22 consumers, 1+1 minutes, scale 1.00, starting
+2026/12/12 15:13:14   t=  28s produced=506901 consumed[0]=504456 lag=2445
+2026/12/12 15:13:44   t=  58s produced=1068141 consumed[0]=1065757 lag=2384
+2026/12/12 15:14:14   t=  88s produced=2389734 consumed[0]=2387585 lag=2149
+2026/12/12 15:14:44   t= 118s produced=3796049 consumed[0]=3779082 lag=16967
+2026/12/12 15:19:16 late consumer: failed to connect to `user=admin database=qdb`:
+	172.28.0.2:8812 (questdb): tls error: read tcp 172.28.0.3:58860->172.28.0.2:8812: read: connection reset by peer
+	172.28.0.2:8812 (questdb): dial error: dial tcp 172.28.0.2:8812: connect: connection refused

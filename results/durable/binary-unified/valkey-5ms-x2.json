@@ -1260,24 +1260,27 @@
  ],
  "resources": {
   "broker_cpu_cores": 2.769,
-  "broker_mem_peak_mb": 3868,
-  "broker_rss_peak_mb": 2961,
+  "broker_mem_peak_mb": 602,
+  "broker_rss_peak_mb": 559,
   "broker_disk_write_mb_s": 88.15,
   "cpu_us_per_msg": 29.995,
   "containers": {
    "valkey-0": {
     "cpu_cores": 1.568,
     "mem_peak_mb": 224,
+    "rss_peak_mb": 198,
     "disk_write_mb_s": 29.61
    },
    "valkey-1": {
     "cpu_cores": 0.601,
     "mem_peak_mb": 209,
+    "rss_peak_mb": 189,
     "disk_write_mb_s": 29.25
    },
    "valkey-2": {
     "cpu_cores": 0.599,
     "mem_peak_mb": 206,
+    "rss_peak_mb": 192,
     "disk_write_mb_s": 29.29
    }
   },

@@ -1,5 +1,9 @@
 # Leader0 on main at 1815d0d: the slow-`Follow` fix (#879), C4 perf work, SDK deadlines (2026-12-12)
 
+> Rerun with Go client 9d0b065, which fixes publishing after a node failure:
+> [LEADER0-1815d0d-9d0b065.md](LEADER0-1815d0d-9d0b065.md). The broker memory figures below predate the
+> accounting fix described there.
+
 This follows up [ba97e82](LEADER0-ba97e82.md) and aperiodic-io/darkfiber#841. Every Leader0 scenario was rerun
 from 21:43 to 03:20 UTC with:
 

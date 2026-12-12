@@ -1,16 +1,16 @@
-2026/12/08 08:37:57 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
-2026/12/08 08:38:00 questdb: 50 symbols, 8 shards, 2 consumers, 1+5 minutes, saturating, 200000 in flight, starting
-2026/12/08 08:38:30   t=  27s produced=9467098 consumed[0]=8613182 lag=853916
-2026/12/08 08:39:00   t=  57s produced=23938425 consumed[0]=21444562 lag=2493863
-2026/12/08 08:39:30   t=  87s produced=37953800 consumed[0]=33982089 lag=3971711
-2026/12/08 08:40:00   t= 117s produced=50303931 consumed[0]=45394979 lag=4908952
-2026/12/08 08:40:30   t= 147s produced=63537282 consumed[0]=56643851 lag=6893431
-2026/12/08 08:41:00   t= 177s produced=76197633 consumed[0]=67266828 lag=8930805
-2026/12/08 08:41:30   t= 207s produced=87934832 consumed[0]=77516820 lag=10418012
-2026/12/08 08:42:00   t= 237s produced=101104565 consumed[0]=87381919 lag=13722646
-2026/12/08 08:42:30   t= 267s produced=113584368 consumed[0]=96511737 lag=17072631
-2026/12/08 08:43:00   t= 297s produced=125505682 consumed[0]=105624862 lag=19880820
-2026/12/08 08:43:30   t= 327s produced=138109409 consumed[0]=114701870 lag=23407539
-2026/12/08 08:44:00   t= 357s produced=149882937 consumed[0]=123194120 lag=26688817
-2026/12/08 08:45:03 saturate/questdb-r3: saturated: 419240 msg/s acked (88.3 MB/s; seconds from 267640 to 610941), 338376 msg/s delivered; e2e p50 19841.0 ms p99 98238.5 ms; missing 9511095
-2026/12/08 08:45:03 replay: context canceled
+2026/12/12 14:23:52 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/12 14:23:55 questdb: 50 symbols, 8 shards, 2 consumers, 1+5 minutes, saturating, 200000 in flight, starting
+2026/12/12 14:24:25   t=  27s produced=9783927 consumed[0]=8586602 lag=1197325
+2026/12/12 14:24:55   t=  57s produced=23546659 consumed[0]=20779578 lag=2767081
+2026/12/12 14:25:25   t=  87s produced=36603811 consumed[0]=32456285 lag=4147526
+2026/12/12 14:25:55   t= 117s produced=48705760 consumed[0]=43667221 lag=5038539
+2026/12/12 14:26:25   t= 147s produced=61874635 consumed[0]=54606492 lag=7268143
+2026/12/12 14:26:55   t= 177s produced=74220521 consumed[0]=64461381 lag=9759140
+2026/12/12 14:27:25   t= 207s produced=86315020 consumed[0]=73844689 lag=12470331
+2026/12/12 14:27:55   t= 237s produced=98942099 consumed[0]=83214703 lag=15727396
+2026/12/12 14:28:25   t= 267s produced=111469412 consumed[0]=92237922 lag=19231490
+2026/12/12 14:28:55   t= 297s produced=123327759 consumed[0]=100925048 lag=22402711
+2026/12/12 14:29:25   t= 327s produced=135577895 consumed[0]=109795266 lag=25782629
+2026/12/12 14:29:55   t= 357s produced=147700754 consumed[0]=118594864 lag=29105890
+2026/12/12 14:30:58 saturate/questdb-r3: saturated: 414292 msg/s acked (87.3 MB/s; seconds from 258362 to 606618), 324889 msg/s delivered; e2e p50 21626.9 ms p99 108265.5 ms; missing 12717025
+2026/12/12 14:30:58 replay: context canceled

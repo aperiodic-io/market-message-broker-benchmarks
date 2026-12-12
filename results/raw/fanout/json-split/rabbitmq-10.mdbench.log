@@ -1,0 +1,12 @@
+2026/12/12 12:49:40 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/12 12:49:47 generated 3914828 messages into /cache/v2-json-binance-usdm-2025-10-10-s1-w1-m1-t1760130660000-seed1.mdb in 7s
+2026/12/12 12:49:49 rabbitmq: 50 symbols, 4 shards, 12 consumers, 1+1 minutes, scale 1.00, starting
+2026/12/12 12:50:19   t=  28s produced=522060 consumed[0]=517429 lag=4631
+2026/12/12 12:50:49   t=  58s produced=1081604 consumed[0]=1077869 lag=3735
+2026/12/12 12:51:19   t=  88s produced=2425005 consumed[0]=2239580 lag=185425
+2026/12/12 12:51:49   t= 118s produced=3830530 consumed[0]=3395479 lag=435051
+2026/12/12 12:53:52 [warn] - received a credit for an unknown subscriptionId: 0
+2026/12/12 12:53:52 [warn] - received a credit for an unknown subscriptionId: 1
+2026/12/12 12:53:52 [warn] - received a credit for an unknown subscriptionId: 3
+2026/12/12 12:53:52 [warn] - received a credit for an unknown subscriptionId: 3
+2026/12/12 12:53:52 fanout/json-split/rabbitmq-10: 46605 msg/s avg (peak 56963/s), e2e p50 4861.95 ms p99 30818.30 ms p99.9 34111.49 ms max 35323.9 ms; ack p99 208.77 ms; missing 0 dup 0 reordered 0
