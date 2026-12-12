@@ -58,6 +58,33 @@ The day's busiest 18 minutes (3 warm-up, 15 measured) at the recorded rate: 38.2
 
 ![p99 end-to-end latency per second, by system](docs/img/replay-1x-timeline.svg)
 
+**CPU and memory at the same throughput.** In this run every system is offered the same 38.2 million
+messages at the same rate (38k msg/s on average, 84k at peaks), so its cost compares like for like.
+Broker CPU is the average over all of a system's containers (six cores between them) and per message
+offered; memory is the peak resident memory of their processes, without page cache. Delivered msg/s
+below 38k means the system fell behind.
+
+<!-- TABLE-RES -->
+| System | broker CPU (cores, of 6) | broker CPU per message (µs) | broker memory (RSS), peak | client CPU, busiest 10 s (cores) | delivered msg/s, average |
+|---|---:|---:|---:|---:|---:|
+| harness floor (no broker) | – | – | – | 0.70 | 38k |
+| Valkey Streams | 2.63 | 69 | 9.8 GiB | 1.19 | 38k |
+| Leader0 | 2.73 | 72 | 3.0 GiB | 2.09 | 38k |
+| Redpanda | 2.97 | 78 | 7.9 GiB | 2.39 | 38k |
+| Apache Kafka | 4.58 | 120 | 5.2 GiB | 2.54 | 38k |
+| NATS JetStream | 5.22 | 137 | 6.0 GiB | 2.83 | 31k |
+| NATS JetStream, 512 MiB stream | 5.23 | 137 | 5.4 GiB | 2.89 | 36k |
+| Apache Iggy | 5.57 | 146 | 5.9 GiB | 2.86 | 38k |
+| Apache Pulsar | 5.74 | 151 | 5.5 GiB | 3.42 ⚠ over budget | 16k |
+| RabbitMQ Streams | 5.94 | 156 | 2.8 GiB | 3.63 ⚠ over budget | 31k |
+| QuestDB (1 node, 1 copy) | 5.95 | 156 | 3.3 GiB | 2.38 | 38k |
+<!-- /TABLE-RES -->
+
+- Broker CPU near 6 cores means the system used its whole allocation; that is where Iggy, NATS
+  JetStream, Pulsar, RabbitMQ and QuestDB sit at this rate.
+- Valkey keeps every stream in memory and Redpanda reserves its memory up front, so their RSS is high
+  regardless of load.
+
 ## Multiples of the real-time load
 
 The busiest minute before the spike at 1, 2, 5 and 10 times the recorded rate (one minute, after a

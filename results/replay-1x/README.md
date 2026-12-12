@@ -16,16 +16,16 @@
 
 ## CPU, memory and throughput
 
-| System | delivered msg/s, average | delivered msg/s, busiest second | MB/s | broker CPU (cores) | broker CPU per message (µs) | broker memory, peak | client CPU, busiest 10 s (cores) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| harness floor (no broker) | 38k | 84k | 7.4 | – | – | – | 0.70 |
-| Valkey Streams | 38k | 133k | 7.4 | 2.63 | 69 | 11.5 GiB | 1.19 |
-| Leader0 | 38k | 84k | 7.4 | 2.73 | 72 | 11.4 GiB | 2.09 |
-| Redpanda | 38k | 84k | 7.4 | 2.97 | 78 | 9.6 GiB | 2.39 |
-| Apache Kafka | 38k | 84k | 7.4 | 4.58 | 120 | 11.4 GiB | 2.54 |
-| NATS JetStream | 31k | 92k | 7.4 | 5.22 | 137 | 13.0 GiB | 2.83 |
-| NATS JetStream, 512 MiB stream | 36k | 88k | 7.4 | 5.23 | 137 | 13.0 GiB | 2.89 |
-| Apache Iggy | 38k | 84k | 7.4 | 5.57 | 146 | 13.0 GiB | 2.86 |
-| Apache Pulsar | 16k | 31k | 7.4 | 5.74 | 151 | 11.9 GiB | 3.42 ⚠ over budget |
-| RabbitMQ Streams | 31k | 58k | 7.4 | 5.94 | 156 | 13.0 GiB | 3.63 ⚠ over budget |
-| QuestDB (1 node, 1 copy) | 38k | 98k | 7.4 | 5.95 | 156 | 11.2 GiB | 2.38 |
+| System | broker CPU (cores, of 6) | broker CPU per message (µs) | broker memory (RSS), peak | client CPU, busiest 10 s (cores) | delivered msg/s, average |
+|---|---:|---:|---:|---:|---:|
+| harness floor (no broker) | – | – | – | 0.70 | 38k |
+| Valkey Streams | 2.63 | 69 | 9.8 GiB | 1.19 | 38k |
+| Leader0 | 2.73 | 72 | 3.0 GiB | 2.09 | 38k |
+| Redpanda | 2.97 | 78 | 7.9 GiB | 2.39 | 38k |
+| Apache Kafka | 4.58 | 120 | 5.2 GiB | 2.54 | 38k |
+| NATS JetStream | 5.22 | 137 | 6.0 GiB | 2.83 | 31k |
+| NATS JetStream, 512 MiB stream | 5.23 | 137 | 5.4 GiB | 2.89 | 36k |
+| Apache Iggy | 5.57 | 146 | 5.9 GiB | 2.86 | 38k |
+| Apache Pulsar | 5.74 | 151 | 5.5 GiB | 3.42 ⚠ over budget | 16k |
+| RabbitMQ Streams | 5.94 | 156 | 2.8 GiB | 3.63 ⚠ over budget | 31k |
+| QuestDB (1 node, 1 copy) | 5.95 | 156 | 3.3 GiB | 2.38 | 38k |
