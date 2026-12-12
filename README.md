@@ -25,31 +25,6 @@ data:
   messages at saturation.
 - **NATS JetStream, RabbitMQ Streams, Valkey and Pulsar** fall seconds to minutes behind during the
   spike; JetStream and Pulsar also lose messages. **Core NATS** is fast at x1–x2 but keeps no copy.
-- Leader0's open items are tracked with its team: short stalls under push with a slow subscriber
-  ([darkfiber#919](https://github.com/aperiodic-io/darkfiber/issues/919)) and, with the pinned Go
-  client, slow publishing after a node failure (fixed in client 9d0b065, rerun pending).
-  Details: [results/LEADER0-1815d0d.md](results/LEADER0-1815d0d.md).
-
-## Setup
-
-- **Host:** one 16-core VM. Three-node clusters get two dedicated cores per node (CPUs 0–5), with
-  200 µs one-way delay between nodes; systems with another node count share those six cores.
-  The benchmark client has eight dedicated cores (6–13).
-- **Client budget:** a run whose client used 40% of its cores (75% for the optimized harness) in
-  its busiest 10 s is flagged ⚠ client CPU and does not count as a pass.
-- **Producers:** batching policy v3 ([docs/BATCHING.md](docs/BATCHING.md)): no linger, batches of up
-  to 1 MiB or 4,096 records.
-- **Durability differs:** Leader0 acknowledges once 2 of 3 nodes hold a batch (fsync within 100 ms);
-  Kafka `acks=all` waits for all in-sync replicas; QuestDB is one node with one copy, not a
-  replicated broker; Core NATS and Kafka `acks=leader` are not quorum-durable. See
-  [docs/METHODOLOGY.md](docs/METHODOLOGY.md) for every system's configuration and client.
-- **Versions and dates:** Leader0 on main at 1815d0d (`--threads 2`, Go client db7b523), Kafka
-  (`acks=all`) and the harness floor were measured on 2026-12-11/12 with the optimized harness; the
-  others on 2026-12-06 to 12-08 with the previous one (equivalent for Leader0 and Kafka; it understated
-  Core NATS). Iggy, Core NATS, Kafka `acks=leader`, RabbitMQ and QuestDB are being rerun. Every result
-  records its host, broker images and commands, and harness build.
-
-This is one machine, not a substitute for dedicated hosts.
 
 ## Real-time load
 
@@ -215,6 +190,32 @@ QuestDB is a single node.
 Kafka and Redpanda amortize produce requests over the records in a batch. In a separate local check at
 1 ms linger, Kafka acknowledged 194k msg/s at 64 KiB and 497k at 1 MiB; Redpanda 399k and 659k.
 [The audit and raw traces](results/batching-audit/README.md) document its limits.
+
+## Setup
+
+<details>
+<summary>Host, client budget, producers, durability and versions</summary>
+
+- **Host:** one 16-core VM. Three-node clusters get two dedicated cores per node (CPUs 0–5), with
+  200 µs one-way delay between nodes; systems with another node count share those six cores.
+  The benchmark client has eight dedicated cores (6–13).
+- **Client budget:** a run whose client used 40% of its cores (75% for the optimized harness) in
+  its busiest 10 s is flagged ⚠ client CPU and does not count as a pass.
+- **Producers:** batching policy v3 ([docs/BATCHING.md](docs/BATCHING.md)): no linger, batches of up
+  to 1 MiB or 4,096 records.
+- **Durability differs:** Leader0 acknowledges once 2 of 3 nodes hold a batch (fsync within 100 ms);
+  Kafka `acks=all` waits for all in-sync replicas; QuestDB is one node with one copy, not a
+  replicated broker; Core NATS and Kafka `acks=leader` are not quorum-durable. See
+  [docs/METHODOLOGY.md](docs/METHODOLOGY.md) for every system's configuration and client.
+- **Versions and dates:** Leader0 on main at 1815d0d (`--threads 2`, Go client db7b523), Kafka
+  (`acks=all`) and the harness floor were measured on 2026-12-11/12 with the optimized harness; the
+  others on 2026-12-06 to 12-08 with the previous one (equivalent for Leader0 and Kafka; it understated
+  Core NATS). Iggy, Core NATS, Kafka `acks=leader`, RabbitMQ and QuestDB are being rerun. Every result
+  records its host, broker images and commands, and harness build.
+
+This is one machine, not a substitute for dedicated hosts.
+
+</details>
 
 ## Reproducing
 
