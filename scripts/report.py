@@ -137,16 +137,17 @@ def table(rs):
 
 
 def resources_table(rs, cores=3):
-    """CPU, memory and throughput of a real-time load run (every system is offered the same messages)."""
+    """CPU and memory of a real-time load run: every system is offered the same messages at the same rate."""
     out = []
-    out.append("| System | delivered msg/s, average | delivered msg/s, busiest second | MB/s | broker CPU (cores) | broker CPU per message (µs) | broker memory, peak | client CPU, busiest 10 s (cores) |")
-    out.append("|---|---:|---:|---:|---:|---:|---:|---:|")
+    out.append("| System | broker CPU (cores, of 6) | broker CPU per message (µs) | broker memory (RSS), peak | client CPU, busiest 10 s (cores) | delivered msg/s, average |")
+    out.append("|---|---:|---:|---:|---:|---:|")
     for r in sorted(rs, key=lambda r: ((r.get("resources") or {}).get("cpu_us_per_msg") or 0) if r["system"] != "null" else -1):
-        avg, peak = window(r)
-        out.append("| {} | {} | {} | {} | {} | {} | {} | {} |".format(
-            name(r), fmt_rate(avg), fmt_rate(peak), f"{r['avg_mb_per_s']:.1f}",
-            broker(r, "broker_cpu_cores", lambda v: f"{v:.2f}"), broker(r, "cpu_us_per_msg", lambda v: f"{v:.0f}"),
-            broker(r, "broker_mem_peak_mb", lambda v: f"{v / 1024:.1f} GiB"), client_cell(r.get("resources"), limit=client_limit(r))))
+        avg, _ = window(r)
+        res = r.get("resources") or {}
+        out.append("| {} | {} | {} | {} | {} | {} |".format(
+            name(r), broker(r, "broker_cpu_cores", lambda v: f"{v:.2f}"), broker(r, "cpu_us_per_msg", lambda v: f"{v:.0f}"),
+            broker(r, "broker_rss_peak_mb" if res.get("broker_rss_peak_mb") else "broker_mem_peak_mb", lambda v: f"{v / 1024:.1f} GiB"),
+            client_cell(res, limit=client_limit(r)), fmt_rate(avg)))
     return "\n".join(out)
 
 
