@@ -1,1 +1,1 @@
-/root/market-message-broker-benchmarks/results/live/json-split/leader0-x1-r3.json: PASS p99=3.493ms client_cores=2.109 defects=[0, 0, 0, 0] failed=0
+/root/market-message-broker-benchmarks/results/live/json-split/leader0-x1-r3.json: PASS p99=3.687ms client_cores=2.063 defects=[0, 0, 0, 0] failed=0

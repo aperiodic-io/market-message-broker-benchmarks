@@ -1,0 +1,7 @@
+2026/12/12 02:43:31 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/12 02:43:31 leader0: 50 symbols, 4 shards, 11 consumers, 1+1 minutes, scale 1.00, starting
+2026/12/12 02:44:01   t=  27s produced=497985 consumed[0]=497898 lag=87
+2026/12/12 02:44:31   t=  57s produced=1058696 consumed[0]=1058639 lag=57
+2026/12/12 02:45:01   t=  87s produced=2371965 consumed[0]=2371800 lag=165
+2026/12/12 02:45:31   t= 117s produced=3772151 consumed[0]=3771955 lag=196
+2026/12/12 02:47:34 fanout/json-split/leader0-poll-slow-only-10: 46605 msg/s avg (peak 56963/s), e2e p50 4.12 ms p99 11.92 ms p99.9 19.50 ms max 37.9 ms; ack p99 10.89 ms; missing 0 dup 0 reordered 0
