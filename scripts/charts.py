@@ -2,7 +2,7 @@
 """Charts for the scenarios report.py does not draw: the live and durable rate sweeps, fanout,
 deduplicated saturation and failover. Reads results/, writes docs/img/*.svg.
 
-    charts.py [--only live|durable|fanout|dedup|failover]
+    charts.py [--only live|durable|resources|fanout|dedup|failover]
 
 Same rules as report.py's charts (plain SVG that renders on GitHub, one axis per chart, thin
 marks, text in text colours, a <title> tooltip on every mark):
@@ -150,10 +150,61 @@ def live_and_durable():
         rows = [(NAMES[s], sweep_points("live", variant, s)) for s in ORDER]
         out.append((f"live-{variant}.svg", sweep_chart(rows, f"Fixed multiples of the real-time load: {VARIANT_TITLE[variant]}",
                                                          "busiest minute before the spike, no linger, two subscribers: p99 end-to-end latency")))
-        rows = [(f"{NAMES[s]}, {l} linger", sweep_points("durable", variant, s, f"{l}-")) for s in ORDER for l in ("1ms", "5ms")]
-        out.append((f"durable-{variant}.svg", sweep_chart(rows, f"The same sweep with 1 ms and 5 ms linger: {VARIANT_TITLE[variant]}",
-                                                            "producers wait up to the linger to fill a batch: p99 end-to-end latency")))
+        for l, ms in (("1ms", 1), ("5ms", 5)):
+            rows = [(NAMES[s], sweep_points("durable", variant, s, f"{l}-")) for s in ORDER]
+            out.append((f"durable-{l}-{variant}.svg", sweep_chart(rows, f"The same sweep with {ms} ms linger: {VARIANT_TITLE[variant]}",
+                                                                   f"producers wait up to {ms} ms to fill a batch: p99 end-to-end latency")))
     return out
+
+
+# ---- CPU and memory at the same throughput (the real-time load) ----
+
+def resources_chart():
+    """Broker CPU and peak memory per system in the real-time load, where every system is offered the
+    same messages at the same rate: two small multiples (one axis each), one bar per system."""
+    rs = [r for r in R.load(sorted(glob.glob(f"{ROOT}/results/replay-1x/*.json"))) if r["system"] != "null"]
+    rs = [r for r in rs if (r.get("resources") or {}).get("broker_cpu_cores")]
+    if not rs:
+        return None
+    rs.sort(key=lambda r: r["resources"]["broker_cpu_cores"])
+    offered = max(R.window(r)[0] for r in rs)
+    def mem(r):
+        res = r["resources"]
+        return (res.get("broker_rss_peak_mb") or res.get("broker_mem_peak_mb")) / 1024
+    def behind(r):
+        return R.window(r)[0] < 0.97 * offered or bool(defects(r))
+    left, gap, pw, right, top, row = 250, 60, 330, 30, 96, 30
+    w = left + 2 * pw + gap + right
+    h = top + row * len(rs) + 64
+    title = "CPU and memory at the same throughput"
+    sub = "real-time load: every system offered the same 38.2M messages at 38k msg/s on average (84k peaks)"
+    b = header(title, sub)
+    panels = [("broker CPU, cores (of 6)", lambda r: r["resources"]["broker_cpu_cores"], 6, lambda v: f"{v:.2f}", lambda v: f"{v:g}"),
+              ("broker memory, peak RSS (GiB)", mem, None, lambda v: f"{v:.1f} GiB", lambda v: f"{v:g}")]
+    for k, (label, f, vmax, fmt, tick) in enumerate(panels):
+        x0 = left + k * (pw + gap)
+        vmax = vmax or math.ceil(max(f(r) for r in rs) / 2) * 2
+        xs = lambda v, x0=x0, vmax=vmax: x0 + v / vmax * (pw - 70)
+        b.append(text(x0, top - 18, label, size=12.5, weight="600"))
+        step = 1 if vmax <= 6 else 2
+        v = 0
+        while v <= vmax + 1e-9:
+            b.append(f'<line x1="{xs(v):.1f}" x2="{xs(v):.1f}" y1="{top - 6}" y2="{top + row * len(rs)}" stroke="{R.GRID}" stroke-width="1"/>')
+            b.append(text(xs(v), top + row * len(rs) + 16, tick(v), size=11, fill=R.TEXT2, anchor="middle"))
+            v += step
+        for i, r in enumerate(rs):
+            y = top + row * i
+            val = f(r)
+            bw = max(4, xs(val) - x0)
+            tip = f"{R.name(r)}: {fmt(val)}" + (" (fell behind or lost messages)" if behind(r) else "")
+            b.append(f'<path d="M{x0},{y + 7} h{bw - 4:.1f} a4,4 0 0 1 4,4 v{row - 22} a4,4 0 0 1 -4,4 h-{bw - 4:.1f} z" fill="{BLUE}"><title>{R.esc(tip)}</title></path>')
+            b.append(text(x0 + bw + 6, y + row / 2 + 4, fmt(val), size=11.5, fill=R.TEXT2))
+    for i, r in enumerate(rs):
+        y = top + row * i
+        b.append(text(left - 12, y + row / 2 + 4, R.name(r) + (" ⚠" if behind(r) else ""), size=13, anchor="end"))
+    b.append(text(w - 20, h - 8, "sorted by broker CPU · ⚠ delivered less than offered or lost messages, so its cost is for less work",
+                  size=11, fill=R.TEXT2, anchor="end"))
+    return R.svg_doc(w, h, "".join(b), title, sub)
 
 
 # ---- fanout ----
@@ -276,6 +327,7 @@ def main():
     args = a.parse_args()
     os.makedirs(IMG, exist_ok=True)
     jobs = {"live": lambda: [f for f in live_and_durable()],
+            "resources": lambda: [("replay-1x-resources.svg", resources_chart())],
             "fanout": lambda: [(f"fanout-{v}.svg", fanout_chart(v)) for v in ("json-split", "binary-unified")],
             "dedup": lambda: [("saturate-dedup-throughput.svg", dedup_chart())],
             "failover": lambda: [("failover-delivery.svg", failover_chart())]}
