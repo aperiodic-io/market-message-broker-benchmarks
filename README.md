@@ -1,42 +1,60 @@
 # Market-data broker benchmark
 
-How message brokers carry one day of Binance USDⓈ-M market data (50 symbols, trades,
-book tickers and depth updates) from feed handlers to subscribers: the end-to-end latency
-of the real-time load, the latency at fixed multiples of it, and how fast each system
-takes messages when pushed as hard as possible. Every table here was measured under the
-current producer settings (batching policy v3, [docs/BATCHING.md](docs/BATCHING.md)):
-no linger, batches of up to 1 MiB or 4096 records, the client sending whatever has
-accumulated as soon as the previous send allows. Leader0 (formerly Fibre) was measured on
-2026-12-11/12 on main at 1815d0d, with that image, the published Go client `db7b523` and two
-threads per node (`--threads 2`), on the optimized harness, as were Kafka (`acks=all`) and the harness
-floor; the other systems on 2026-12-06 to 12-08 with the previous harness, which a paired check found
-equivalent for Leader0 and Kafka (it understated Core NATS; see [results/LEADER0-691158c.md](results/LEADER0-691158c.md)).
-Iggy, Core NATS, Kafka (`acks=leader`), RabbitMQ and QuestDB are being rerun on the optimized harness.
+How message brokers carry one day of Binance USDⓈ-M market data (50 symbols: trades, book
+tickers and depth updates) from feed handlers to subscribers. Seven benchmarks on the same
+data:
 
-**Leader0 at 1815d0d:** a slow push (`Follow`) subscriber no longer holds back the live ones:
-beside a slow and a late reader, live p99 fell from 5.6–158 s to 15–85 ms with everything delivered,
-though live subscribers still stall for 50–170 ms about every 10–15 s while it's connected
-(aperiodic-io/darkfiber#919). Everything else is within noise of ba97e82; saturation is 7% lower,
-which an interleaved A/B of the two images on the same host puts down to the host, not the image.
-Open: after a node failure, publishing with the db7b523 client falls to about 17k msg/s (ack
-p99 243 s, nothing lost); the public client 9d0b065 fixes it (2.37 s), and Leader0 is being rerun with it.
-[results/LEADER0-1815d0d.md](results/LEADER0-1815d0d.md) has the tables and the diagnostics.
+| Benchmark | Question |
+|---|---|
+| [Real-time load](#real-time-load) | What latency does the day's busiest 18 minutes get at the recorded rate? |
+| [Multiples of the load](#multiples-of-the-real-time-load) | Where does each system leave the 10 ms target, from x1 to x10? |
+| [Linger](#with-1-ms-and-5-ms-linger) | What do 1 ms and 5 ms producer batching windows change? |
+| [Slow and late subscribers](#a-slow-and-a-late-subscriber) | Does a reader that falls behind, or one replaying history, slow the live ones? |
+| [Saturation](#saturation) | How many messages a second does each system take? |
+| [Two feed handlers](#two-feed-handlers-one-copy) | How fast does it keep one copy of a doubly-published feed? |
+| [Failover](#failover) | What happens to delivery when a node is killed? |
 
-Setup: one 16-core VM. Three-node clusters get two dedicated cores per node (CPUs 0-5),
-with 200 µs one-way delay between nodes; systems with another node count share CPUs
-0-5. The benchmark client has eight dedicated cores (6-13); a run whose busiest 10 s used
-40% of them (3.2 cores) or more is flagged, since the client may then be the bottleneck
-(75%, 6 cores, for runs of the optimized harness, which keeps its schedule well past 40%).
-Durability differs: Leader0 acknowledges once 2 of 3 nodes hold a batch (fsync within
-100 ms); Kafka `acks=all` waits for all in-sync replicas; QuestDB is a single node with
-one copy, not a replicated broker. Batching scope, wire overhead and semantics differ by
-driver ([docs/METHODOLOGY.md](docs/METHODOLOGY.md)). This is not a substitute for
-dedicated hosts. Every result records the host (`host`) and the broker images (`broker_images`).
+## Key findings
+
+- **Leader0** has the lowest replay p99 of the replicated systems (10.2 ms), stays under 10 ms up to
+  x5 with JSON and x10 with compact binary, and leads saturation (1.35M msg/s) and deduplicated
+  saturation (801k unique msg/s), with every message delivered in order.
+- **Kafka and Redpanda** deliver everything in order but sit at 12–76 ms p99 in the live sweeps;
+  Kafka saturates at 1.03M msg/s, Redpanda at 926k.
+- **Iggy** is close at the recorded rate (12.6 ms p99) but loses or fails tens of millions of
+  messages at saturation.
+- **NATS JetStream, RabbitMQ Streams, Valkey and Pulsar** fall seconds to minutes behind during the
+  spike; JetStream and Pulsar also lose messages. **Core NATS** is fast at x1–x2 but keeps no copy.
+- Leader0's open items are tracked with its team: short stalls under push with a slow subscriber
+  ([darkfiber#919](https://github.com/aperiodic-io/darkfiber/issues/919)) and, with the pinned Go
+  client, slow publishing after a node failure (fixed in client 9d0b065, rerun pending).
+  Details: [results/LEADER0-1815d0d.md](results/LEADER0-1815d0d.md).
+
+## Setup
+
+- **Host:** one 16-core VM. Three-node clusters get two dedicated cores per node (CPUs 0–5), with
+  200 µs one-way delay between nodes; systems with another node count share those six cores.
+  The benchmark client has eight dedicated cores (6–13).
+- **Client budget:** a run whose client used 40% of its cores (75% for the optimized harness) in
+  its busiest 10 s is flagged ⚠ client CPU and does not count as a pass.
+- **Producers:** batching policy v3 ([docs/BATCHING.md](docs/BATCHING.md)): no linger, batches of up
+  to 1 MiB or 4,096 records.
+- **Durability differs:** Leader0 acknowledges once 2 of 3 nodes hold a batch (fsync within 100 ms);
+  Kafka `acks=all` waits for all in-sync replicas; QuestDB is one node with one copy, not a
+  replicated broker; Core NATS and Kafka `acks=leader` are not quorum-durable. See
+  [docs/METHODOLOGY.md](docs/METHODOLOGY.md) for every system's configuration and client.
+- **Versions and dates:** Leader0 on main at 1815d0d (`--threads 2`, Go client db7b523), Kafka
+  (`acks=all`) and the harness floor were measured on 2026-12-11/12 with the optimized harness; the
+  others on 2026-12-06 to 12-08 with the previous one (equivalent for Leader0 and Kafka; it understated
+  Core NATS). Iggy, Core NATS, Kafka `acks=leader`, RabbitMQ and QuestDB are being rerun. Every result
+  records its host, broker images and commands, and harness build.
+
+This is one machine, not a substitute for dedicated hosts.
 
 ## Real-time load
 
-The day's busiest 18 minutes (3 warm-up, 15 measured) replayed at the recorded rate:
-38.2 million messages, averaging 38k msg/s with 84k msg/s peaks, to two subscribers.
+The day's busiest 18 minutes (3 warm-up, 15 measured) at the recorded rate: 38.2 million messages,
+38k msg/s on average with 84k msg/s peaks, to two subscribers. Latencies in ms unless marked.
 
 <!-- TABLE -->
 | System | e2e p50 (ms) | e2e p99 | e2e p99.9 | e2e max | p99, calm minutes | p99, spike minutes | publish ack p99 | delivered |
@@ -54,33 +72,25 @@ The day's busiest 18 minutes (3 warm-up, 15 measured) replayed at the recorded r
 | Apache Pulsar | 101 | 600.3 s | 600.3 s | 600.3 s | 600.3 s | 422.6 s | 18.4 s | **6,475,516 missing**, 2,319 duplicates, 9,857,766 publishes failed |
 <!-- /TABLE -->
 
-Iggy, Redpanda, Kafka, Leader0, QuestDB, Valkey and RabbitMQ delivered every message to
-both subscribers in order with no publish failures; Valkey and RabbitMQ fell seconds to
-minutes behind during the spike. The first NATS JetStream row ran with a 128 MiB stream
-cap: retention removed 4.1 million messages before one subscriber read them. With a
-512 MiB cap (the second NATS row) nothing was missing, but the subscribers still fell
-minutes behind. Pulsar's client ran out of memory buffer (`ClientMemoryBufferIsFull`):
-9.9 million publishes failed and 6.5 million acknowledged messages were not delivered
-before the drain ended.
-
 ![End-to-end latency by system](docs/img/replay-1x-latency.svg)
 
-Second by second, the p99 of each system through the warm-up, the calm minutes and the spike:
+- Every system except NATS JetStream (128 MiB cap) and Pulsar delivered every message to both
+  subscribers in order; Valkey and RabbitMQ fell seconds to minutes behind during the spike.
+- NATS JetStream with a 128 MiB stream cap lost 4.1 million messages to retention before a subscriber
+  read them; with 512 MiB nothing was missing, but the subscribers fell minutes behind.
+- Pulsar's client ran out of memory buffer: 9.9 million publishes failed and 6.5 million acknowledged
+  messages were not delivered before the drain ended.
 
 ![p99 end-to-end latency per second, by system](docs/img/replay-1x-timeline.svg)
 
-## Fixed multiples of the real-time load
+## Multiples of the real-time load
 
-The busiest minute before the spike (offset 9), replayed at 1, 2, 5 and 10 times the
-recorded rate for one minute after a one-minute warm-up, with two subscribers: e2e p99
-in ms. **Bold** meets 10 ms with no defects and the client within its CPU budget.
-`json-split` sends JSON messages to one topic per channel; `binary-unified` sends a
-compact binary encoding to one topic for all channels (QuestDB takes neither). Leader0's
-points are the median of three runs (min–max in brackets), on the optimized harness; the others
-are single runs.
-NATS JetStream's x1 p99 varied from 0.16 to 17 s across equivalent runs.
+The busiest minute before the spike at 1, 2, 5 and 10 times the recorded rate (one minute, after a
+one-minute warm-up), two subscribers: e2e p99 in ms. **Bold** meets 10 ms with nothing lost and the
+client within budget. Leader0 is the median of three runs (range in brackets), the others one run.
+Raw results and SLA checks: `results/live/`.
 
-json-split (46k msg/s at x1):
+**JSON, one topic per channel** (`json-split`, 46k msg/s at x1):
 
 | System | x1 | x2 | x5 | x10 |
 |---|---:|---:|---:|---:|
@@ -98,7 +108,7 @@ json-split (46k msg/s at x1):
 
 ![p99 at x1 to x10, JSON, one topic per channel](docs/img/live-json-split.svg)
 
-binary-unified:
+**Compact binary, one topic** (`binary-unified`; QuestDB takes neither variant):
 
 | System | x1 | x2 | x5 | x10 |
 |---|---:|---:|---:|---:|
@@ -115,12 +125,12 @@ binary-unified:
 
 ![p99 at x1 to x10, compact binary, one topic](docs/img/live-binary-unified.svg)
 
-Raw results and SLA checks are in `results/live/`.
+NATS JetStream's x1 p99 varied from 0.16 to 17 s across equivalent runs.
 
 ## With 1 ms and 5 ms linger
 
-The same sweep with producers waiting up to 1 ms or 5 ms to fill a batch (`results/durable/`):
-fewer, larger batches, at the cost of up to the linger in latency.
+The same sweep with producers waiting up to 1 ms or 5 ms to fill a batch: fewer, larger batches, at
+the cost of up to the linger in latency (`results/durable/`).
 
 ![p99 at x1 to x10 with 1 ms and 5 ms linger, JSON, one topic per channel](docs/img/durable-json-split.svg)
 
@@ -128,10 +138,9 @@ fewer, larger batches, at the cost of up to the linger in latency.
 
 ## A slow and a late subscriber
 
-10 or 20 live subscribers at x1, alone and then beside one subscriber that takes 1 ms per
-message and one that starts 90 s late from the beginning of the streams
-(`results/fanout/`): how much a reader that falls behind, or one catching up from history,
-costs the live ones. Core NATS keeps no history and is not run.
+10 or 20 live subscribers at x1, alone and then beside one subscriber that takes 1 ms per message and
+one that joins 90 s late and reads from the beginning (`results/fanout/`). Core NATS keeps no history
+and is not run.
 
 ![Fanout, JSON, one topic per channel](docs/img/fanout-json-split.svg)
 
@@ -139,9 +148,9 @@ costs the live ones. Core NATS keeps no history and is not run.
 
 ## Saturation
 
-Eight publishers send as fast as each system acknowledges, up to 200,000 messages in
-flight, for 5 minutes after a 1-minute warm-up; three runs per system. Latency here
-reflects the in-flight limit and queueing, not the real-time load.
+Eight publishers send as fast as each system acknowledges, up to 200,000 messages in flight, for
+5 minutes after a 1-minute warm-up; three runs per system. Latency here reflects the in-flight limit
+and queueing, not the real-time load.
 
 <!-- TABLE-SAT -->
 | System | acknowledged msg/s, median of runs | range across runs | MB/s | sustained floor (worst 10 s, p5) | variation per second | delivered msg/s (subscriber 0) | e2e p50 (ms) | e2e p99 | broker CPU (cores) | broker CPU per message (µs) | broker memory (RSS), peak | delivery defects, maxima across runs | client CPU, busiest 10 s (cores) |
@@ -158,29 +167,24 @@ reflects the in-flight limit and queueing, not the real-time load.
 | Apache Pulsar | **40k** | 40k–46k (3 runs) | 9 | 34k | 20% | 16k | 14.0 s | 342.6 s | 5.87 | 146.2 | 5.3 GiB | **9,593,369 missing** | 2.83 |
 <!-- /TABLE-SAT -->
 
-Kafka and Redpanda delivered every acknowledged message in order in all three runs.
-Leader0 also delivered every acknowledged message in order in all three runs, at
-1.31M–1.36M msg/s. That is 7% below the ba97e82 runs of 2026-12-11 (1.42M–1.46M), but alternating
-the two images on the same host gave the same rate for both (1.38M–1.39M,
-[results/diagnostics/saturate-ab-1815d0d/](results/diagnostics/saturate-ab-1815d0d/)): the host was slower.
-The harness floor, rerun on the optimized harness, is 1.45M msg/s.
-In every run of Iggy, RabbitMQ, QuestDB, Valkey, NATS and Pulsar, subscribers had
-not received tens of thousands to 133 million acknowledged messages when the 60 s drain
-ended; with a backlog that large this is mostly delivery falling behind, and can include
-records removed by retention, so it is not by itself proof of broker data loss. One Iggy
-run also failed 49.7 million publishes ("failed to open segment file"), and Valkey
-rejected 16–18 million per run once it reached its memory limit. The client's busiest
-10 s exceeded the 3.2-core budget for most systems measured with the previous harness: at these
-rates the client's own CPU limits throughput, so rates above about 900k msg/s compare
-the client more than the brokers.
-
 ![Throughput at saturation](docs/img/saturate-throughput.svg)
+
+- Leader0, Kafka and Redpanda delivered every acknowledged message in order in every run.
+- Leader0's rate is 7% below the 2026-12-11 run, but alternating both images on the same host gave
+  the same rate for each ([results/diagnostics/saturate-ab-1815d0d/](results/diagnostics/saturate-ab-1815d0d/)):
+  the host was slower that day.
+- Iggy, RabbitMQ, QuestDB, Valkey, NATS and Pulsar left tens of thousands to 133 million acknowledged
+  messages undelivered when the 60 s drain ended. With backlogs that large this is mostly delivery
+  falling behind, and can include records removed by retention, so it is not by itself proof of data
+  loss. One Iggy run also failed 49.7 million publishes ("failed to open segment file"); Valkey
+  rejected 16–18 million per run at its memory limit.
+- With the previous harness the client itself limited rates above about 900k msg/s; the optimized
+  harness alone reaches 1.45M msg/s (the floor row).
 
 ## Two feed handlers, one copy
 
-Two independent feed handlers publish each event using the same deduplication ID.
-Rates divide acknowledged copies by two and are meaningful as unique throughput
-only when both copies succeed and the deduplication checks pass.
+Two independent feed handlers publish every event with the same deduplication id, and the system must
+keep one copy. Rates are acknowledged copies divided by two.
 
 <!-- TABLE-DEDUP -->
 | System | unique msg/s (copies acked / 2), median of runs | range across runs | MB/s | sustained floor (worst 10 s, p5) | variation per second | delivered msg/s (subscriber 0) | e2e p50 (ms) | e2e p99 | broker CPU (cores) | broker CPU per message (µs) | broker memory (RSS), peak | delivery defects, maxima across runs | client CPU, busiest 10 s (cores) |
@@ -189,39 +193,41 @@ only when both copies succeed and the deduplication checks pass.
 | NATS JetStream | **37k** | 34k–37k (3 runs) | 5 | 31k | 51% | 29k | 1.6 s | 119.4 s | 5.22 | 141.6 | 9.5 GiB | **3,912,090 missing**, 4 out of order | 3.41 ⚠ over budget |
 <!-- /TABLE-DEDUP -->
 
-Leader0 delivered every unique event once, in each publisher's order, in all three runs.
-About 6% of deliveries (0.02–0.05% with one thread per node, at 691158c) are out of order across the two publishers: Leader0 orders a plain
-stream per writer log and does not promise an order across writers, so
-`check-integrity.py` reports that count without failing it. NATS JetStream (measured
-2026-12-07) left 272,478–3,912,090 acknowledged unique events unread per subscriber
-and reordered 4 in one run; its rates are not clean deduplication throughput.
-
 ![Unique events per second with two feed handlers](docs/img/saturate-dedup-throughput.svg)
+
+- Leader0 delivered every unique event once, in each publisher's order. About 6% of deliveries are out
+  of order *across* the two publishers, which Leader0 does not promise; `check-integrity.py` reports it
+  without failing it.
+- NATS JetStream left 272k–3.9M acknowledged unique events unread per subscriber and reordered 4 in one
+  run, so its rate is not clean deduplication throughput.
+- Kafka and Redpanda deduplicate only a producer's own retries, so they are not in this test.
 
 ## Failover
 
-One node of three killed (`docker kill`) 90 s into a 3-minute run of the busiest window,
-with two subscribers (`scripts/failover-test.sh`, `results/failover/`). Valkey and QuestDB
-are not run (Valkey's run produced no result; QuestDB is a single node).
+One node of three killed (`docker kill`) 90 s into a 3-minute run of the busiest window, with two
+subscribers (`scripts/failover-test.sh`, `results/failover/`). Valkey's run produced no result;
+QuestDB is a single node.
 
 ![Messages delivered per second around the kill, by system](docs/img/failover-delivery.svg)
 
 ## Why batch size matters
 
-Kafka and Redpanda amortize produce requests over the records in a batch. In a
-separate controlled local sensitivity check at 1 ms linger, Kafka acknowledged 194k msg/s
-at 64 KiB and 497k at 1 MiB; Redpanda 399k and 659k respectively. These short
-checks differ from the full runs above; [the audit and raw traces](results/batching-audit/README.md)
-document their limits and reproduction commands.
+Kafka and Redpanda amortize produce requests over the records in a batch. In a separate local check at
+1 ms linger, Kafka acknowledged 194k msg/s at 64 KiB and 497k at 1 MiB; Redpanda 399k and 659k.
+[The audit and raw traces](results/batching-audit/README.md) document its limits.
 
 ## Reproducing
 
-With `BROKER_CPUS=0-5 BENCH_CPUS=6-13 PIN_THREE_NODES=1 NETEM_US=200` exported (the layout
-above; `scripts/market-matrix.sh` sets it by default), `scripts/run-all.sh replay-1x`, then
-`saturate` and `saturate-dedup`, fill the tables above; `scripts/market-matrix.sh live|durable|fanout` runs the rate sweeps and
-`scripts/failover-test.sh SYSTEM NODE` the failover; `scripts/charts.py` redraws the sweep,
-fanout, deduplication and failover charts from `results/`. Set `MDBENCH_BIN` to one prebuilt
-harness to run every point with the same build; each result records it, with the broker images and
-commands ([docs/METHODOLOGY.md](docs/METHODOLOGY.md#running-it)).
-The scripts replace results and charts as they go; inspect each run's `failed`,
-subscriber counts and options before interpreting a summary.
+```sh
+export BROKER_CPUS=0-5 BENCH_CPUS=6-13 PIN_THREE_NODES=1 NETEM_US=200   # the layout above
+scripts/run-all.sh replay-1x            # then saturate, saturate-dedup
+scripts/market-matrix.sh live           # also durable, fanout; PAYLOAD=binary UNIFIED=1 for binary
+scripts/failover-test.sh SYSTEM NODE
+scripts/update-readme.sh replay-1x      # regenerate tables (also saturate, saturate-dedup) and charts
+```
+
+`MDBENCH_BIN` runs every point with one prebuilt harness; each result records it with the broker
+images and commands ([docs/METHODOLOGY.md](docs/METHODOLOGY.md#running-it)). The scripts replace
+results as they go: check each run's `failed`, subscriber counts and options before reading a summary.
+Profiles and the rate sweeps: [docs/MARKET_MATRIX.md](docs/MARKET_MATRIX.md). Open work:
+[docs/REMAINING_WORK.md](docs/REMAINING_WORK.md).
