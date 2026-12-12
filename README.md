@@ -32,6 +32,11 @@ data:
 The day's busiest 18 minutes (3 warm-up, 15 measured) at the recorded rate: 38.2 million messages,
 38k msg/s on average with 84k msg/s peaks, to two subscribers. Latencies in ms unless marked.
 
+![End-to-end latency by system](docs/img/replay-1x-latency.svg)
+
+<details>
+<summary>Table: latency by system</summary>
+
 <!-- TABLE -->
 | System | e2e p50 (ms) | e2e p99 | e2e p99.9 | e2e max | p99, calm minutes | p99, spike minutes | publish ack p99 | delivered |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
@@ -48,7 +53,7 @@ The day's busiest 18 minutes (3 warm-up, 15 measured) at the recorded rate: 38.2
 | Apache Pulsar | 101 | 600.3 s | 600.3 s | 600.3 s | 600.3 s | 422.6 s | 18.4 s | **6,475,516 missing**, 2,319 duplicates, 9,857,766 publishes failed |
 <!-- /TABLE -->
 
-![End-to-end latency by system](docs/img/replay-1x-latency.svg)
+</details>
 
 - Every system except NATS JetStream (128 MiB cap) and Pulsar delivered every message to both
   subscribers in order; Valkey and RabbitMQ fell seconds to minutes behind during the spike.
@@ -64,6 +69,11 @@ messages at the same rate (38k msg/s on average, 84k at peaks), so its cost comp
 Broker CPU is the average over all of a system's containers (six cores between them) and per message
 offered; memory is the peak resident memory of their processes, without page cache. Delivered msg/s
 below 38k means the system fell behind.
+
+![Broker CPU and peak memory at the same throughput, by system](docs/img/replay-1x-resources.svg)
+
+<details>
+<summary>Table: CPU and memory by system</summary>
 
 <!-- TABLE-RES -->
 | System | broker CPU (cores, of 6) | broker CPU per message (µs) | broker memory (RSS), peak | client CPU, busiest 10 s (cores) | delivered msg/s, average |
@@ -81,12 +91,12 @@ below 38k means the system fell behind.
 | QuestDB (1 node, 1 copy) | 5.95 | 156 | 3.3 GiB | 2.38 | 38k |
 <!-- /TABLE-RES -->
 
+</details>
+
 - Broker CPU near 6 cores means the system used its whole allocation; that is where Iggy, NATS
   JetStream, Pulsar, RabbitMQ and QuestDB sit at this rate.
 - Valkey keeps every stream in memory and Redpanda reserves its memory up front, so their RSS is high
   regardless of load.
-
-![Broker CPU and peak memory at the same throughput, by system](docs/img/replay-1x-resources.svg)
 
 ## Multiples of the real-time load
 
@@ -96,6 +106,11 @@ client within budget. Leader0 is the median of three runs (range in brackets), t
 Raw results and SLA checks: `results/live/`.
 
 **JSON, one topic per channel** (`json-split`, 46k msg/s at x1):
+
+![p99 at x1 to x10, JSON, one topic per channel](docs/img/live-json-split.svg)
+
+<details>
+<summary>Table: JSON p99 (ms) by multiple</summary>
 
 | System | x1 | x2 | x5 | x10 |
 |---|---:|---:|---:|---:|
@@ -111,9 +126,14 @@ Raw results and SLA checks: `results/live/`.
 | Valkey Streams | 427 | 2.1 s | 58.5 s | 213.3 s |
 | QuestDB (1 node, 1 copy) | 493 | 505 | 823 | 6.6 s ⚠ client CPU |
 
-![p99 at x1 to x10, JSON, one topic per channel](docs/img/live-json-split.svg)
+</details>
 
 **Compact binary, one topic** (`binary-unified`; QuestDB takes neither variant):
+
+![p99 at x1 to x10, compact binary, one topic](docs/img/live-binary-unified.svg)
+
+<details>
+<summary>Table: compact binary p99 (ms) by multiple</summary>
 
 | System | x1 | x2 | x5 | x10 |
 |---|---:|---:|---:|---:|
@@ -128,7 +148,7 @@ Raw results and SLA checks: `results/live/`.
 | Apache Iggy | **8.4** | **9.1** | 65.2 | 52.2 ⚠ client CPU |
 | Valkey Streams | 200 | 502 | 46.2 s | 162.5 s |
 
-![p99 at x1 to x10, compact binary, one topic](docs/img/live-binary-unified.svg)
+</details>
 
 NATS JetStream's x1 p99 varied from 0.16 to 17 s across equivalent runs.
 
@@ -165,6 +185,11 @@ Eight publishers send as fast as each system acknowledges, up to 200,000 message
 5 minutes after a 1-minute warm-up; three runs per system. Latency here reflects the in-flight limit
 and queueing, not the real-time load.
 
+![Throughput at saturation](docs/img/saturate-throughput.svg)
+
+<details>
+<summary>Table: throughput, latency, CPU and memory at saturation</summary>
+
 <!-- TABLE-SAT -->
 | System | acknowledged msg/s, median of runs | range across runs | MB/s | sustained floor (worst 10 s, p5) | variation per second | delivered msg/s (subscriber 0) | e2e p50 (ms) | e2e p99 | broker CPU (cores) | broker CPU per message (µs) | broker memory (RSS), peak | delivery defects, maxima across runs | client CPU, busiest 10 s (cores) |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
@@ -180,7 +205,7 @@ and queueing, not the real-time load.
 | Apache Pulsar | **40k** | 40k–46k (3 runs) | 9 | 34k | 20% | 16k | 14.0 s | 342.6 s | 5.87 | 146.2 | 5.3 GiB | **9,593,369 missing** | 2.83 |
 <!-- /TABLE-SAT -->
 
-![Throughput at saturation](docs/img/saturate-throughput.svg)
+</details>
 
 - Leader0, Kafka and Redpanda delivered every acknowledged message in order in every run.
 - Leader0's rate is 7% below the 2026-12-11 run, but alternating both images on the same host gave
@@ -199,6 +224,11 @@ and queueing, not the real-time load.
 Two independent feed handlers publish every event with the same deduplication id, and the system must
 keep one copy. Rates are acknowledged copies divided by two.
 
+![Unique events per second with two feed handlers](docs/img/saturate-dedup-throughput.svg)
+
+<details>
+<summary>Table: unique throughput, latency, CPU and memory</summary>
+
 <!-- TABLE-DEDUP -->
 | System | unique msg/s (copies acked / 2), median of runs | range across runs | MB/s | sustained floor (worst 10 s, p5) | variation per second | delivered msg/s (subscriber 0) | e2e p50 (ms) | e2e p99 | broker CPU (cores) | broker CPU per message (µs) | broker memory (RSS), peak | delivery defects, maxima across runs | client CPU, busiest 10 s (cores) |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
@@ -206,7 +236,7 @@ keep one copy. Rates are acknowledged copies divided by two.
 | NATS JetStream | **37k** | 34k–37k (3 runs) | 5 | 31k | 51% | 29k | 1.6 s | 119.4 s | 5.22 | 141.6 | 9.5 GiB | **3,912,090 missing**, 4 out of order | 3.41 ⚠ over budget |
 <!-- /TABLE-DEDUP -->
 
-![Unique events per second with two feed handlers](docs/img/saturate-dedup-throughput.svg)
+</details>
 
 - Leader0 delivered every unique event once, in each publisher's order. About 6% of deliveries are out
   of order *across* the two publishers, which Leader0 does not promise; `check-integrity.py` reports it
