@@ -1,1 +1,1 @@
-/root/market-message-broker-benchmarks/results/live/binary-unified/kafka-x10.json: INVALID_CLIENT_CPU p99=37.599ms client_cores=3.461 defects=[0, 0, 0, 0] failed=0
+/root/market-message-broker-benchmarks/results/live/binary-unified/kafka-x10.json: FAIL p99=42.559ms client_cores=3.17 defects=[0, 0, 0, 0] failed=0

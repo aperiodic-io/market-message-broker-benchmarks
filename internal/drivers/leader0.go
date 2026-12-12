@@ -25,7 +25,9 @@ import (
 //
 // Subscribers: a live feed (Client.Follow) of the three streams per subscriber. With
 // -opt read=poll, a cursor-based Consumer per stream polling from the beginning (with an idle
-// backoff of 100 µs to 1 ms: Poll answers at once). With -opt read=push, Follow for the
+// backoff of 100 µs to 1 ms: Poll answers at once), one goroutine per stream; with also
+// -opt poll=per-subscriber, one goroutine polling the streams in turn (the handler runs
+// serially, as under push). With -opt read=push, Follow for the
 // subscribers present from the start and, for the late one, a Tail per stream from the
 // beginning; both wait on the node (pushed), with no poll loop. With -opt read=tail, a Tail per
 // stream for every subscriber: it keeps its position, so one that ends (its node went) resumes
@@ -227,6 +229,42 @@ func (d *leader0Driver) Consume(ctx context.Context, id int, h driver.Handler) e
 	cl, err := leader0.Connect(d.nodes, d.token)
 	if err != nil {
 		return err
+	}
+	if d.cfg.Opt("read", "follow") == "poll" && d.cfg.Opt("poll", "per-stream") == "per-subscriber" {
+		// one goroutine polls the subscriber's streams in turn: the handler runs serially, as
+		// it does under push (one Follow per subscriber), so a slow handler reads at the same rate
+		cs := make([]*leader0.Consumer, 0, len(d.cfg.Topics))
+		for _, t := range d.cfg.Topics {
+			c, err := cl.Consumer(ctx, t, "", leader0.Beginning())
+			if err != nil {
+				return err
+			}
+			cs = append(cs, c)
+		}
+		go func() {
+			idle := 0
+			for ctx.Err() == nil {
+				got := false
+				for _, c := range cs {
+					evs, err := c.Poll(ctx, 4<<20)
+					if err != nil || len(evs) == 0 {
+						continue
+					}
+					got = true
+					for _, e := range evs {
+						h(e.Payload)
+					}
+				}
+				if got {
+					idle = 0
+					continue
+				}
+				idle++
+				time.Sleep(time.Duration(min(idle, 10)) * 100 * time.Microsecond)
+			}
+		}()
+		go func() { <-ctx.Done(); cl.Close() }()
+		return nil
 	}
 	if d.cfg.Opt("read", "follow") == "poll" {
 		for _, t := range d.cfg.Topics {

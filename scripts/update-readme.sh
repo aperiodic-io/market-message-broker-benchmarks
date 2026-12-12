@@ -37,3 +37,5 @@ case $scenario in
       replay-1x) fill TABLE "$lat"; fill TABLE-RES "$res" ;;
     esac ;;
 esac
+# the sweep, fanout, deduplication and failover charts (docs/img/), from whatever is in results/
+python3 "$root/scripts/charts.py" >/dev/null

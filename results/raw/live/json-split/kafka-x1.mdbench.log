@@ -1,8 +1,8 @@
-2026/12/08 09:20:18 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
-2026/12/08 09:20:37 generated 3914828 messages into /cache/v2-json-binance-usdm-2025-10-10-s1-w1-m1-t1760130660000-seed1.mdb in 10s
-2026/12/08 09:20:37 kafka: 50 symbols, 4 shards, 2 consumers, 1+1 minutes, scale 1.00, starting
-2026/12/08 09:21:07   t=  27s produced=497969 consumed[0]=497767 lag=202
-2026/12/08 09:21:37   t=  57s produced=1058677 consumed[0]=1058425 lag=252
-2026/12/08 09:22:07   t=  87s produced=2371893 consumed[0]=2371411 lag=482
-2026/12/08 09:22:37   t= 117s produced=3772151 consumed[0]=3770901 lag=1250
-2026/12/08 09:22:40 live/json-split/kafka-x1: 46605 msg/s avg (peak 56963/s), e2e p50 16.36 ms p99 33.34 ms p99.9 48.61 ms max 75.1 ms; ack p99 32.61 ms; missing 0 dup 0 reordered 0
+2026/12/12 05:02:50 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/12 05:03:07 generated 3914828 messages into /cache/v2-json-binance-usdm-2025-10-10-s1-w1-m1-t1760130660000-seed1.mdb in 7s
+2026/12/12 05:03:07 kafka: 50 symbols, 4 shards, 2 consumers, 1+1 minutes, scale 1.00, starting
+2026/12/12 05:03:37   t=  27s produced=497985 consumed[0]=497764 lag=221
+2026/12/12 05:04:07   t=  57s produced=1058684 consumed[0]=1058461 lag=223
+2026/12/12 05:04:37   t=  87s produced=2371907 consumed[0]=2371537 lag=370
+2026/12/12 05:05:07   t= 117s produced=3772152 consumed[0]=3771417 lag=735
+2026/12/12 05:05:10 live/json-split/kafka-x1: 46605 msg/s avg (peak 56963/s), e2e p50 16.18 ms p99 34.56 ms p99.9 49.50 ms max 77.5 ms; ack p99 33.76 ms; missing 0 dup 0 reordered 0

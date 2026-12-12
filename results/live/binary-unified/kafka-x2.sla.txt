@@ -1,1 +1,1 @@
-/root/market-message-broker-benchmarks/results/live/binary-unified/kafka-x2.json: FAIL p99=28.815ms client_cores=2.657 defects=[0, 0, 0, 0] failed=0
+/root/market-message-broker-benchmarks/results/live/binary-unified/kafka-x2.json: FAIL p99=31.631ms client_cores=2.598 defects=[0, 0, 0, 0] failed=0

@@ -1,8 +1,8 @@
 | System | acknowledged msg/s, median of runs | range across runs | MB/s | sustained floor (worst 10 s, p5) | variation per second | delivered msg/s (subscriber 0) | e2e p50 (ms) | e2e p99 | broker CPU (cores) | broker CPU per message (µs) | broker memory (RSS), peak | delivery defects, maxima across runs | client CPU, busiest 10 s (cores) |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
-| Leader0 | **1,452k** | 1,421k–1,460k (3 runs) | 306 | 1,316k | 9% | 1,452k | 114 | 283 | 3.11 | 2.1 | 3.0 GiB | all, in order | 5.19 |
-| harness floor (no broker) | **1,313k** | 1 run | 277 | 1,252k | 9% | 1,313k | 25.6 | 59.7 | – | – | – | all, in order | 3.56 ⚠ over budget |
-| Apache Kafka | **1,018k** | 989k–1,023k (3 runs) | 215 | 928k | 11% | 1,018k | 182 | 404 | 3.39 | 3.3 | 5.0 GiB | all, in order | 3.75 ⚠ over budget |
+| harness floor (no broker) | **1,446k** | 1 run | 305 | 1,384k | 8% | 1,446k | 34.3 | 56.8 | – | – | – | all, in order | 3.40 |
+| Leader0 | **1,345k** | 1,313k–1,360k (3 runs) | 283 | 1,198k | 10% | 1,345k | 137 | 318 | 3.21 | 2.4 | 3.0 GiB | all, in order | 5.01 |
+| Apache Kafka | **1,030k** | 1,027k–1,043k (3 runs) | 217 | 924k | 13% | 1,030k | 182 | 390 | 3.32 | 3.2 | 4.9 GiB | all, in order | 3.38 |
 | Apache Iggy | **1,017k** | 858k–1,019k (3 runs) | 215 | 913k | 14% | 923k | 74.6 | 13.6 s | 5.12 | 5.0 | 7.6 GiB | **37,152,302 missing**, 49,669,658 publishes failed | 4.13 ⚠ over budget |
 | Redpanda | **926k** | 925k–937k (3 runs) | 196 | 844k | 8% | 927k | 132 | 968 | 2.93 | 3.2 | 7.9 GiB | all, in order | 3.55 ⚠ over budget |
 | RabbitMQ Streams | **856k** | 856k–859k (3 runs) | 180 | 798k | 7% | 469k | 6.0 s | 26.9 s | 5.77 | 6.7 | 3.2 GiB | **133,112,468 missing** | 5.50 ⚠ over budget |

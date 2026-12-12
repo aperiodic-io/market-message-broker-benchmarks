@@ -1,25 +1,33 @@
 # Remaining benchmark work
 
-Status as of December 11, 2026 (evening). PR #4 reran every system under batching
-policy version 3. Leader0 (formerly Fibre) was then rerun on main at ba97e82, with that
+Status as of December 12, 2026. PR #4 reran every system under batching
+policy version 3. Leader0 (formerly Fibre) was then rerun on main at 1815d0d, with that
 image, the published Go client db7b523 and `--threads 2` per node, on the optimized harness,
 with three runs per live and durable point:
-[results/LEADER0-ba97e82.md](../results/LEADER0-ba97e82.md) (earlier:
-[691158c](../results/LEADER0-691158c.md), [3d5c518f](../results/LEADER0-3d5c518f.md)).
-No benchmark is running.
+[results/LEADER0-1815d0d.md](../results/LEADER0-1815d0d.md) (earlier:
+[ba97e82](../results/LEADER0-ba97e82.md), [691158c](../results/LEADER0-691158c.md),
+[3d5c518f](../results/LEADER0-3d5c518f.md)). Kafka (`acks=all`) and the harness floor were
+rerun on the same pinned harness.
 
-## Leader0 at ba97e82
+Running: Iggy, Core NATS, Kafka (`acks=leader`), RabbitMQ and QuestDB on the optimized harness
+(points over the old client-CPU budget, and QuestDB's driver change), then Leader0 again with the
+public Go client 9d0b065. Redpanda, NATS JetStream, Valkey and Pulsar keep their 2026-12-06 to 12-08
+results: nothing that changed would change them.
 
-- Open, with Leader0 (aperiodic-io/darkfiber#841 and the failover report):
-  - After a node is killed, publishing with the db7b523 client falls to about 17k msg/s
-    for the rest of the run (ack p99 241 s, nothing lost); the 691158c image with the
-    same client does the same, the 4d76075 client did not.
-  - A slow push (`Follow`) subscriber holds back every live subscriber (p99 5.3 s with
-    one slow beside 10 live; with one stream, the live ones fall to its pace).
+## Leader0 at 1815d0d
+
+- Fixed since ba97e82 (#879): a slow push (`Follow`) subscriber no longer paces the live ones
+  (live p99 beside a slow and a late reader 5.6–158 s → 15–85 ms, everything delivered).
+- Open, with Leader0:
+  - aperiodic-io/darkfiber#919: with a slow `Follow` subscriber, live ones stall 50–170 ms
+    about every 10–15 s.
+  - darkfiber#902: after a node is killed, publishing with the db7b523 client falls to about
+    17k msg/s (ack p99 243 s, nothing lost). Client 9d0b065 fixes it (2.37 s); a p99 of about
+    2–3 s remains in every second while the node is down, as with 4d76075.
   - A `Follow` ends when one of its nodes goes and has no position; failover with
     `Follow` subscribers leaves them stopped. `-opt read=tail` resumes without loss.
   - json-split x10 is 29 ms.
-- The failover headline is now `read=tail`; the `Follow` run is kept as
+- The failover headline is `read=tail`; the `Follow` run is kept as
   `results/failover/leader0-follow-leader0-0.json`.
 - saturate-dedup checks order per publisher (0 reordered in every run) and reports order
   across publishers, which Leader0 does not promise (about 6% with two threads), separately.

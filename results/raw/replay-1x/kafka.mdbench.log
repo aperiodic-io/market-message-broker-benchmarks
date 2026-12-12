@@ -1,39 +1,39 @@
-2026/12/08 03:24:42 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
-2026/12/08 03:24:51 kafka: 50 symbols, 4 shards, 2 consumers, 3+15 minutes, scale 1.00, starting
-2026/12/08 03:25:21   t=  27s produced=662185 consumed[0]=661874 lag=311
-2026/12/08 03:25:51   t=  57s produced=1415100 consumed[0]=1414728 lag=372
-2026/12/08 03:26:21   t=  87s produced=2075064 consumed[0]=2074700 lag=364
-2026/12/08 03:26:51   t= 117s produced=2754013 consumed[0]=2753672 lag=341
-2026/12/08 03:27:21   t= 147s produced=3328366 consumed[0]=3328151 lag=215
-2026/12/08 03:27:51   t= 177s produced=3906399 consumed[0]=3906059 lag=340
-2026/12/08 03:28:21   t= 207s produced=4444526 consumed[0]=4444328 lag=198
-2026/12/08 03:28:51   t= 237s produced=4966934 consumed[0]=4966784 lag=150
-2026/12/08 03:29:21   t= 267s produced=5450283 consumed[0]=5450027 lag=256
-2026/12/08 03:29:51   t= 297s produced=5933295 consumed[0]=5933182 lag=113
-2026/12/08 03:30:21   t= 327s produced=6389188 consumed[0]=6389098 lag=90
-2026/12/08 03:30:51   t= 357s produced=6842322 consumed[0]=6842210 lag=112
-2026/12/08 03:31:21   t= 387s produced=7382111 consumed[0]=7381961 lag=150
-2026/12/08 03:31:51   t= 417s produced=7915113 consumed[0]=7914978 lag=135
-2026/12/08 03:32:21   t= 447s produced=8361386 consumed[0]=8361212 lag=174
-2026/12/08 03:32:51   t= 477s produced=8802204 consumed[0]=8801945 lag=259
-2026/12/08 03:33:21   t= 507s produced=9201049 consumed[0]=9200495 lag=554
-2026/12/08 03:33:51   t= 537s produced=9611414 consumed[0]=9611253 lag=161
-2026/12/08 03:34:21   t= 567s produced=10154110 consumed[0]=10153966 lag=144
-2026/12/08 03:34:51   t= 597s produced=10715465 consumed[0]=10714780 lag=685
-2026/12/08 03:35:21   t= 627s produced=12038515 consumed[0]=12037802 lag=713
-2026/12/08 03:35:51   t= 657s produced=13443589 consumed[0]=13443092 lag=497
-2026/12/08 03:36:21   t= 687s produced=15409085 consumed[0]=15408579 lag=506
-2026/12/08 03:36:51   t= 717s produced=17374942 consumed[0]=17374014 lag=928
-2026/12/08 03:37:21   t= 747s produced=19093098 consumed[0]=19092508 lag=590
-2026/12/08 03:37:51   t= 777s produced=20796399 consumed[0]=20795526 lag=873
-2026/12/08 03:38:21   t= 807s produced=22332693 consumed[0]=22332045 lag=648
-2026/12/08 03:38:51   t= 837s produced=23882285 consumed[0]=23881133 lag=1152
-2026/12/08 03:39:21   t= 867s produced=25628974 consumed[0]=25627637 lag=1337
-2026/12/08 03:39:51   t= 897s produced=27435340 consumed[0]=27434564 lag=776
-2026/12/08 03:40:21   t= 927s produced=29270274 consumed[0]=29269177 lag=1097
-2026/12/08 03:40:51   t= 957s produced=31098142 consumed[0]=31095793 lag=2349
-2026/12/08 03:41:21   t= 987s produced=32851259 consumed[0]=32849834 lag=1425
-2026/12/08 03:41:51   t=1017s produced=34632694 consumed[0]=34631984 lag=710
-2026/12/08 03:42:21   t=1047s produced=36339993 consumed[0]=36339337 lag=656
-2026/12/08 03:42:51   t=1077s produced=38021208 consumed[0]=38020340 lag=868
-2026/12/08 03:42:54 replay-1x/kafka: 38036 msg/s avg (peak 83862/s), e2e p50 16.70 ms p99 35.74 ms p99.9 49.73 ms max 109.3 ms; ack p99 34.88 ms; missing 0 dup 0 reordered 0
+2026/12/12 04:21:55 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/12 04:22:05 kafka: 50 symbols, 4 shards, 2 consumers, 3+15 minutes, scale 1.00, starting
+2026/12/12 04:22:35   t=  27s produced=662205 consumed[0]=661819 lag=386
+2026/12/12 04:23:05   t=  57s produced=1415128 consumed[0]=1414655 lag=473
+2026/12/12 04:23:35   t=  87s produced=2075098 consumed[0]=2074733 lag=365
+2026/12/12 04:24:05   t= 117s produced=2754049 consumed[0]=2753691 lag=358
+2026/12/12 04:24:35   t= 147s produced=3328403 consumed[0]=3328191 lag=212
+2026/12/12 04:25:05   t= 177s produced=3906463 consumed[0]=3906037 lag=426
+2026/12/12 04:25:35   t= 207s produced=4444528 consumed[0]=4444355 lag=173
+2026/12/12 04:26:05   t= 237s produced=4966963 consumed[0]=4966788 lag=175
+2026/12/12 04:26:35   t= 267s produced=5450295 consumed[0]=5449590 lag=705
+2026/12/12 04:27:05   t= 297s produced=5933311 consumed[0]=5933173 lag=138
+2026/12/12 04:27:35   t= 327s produced=6389201 consumed[0]=6389103 lag=98
+2026/12/12 04:28:05   t= 357s produced=6842334 consumed[0]=6842207 lag=127
+2026/12/12 04:28:35   t= 387s produced=7382117 consumed[0]=7381955 lag=162
+2026/12/12 04:29:05   t= 417s produced=7915199 consumed[0]=7915022 lag=177
+2026/12/12 04:29:35   t= 447s produced=8361420 consumed[0]=8361182 lag=238
+2026/12/12 04:30:05   t= 477s produced=8802212 consumed[0]=8801945 lag=267
+2026/12/12 04:30:35   t= 507s produced=9201082 consumed[0]=9200773 lag=309
+2026/12/12 04:31:05   t= 537s produced=9611428 consumed[0]=9611267 lag=161
+2026/12/12 04:31:35   t= 567s produced=10154118 consumed[0]=10153990 lag=128
+2026/12/12 04:32:05   t= 597s produced=10715481 consumed[0]=10714859 lag=622
+2026/12/12 04:32:35   t= 627s produced=12038593 consumed[0]=12037488 lag=1105
+2026/12/12 04:33:05   t= 657s produced=13443633 consumed[0]=13443106 lag=527
+2026/12/12 04:33:35   t= 687s produced=15409146 consumed[0]=15408644 lag=502
+2026/12/12 04:34:05   t= 717s produced=17375018 consumed[0]=17374017 lag=1001
+2026/12/12 04:34:35   t= 747s produced=19093181 consumed[0]=19092560 lag=621
+2026/12/12 04:35:05   t= 777s produced=20796500 consumed[0]=20795693 lag=807
+2026/12/12 04:35:35   t= 807s produced=22332839 consumed[0]=22332033 lag=806
+2026/12/12 04:36:05   t= 837s produced=23882328 consumed[0]=23881355 lag=973
+2026/12/12 04:36:35   t= 867s produced=25629100 consumed[0]=25627700 lag=1400
+2026/12/12 04:37:05   t= 897s produced=27435373 consumed[0]=27434633 lag=740
+2026/12/12 04:37:35   t= 927s produced=29270354 consumed[0]=29268927 lag=1427
+2026/12/12 04:38:05   t= 957s produced=31098225 consumed[0]=31096082 lag=2143
+2026/12/12 04:38:35   t= 987s produced=32851341 consumed[0]=32849238 lag=2103
+2026/12/12 04:39:05   t=1017s produced=34632763 consumed[0]=34632095 lag=668
+2026/12/12 04:39:35   t=1047s produced=36340025 consumed[0]=36339285 lag=740
+2026/12/12 04:40:05   t=1077s produced=38021265 consumed[0]=38020418 lag=847
+2026/12/12 04:40:08 replay-1x/kafka: 38036 msg/s avg (peak 83862/s), e2e p50 16.41 ms p99 34.17 ms p99.9 46.43 ms max 105.9 ms; ack p99 33.38 ms; missing 0 dup 0 reordered 0
