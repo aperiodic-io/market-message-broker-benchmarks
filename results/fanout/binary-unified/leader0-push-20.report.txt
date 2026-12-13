@@ -1,3 +1,3 @@
-/root/market-message-broker-benchmarks/results/fanout/binary-unified/leader0-push-20.json: FAIL; live p99=67.327 ms; live defects=0; publish failures=0; client cores=3.276
-slow: received=220567 missing=3694261 reordered=0 p99=0 ms
-late: received=3914828 missing=0 reordered=0 p99=35258.367 ms
+/root/market-message-broker-benchmarks/results/fanout/binary-unified/leader0-push-20.json: FAIL; live p99=79.615 ms; live defects=0; publish failures=0; client cores=3.251
+slow: received=220278 missing=3694550 reordered=0 p99=0 ms
+late: received=3914828 missing=0 reordered=0 p99=35192.831 ms

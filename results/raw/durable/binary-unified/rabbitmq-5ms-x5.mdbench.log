@@ -1,0 +1,8 @@
+2026/12/12 13:27:34 producer batching: linger=5ms batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/12 13:27:49 generated 19114486 messages into /cache/v2-binary-binance-usdm-2025-10-10-s5-w1-m1-t1760130660000-seed1.mdb in 15s
+2026/12/12 13:27:49 rabbitmq: 50 symbols, 4 shards, 2 consumers, 1+1 minutes, scale 5.00, starting
+2026/12/12 13:28:19   t=  27s produced=2389263 consumed[0]=2388542 lag=721
+2026/12/12 13:28:49   t=  57s produced=5083158 consumed[0]=5082514 lag=644
+2026/12/12 13:29:19   t=  87s produced=11601373 consumed[0]=10804993 lag=796380
+2026/12/12 13:29:49   t= 117s produced=18455581 consumed[0]=16723122 lag=1732459
+2026/12/12 13:29:56 durable/binary-unified/rabbitmq-5ms-x5: 229143 msg/s avg (peak 294419/s), e2e p50 58.37 ms p99 13746.17 ms p99.9 14942.21 ms max 15032.3 ms; ack p99 25.95 ms; missing 0 dup 0 reordered 0

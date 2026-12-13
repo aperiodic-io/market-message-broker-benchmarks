@@ -127,7 +127,7 @@ as documented in the README.
 
 | System | Client | Publish | Subscribe |
 |---|---|---|---|
-| Leader0 | Leader0's public Go client, `github.com/aperiodic-io/leader0/clients/go` (db7b523 for the 1815d0d results; `go.mod` has the pinned commit) | per (publisher, stream) producer: batches by the common policy, up to 8 in flight, acks taken with `Reap`/`Oldest` without blocking | live feed (`Follow`) of the 3 streams by default; `-opt read=poll` (a `Consumer` per stream, or per subscriber with `-opt poll=per-subscriber`), `read=push` (`Follow`, with `Tail` from the start for the late subscriber) or `read=tail` (a `Tail` per stream that resumes from its cursor on another node; used for failover) |
+| Leader0 | Leader0's public Go client, `github.com/aperiodic-io/leader0/clients/go` (9d0b065 for the current results, db7b523 before 2026-12-12; `go.mod` has the pinned commit) | per (publisher, stream) producer: batches by the common policy, up to 8 in flight, acks taken with `Reap`/`Oldest` without blocking | live feed (`Follow`) of the 3 streams by default; `-opt read=poll` (a `Consumer` per stream, or per subscriber with `-opt poll=per-subscriber`), `read=push` (`Follow`, with `Tail` from the start for the late subscriber) or `read=tail` (a `Tail` per stream that resumes from its cursor on another node; used for failover) |
 | Kafka, Redpanda | franz-go 1.22 | async `Produce`, linger 1 ms, idempotent | direct assignment of all partitions |
 | NATS | nats.go 1.56 `jetstream` | common collector, then individual `PublishAsync` calls, up to 16k pending | ordered consumer per stream |
 | Pulsar | pulsar-client-go 0.21 | `SendAsync`, batching with 1 ms max delay | exclusive subscription per subscriber, acks grouped |

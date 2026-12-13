@@ -2525,44 +2525,51 @@
  ],
  "resources": {
   "broker_cpu_cores": 5.794,
-  "broker_mem_peak_mb": 9981,
-  "broker_rss_peak_mb": 4632,
+  "broker_mem_peak_mb": 7402,
+  "broker_rss_peak_mb": 2366,
   "broker_disk_write_mb_s": 58.86,
   "cpu_us_per_msg": 124.318,
   "containers": {
    "bookie-0": {
     "cpu_cores": 0.673,
     "mem_peak_mb": 1443,
+    "rss_peak_mb": 418,
     "disk_write_mb_s": 19.76
    },
    "bookie-1": {
     "cpu_cores": 0.732,
     "mem_peak_mb": 1486,
+    "rss_peak_mb": 445,
     "disk_write_mb_s": 19.48
    },
    "bookie-2": {
     "cpu_cores": 0.698,
     "mem_peak_mb": 1502,
+    "rss_peak_mb": 428,
     "disk_write_mb_s": 19.55
    },
    "broker-0": {
     "cpu_cores": 1.915,
     "mem_peak_mb": 944,
+    "rss_peak_mb": 410,
     "disk_write_mb_s": 0.02
    },
    "broker-1": {
     "cpu_cores": 0.028,
     "mem_peak_mb": 726,
+    "rss_peak_mb": 206,
     "disk_write_mb_s": 0.0
    },
    "broker-2": {
     "cpu_cores": 1.708,
     "mem_peak_mb": 977,
+    "rss_peak_mb": 451,
     "disk_write_mb_s": 0.01
    },
    "zookeeper": {
     "cpu_cores": 0.041,
     "mem_peak_mb": 359,
+    "rss_peak_mb": 92,
     "disk_write_mb_s": 0.04
    }
   },

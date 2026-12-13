@@ -1,0 +1,20 @@
+2026/12/12 08:18:01 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/12 08:18:10 generated 7721171 messages into /cache/v2-binary-binance-usdm-2025-10-10-s2-w1-m1-t1760130660000-seed1.mdb in 8s
+2026/12/12 08:18:10 iggy: 50 symbols, 4 shards, 2 consumers, 1+1 minutes, scale 2.00, starting
+2026/12/12 08:18:40   t=  27s produced=976617 consumed[0]=976536 lag=81
+2026/12/12 08:19:10   t=  57s produced=2067596 consumed[0]=2067542 lag=54
+2026/12/12 08:19:40   t=  87s produced=4693801 consumed[0]=4693707 lag=94
+2026/12/12 08:20:10   t= 117s produced=7457010 consumed[0]=7456797 lag=213
+2026/12/12 08:20:13 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/5: request outcome unknown; it may have applied (1 errors)
+2026/12/12 08:20:13 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/0: request outcome unknown; it may have applied (1 errors)
+2026/12/12 08:20:13 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/4: request outcome unknown; it may have applied (1 errors)
+2026/12/12 08:20:13 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/2: request outcome unknown; it may have applied (1 errors)
+2026/12/12 08:20:13 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/3: request outcome unknown; it may have applied (1 errors)
+2026/12/12 08:20:13 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/4: request outcome unknown; it may have applied (1 errors)
+2026/12/12 08:20:13 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/1: request outcome unknown; it may have applied (1 errors)
+2026/12/12 08:20:13 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/3: request outcome unknown; it may have applied (1 errors)
+2026/12/12 08:20:13 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/2: unauthenticated (1 errors)
+2026/12/12 08:20:13 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/5: unauthenticated (1 errors)
+2026/12/12 08:20:13 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/0: unauthenticated (1 errors)
+2026/12/12 08:20:13 iggy: poll {2 7 [109 100 46 102 101 101 100] [2 7 109 100 46 102 101 101 100]}/1: unauthenticated (1 errors)
+2026/12/12 08:20:13 live/binary-unified/iggy-x2: 92315 msg/s avg (peak 114881/s), e2e p50 3.02 ms p99 8.19 ms p99.9 125.06 ms max 293.4 ms; ack p99 7.61 ms; missing 0 dup 0 reordered 0
