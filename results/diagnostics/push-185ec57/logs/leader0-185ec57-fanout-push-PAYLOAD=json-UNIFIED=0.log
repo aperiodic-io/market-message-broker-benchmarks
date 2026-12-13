@@ -1,0 +1,110 @@
+== fanout/json-split/leader0-push-185ec57-10-control: starting leader0
+ Network mdb Creating 
+ Network mdb Creating 
+ Network mdb Created 
+ Network mdb Created 
+ Container leader0-2 Creating 
+ Container leader0-1 Creating 
+ Container leader0-0 Creating 
+ Container leader0-1 Created 
+ Container leader0-0 Created 
+ Container leader0-2 Created 
+ Container leader0-1 Starting 
+ Container leader0-2 Starting 
+ Container leader0-0 Starting 
+ Container leader0-1 Started 
+ Container leader0-2 Started 
+ Container leader0-0 Started 
+2026/12/13 12:10:04 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/13 12:10:12 generated 3914828 messages into /cache/v2-json-binance-usdm-2025-10-10-s1-w1-m1-t1760130660000-seed1.mdb in 8s
+2026/12/13 12:10:12 leader0: 50 symbols, 4 shards, 10 consumers, 1+1 minutes, scale 1.00, starting
+2026/12/13 12:10:42   t=  27s produced=498188 consumed[0]=498164 lag=24
+2026/12/13 12:11:12   t=  57s produced=1058964 consumed[0]=1058944 lag=20
+2026/12/13 12:11:42   t=  87s produced=2372569 consumed[0]=2372449 lag=120
+2026/12/13 12:12:12   t= 117s produced=3772722 consumed[0]=3772694 lag=28
+2026/12/13 12:12:15 fanout/json-split/leader0-push-185ec57-10-control: 46605 msg/s avg (peak 56963/s), e2e p50 1.62 ms p99 5.14 ms p99.9 9.05 ms max 40.8 ms; ack p99 5.73 ms; missing 0 dup 0 reordered 0
+== fanout/json-split/leader0-push-185ec57-10-control: wrote results/fanout/json-split/leader0-push-185ec57-10-control.json
+== fanout/json-split/leader0-push-185ec57-10: starting leader0
+ Network mdb Creating 
+ Network mdb Creating 
+ Network mdb Created 
+ Network mdb Created 
+ Container leader0-2 Creating 
+ Container leader0-1 Creating 
+ Container leader0-0 Creating 
+ Container leader0-2 Created 
+ Container leader0-0 Created 
+ Container leader0-1 Created 
+ Container leader0-1 Starting 
+ Container leader0-2 Starting 
+ Container leader0-0 Starting 
+ Container leader0-1 Started 
+ Container leader0-2 Started 
+ Container leader0-0 Started 
+2026/12/13 12:12:20 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/13 12:12:27 generated 3914828 messages into /cache/v2-json-binance-usdm-2025-10-10-s1-w1-m1-t1760130660000-seed1.mdb in 7s
+2026/12/13 12:12:27 leader0: 50 symbols, 4 shards, 12 consumers, 1+1 minutes, scale 1.00, starting
+2026/12/13 12:12:57   t=  27s produced=498256 consumed[0]=498226 lag=30
+2026/12/13 12:13:27   t=  57s produced=1059024 consumed[0]=1059007 lag=17
+2026/12/13 12:13:57   t=  87s produced=2372692 consumed[0]=2372572 lag=120
+2026/12/13 12:14:27   t= 117s produced=3772847 consumed[0]=3772793 lag=54
+2026/12/13 12:16:30 fanout/json-split/leader0-push-185ec57-10: 46605 msg/s avg (peak 56963/s), e2e p50 1.75 ms p99 10.48 ms p99.9 32.93 ms max 64.5 ms; ack p99 10.19 ms; missing 0 dup 0 reordered 0
+== fanout/json-split/leader0-push-185ec57-10: wrote results/fanout/json-split/leader0-push-185ec57-10.json
+/root/market-message-broker-benchmarks/results/fanout/json-split/leader0-push-185ec57-10.json: FAIL; live p99=10.479 ms; live defects=0; publish failures=0; client cores=3.474
+slow: received=220133 missing=3694695 reordered=0 p99=0 ms
+late: received=3914828 missing=0 reordered=0 p99=32817.151 ms
+== fanout/json-split/leader0-push-185ec57-20-control: starting leader0
+ Network mdb Creating 
+ Network mdb Creating 
+ Network mdb Created 
+ Network mdb Created 
+ Container leader0-2 Creating 
+ Container leader0-1 Creating 
+ Container leader0-0 Creating 
+ Container leader0-0 Created 
+ Container leader0-2 Created 
+ Container leader0-1 Created 
+ Container leader0-2 Starting 
+ Container leader0-1 Starting 
+ Container leader0-0 Starting 
+ Container leader0-2 Started 
+ Container leader0-1 Started 
+ Container leader0-0 Started 
+2026/12/13 12:16:34 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/13 12:16:41 generated 3914828 messages into /cache/v2-json-binance-usdm-2025-10-10-s1-w1-m1-t1760130660000-seed1.mdb in 7s
+2026/12/13 12:16:41 leader0: 50 symbols, 4 shards, 20 consumers, 1+1 minutes, scale 1.00, starting
+2026/12/13 12:17:11   t=  27s produced=498319 consumed[0]=498292 lag=27
+2026/12/13 12:17:41   t=  57s produced=1059073 consumed[0]=1059064 lag=9
+2026/12/13 12:18:11   t=  87s produced=2372933 consumed[0]=2372857 lag=76
+2026/12/13 12:18:41   t= 117s produced=3772993 consumed[0]=3772926 lag=67
+2026/12/13 12:18:44 fanout/json-split/leader0-push-185ec57-20-control: 46605 msg/s avg (peak 56963/s), e2e p50 2.35 ms p99 6.57 ms p99.9 11.50 ms max 45.2 ms; ack p99 7.35 ms; missing 0 dup 0 reordered 0
+== fanout/json-split/leader0-push-185ec57-20-control: wrote results/fanout/json-split/leader0-push-185ec57-20-control.json
+== fanout/json-split/leader0-push-185ec57-20: starting leader0
+ Network mdb Creating 
+ Network mdb Creating 
+ Network mdb Created 
+ Network mdb Created 
+ Container leader0-2 Creating 
+ Container leader0-1 Creating 
+ Container leader0-0 Creating 
+ Container leader0-0 Created 
+ Container leader0-1 Created 
+ Container leader0-2 Created 
+ Container leader0-1 Starting 
+ Container leader0-2 Starting 
+ Container leader0-0 Starting 
+ Container leader0-1 Started 
+ Container leader0-2 Started 
+ Container leader0-0 Started 
+2026/12/13 12:18:49 producer batching: linger=0s batch_bytes=1048576 batch_records=4096 (NATS ignores these and publishes individual messages)
+2026/12/13 12:18:56 generated 3914828 messages into /cache/v2-json-binance-usdm-2025-10-10-s1-w1-m1-t1760130660000-seed1.mdb in 7s
+2026/12/13 12:18:56 leader0: 50 symbols, 4 shards, 22 consumers, 1+1 minutes, scale 1.00, starting
+2026/12/13 12:19:26   t=  27s produced=498345 consumed[0]=498325 lag=20
+2026/12/13 12:19:56   t=  57s produced=1059102 consumed[0]=1059086 lag=16
+2026/12/13 12:20:26   t=  87s produced=2373029 consumed[0]=2372888 lag=141
+2026/12/13 12:20:56   t= 117s produced=3773082 consumed[0]=3772926 lag=156
+2026/12/13 12:22:59 fanout/json-split/leader0-push-185ec57-20: 46605 msg/s avg (peak 56963/s), e2e p50 2.48 ms p99 11.49 ms p99.9 30.93 ms max 71.4 ms; ack p99 12.52 ms; missing 0 dup 0 reordered 0
+== fanout/json-split/leader0-push-185ec57-20: wrote results/fanout/json-split/leader0-push-185ec57-20.json
+/root/market-message-broker-benchmarks/results/fanout/json-split/leader0-push-185ec57-20.json: FAIL; live p99=11.487 ms; live defects=0; publish failures=0; client cores=4.129
+slow: received=220808 missing=3694020 reordered=0 p99=0 ms
+late: received=3914828 missing=0 reordered=0 p99=32735.231 ms

@@ -182,6 +182,10 @@ and is not run.
 
 ![Fanout, compact binary, one topic](docs/img/fanout-binary-unified.svg)
 
+Leader0 is shown with polling. With push (`Follow`), the 1815d0d image's live subscribers stalled for up to
+180 ms beside the slow reader (p99 16–80 ms); on the image with darkfiber#926 their p99 is 6–12 ms, on a par
+with polling ([results/diagnostics/push-185ec57/](results/diagnostics/push-185ec57/README.md)).
+
 ## Saturation
 
 Eight publishers send as fast as each system acknowledges, up to 200,000 messages in flight, for

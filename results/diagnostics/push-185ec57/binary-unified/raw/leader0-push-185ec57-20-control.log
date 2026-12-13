@@ -1,0 +1,35 @@
+leader0-2  | [2m2026-12-13T12:29:33.887447Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"log segments" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"segments" [3mms[0m[2m=[0m12
+leader0-2  | [2m2026-12-13T12:29:33.887592Z[0m [32m INFO[0m [2mleader0_node::node::config[0m[2m:[0m memory plan: limit 3072 MiB; tail cache 64, requests in flight 576 (clients, peers, copies after an ack), streams in RAM 256, summaries 64, dedup ids 0, write gate reserve 307: 1267 MiB in all
+leader0-2  | [2m2026-12-13T12:29:33.893132Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"streams database" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"databases" [3mms[0m[2m=[0m5
+leader0-2  | [2m2026-12-13T12:29:33.893177Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"index replay" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"records" [3mms[0m[2m=[0m0
+leader0-2  | [2m2026-12-13T12:29:33.893182Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"deletes" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"records" [3mms[0m[2m=[0m0
+leader0-2  | [2m2026-12-13T12:29:33.893232Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"compacted replay" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"batches" [3mms[0m[2m=[0m0
+leader0-2  | [2m2026-12-13T12:29:33.893250Z[0m [32m INFO[0m [2mleader0_node::node::start[0m[2m:[0m recovered log [3mnode[0m[2m=[0m2 [3mbatches[0m[2m=[0m0
+leader0-2  | [2m2026-12-13T12:29:33.895822Z[0m [32m INFO[0m [2mleader0_node::node::listen[0m[2m:[0m tcp listening on 0.0.0.0:7000 [3mnode[0m[2m=[0m2
+leader0-2  | [2m2026-12-13T12:31:28.665528Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m3
+leader0-1  | [2m2026-12-13T12:29:33.692824Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"log segments" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"segments" [3mms[0m[2m=[0m12
+leader0-1  | [2m2026-12-13T12:29:33.692971Z[0m [32m INFO[0m [2mleader0_node::node::config[0m[2m:[0m memory plan: limit 3072 MiB; tail cache 64, requests in flight 576 (clients, peers, copies after an ack), streams in RAM 256, summaries 64, dedup ids 0, write gate reserve 307: 1267 MiB in all
+leader0-1  | [2m2026-12-13T12:29:33.699322Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"streams database" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"databases" [3mms[0m[2m=[0m6
+leader0-1  | [2m2026-12-13T12:29:33.699384Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"index replay" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"records" [3mms[0m[2m=[0m0
+leader0-1  | [2m2026-12-13T12:29:33.699390Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"deletes" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"records" [3mms[0m[2m=[0m0
+leader0-1  | [2m2026-12-13T12:29:33.699446Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"compacted replay" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"batches" [3mms[0m[2m=[0m0
+leader0-1  | [2m2026-12-13T12:29:33.699496Z[0m [32m INFO[0m [2mleader0_node::node::start[0m[2m:[0m recovered log [3mnode[0m[2m=[0m1 [3mbatches[0m[2m=[0m0
+leader0-1  | [2m2026-12-13T12:29:33.702515Z[0m [32m INFO[0m [2mleader0_node::node::listen[0m[2m:[0m tcp listening on 0.0.0.0:7000 [3mnode[0m[2m=[0m1
+leader0-1  | [2m2026-12-13T12:29:52.821200Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+leader0-1  | [2m2026-12-13T12:29:56.848687Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+leader0-1  | [2m2026-12-13T12:30:07.929848Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+leader0-1  | [2m2026-12-13T12:30:25.056958Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+leader0-1  | [2m2026-12-13T12:30:39.158418Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m2
+leader0-1  | [2m2026-12-13T12:31:04.347320Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+leader0-1  | [2m2026-12-13T12:31:05.355262Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+leader0-1  | [2m2026-12-13T12:31:22.477745Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+leader0-1  | [2m2026-12-13T12:31:24.495768Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+leader0-1  | [2m2026-12-13T12:31:38.606942Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+leader0-0  | [2m2026-12-13T12:29:34.073708Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"log segments" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"segments" [3mms[0m[2m=[0m11
+leader0-0  | [2m2026-12-13T12:29:34.073832Z[0m [32m INFO[0m [2mleader0_node::node::config[0m[2m:[0m memory plan: limit 3072 MiB; tail cache 64, requests in flight 576 (clients, peers, copies after an ack), streams in RAM 256, summaries 64, dedup ids 0, write gate reserve 307: 1267 MiB in all
+leader0-0  | [2m2026-12-13T12:29:34.080513Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"streams database" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"databases" [3mms[0m[2m=[0m6
+leader0-0  | [2m2026-12-13T12:29:34.080561Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"index replay" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"records" [3mms[0m[2m=[0m0
+leader0-0  | [2m2026-12-13T12:29:34.080567Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"deletes" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"records" [3mms[0m[2m=[0m0
+leader0-0  | [2m2026-12-13T12:29:34.080611Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"compacted replay" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"batches" [3mms[0m[2m=[0m0
+leader0-0  | [2m2026-12-13T12:29:34.080630Z[0m [32m INFO[0m [2mleader0_node::node::start[0m[2m:[0m recovered log [3mnode[0m[2m=[0m0 [3mbatches[0m[2m=[0m0
+leader0-0  | [2m2026-12-13T12:29:34.083146Z[0m [32m INFO[0m [2mleader0_node::node::listen[0m[2m:[0m tcp listening on 0.0.0.0:7000 [3mnode[0m[2m=[0m0
