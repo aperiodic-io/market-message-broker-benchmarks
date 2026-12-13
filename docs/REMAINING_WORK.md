@@ -22,7 +22,9 @@ client's container and could count a container twice in one second.
 - Fixed since ba97e82 (#879): a slow push (`Follow`) subscriber no longer paces the live ones
   (live p99 beside a slow and a late reader 5.6–158 s → 15–85 ms, everything delivered).
 - Open, with Leader0:
-  - aperiodic-io/darkfiber#919: with a slow `Follow` subscriber, live ones stall 50–170 ms
+  - aperiodic-io/darkfiber#919 (fixed by #926, image 185ec57: live p99 beside a slow `Follow`
+    6–12 ms, no stalls; [results/diagnostics/push-185ec57/](../results/diagnostics/push-185ec57/README.md)).
+    On 1815d0d, with a slow `Follow` subscriber, live ones stall 50–170 ms
     about every 10–15 s.
   - darkfiber#902: fixed in client 9d0b065 (publish ack p99 after a kill 241 s → 2.3 s, nothing
     lost); a p99 of about 2–3 s remains in the seconds after the kill, as with 4d76075.

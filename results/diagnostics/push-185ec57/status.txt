@@ -1,0 +1,8 @@
+12:09:58 image ghcr.io/aperiodic-io/leader0@sha256:58888988f53d7ca900e7cd21a0b4e88660b97ab36f5a5e88b17b5310fa2628fd harness 78e952393af49b1d
+12:10:02 start fanout-push-PAYLOAD=json-UNIFIED=0 load=0.26 foreign=21%
+12:23:04 done fanout-push-PAYLOAD=json-UNIFIED=0 exit=0 load=1.43 foreign=24%
+12:23:08 start fanout-push-PAYLOAD=binary-UNIFIED=1 load=1.32 foreign=14%
+12:36:00 done fanout-push-PAYLOAD=binary-UNIFIED=1 exit=0 load=1.27 foreign=13%
+12:36:04 start fanout-push-slow-only load=1.17 foreign=20%
+12:40:21 done fanout-push-slow-only exit=0 load=1.63 foreign=17%
+12:40:21 ALL DONE

@@ -1,0 +1,42 @@
+leader0-2  | [2m2026-12-13T12:31:46.644708Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"log segments" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"segments" [3mms[0m[2m=[0m15
+leader0-2  | [2m2026-12-13T12:31:46.644826Z[0m [32m INFO[0m [2mleader0_node::node::config[0m[2m:[0m memory plan: limit 3072 MiB; tail cache 64, requests in flight 576 (clients, peers, copies after an ack), streams in RAM 256, summaries 64, dedup ids 0, write gate reserve 307: 1267 MiB in all
+leader0-2  | [2m2026-12-13T12:31:46.652983Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"streams database" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"databases" [3mms[0m[2m=[0m8
+leader0-2  | [2m2026-12-13T12:31:46.653035Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"index replay" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"records" [3mms[0m[2m=[0m0
+leader0-2  | [2m2026-12-13T12:31:46.653041Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"deletes" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"records" [3mms[0m[2m=[0m0
+leader0-2  | [2m2026-12-13T12:31:46.653091Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"compacted replay" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"batches" [3mms[0m[2m=[0m0
+leader0-0  | [2m2026-12-13T12:31:46.808075Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"log segments" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"segments" [3mms[0m[2m=[0m11
+leader0-1  | [2m2026-12-13T12:31:46.465766Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"log segments" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"segments" [3mms[0m[2m=[0m11
+leader0-1  | [2m2026-12-13T12:31:46.465905Z[0m [32m INFO[0m [2mleader0_node::node::config[0m[2m:[0m memory plan: limit 3072 MiB; tail cache 64, requests in flight 576 (clients, peers, copies after an ack), streams in RAM 256, summaries 64, dedup ids 0, write gate reserve 307: 1267 MiB in all
+leader0-1  | [2m2026-12-13T12:31:46.472900Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"streams database" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"databases" [3mms[0m[2m=[0m7
+leader0-1  | [2m2026-12-13T12:31:46.472958Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"index replay" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"records" [3mms[0m[2m=[0m0
+leader0-1  | [2m2026-12-13T12:31:46.472966Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"deletes" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"records" [3mms[0m[2m=[0m0
+leader0-1  | [2m2026-12-13T12:31:46.473029Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"compacted replay" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"batches" [3mms[0m[2m=[0m0
+leader0-0  | [2m2026-12-13T12:31:46.808222Z[0m [32m INFO[0m [2mleader0_node::node::config[0m[2m:[0m memory plan: limit 3072 MiB; tail cache 64, requests in flight 576 (clients, peers, copies after an ack), streams in RAM 256, summaries 64, dedup ids 0, write gate reserve 307: 1267 MiB in all
+leader0-0  | [2m2026-12-13T12:31:46.815032Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"streams database" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"databases" [3mms[0m[2m=[0m6
+leader0-0  | [2m2026-12-13T12:31:46.815081Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"index replay" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"records" [3mms[0m[2m=[0m0
+leader0-0  | [2m2026-12-13T12:31:46.815087Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"deletes" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"records" [3mms[0m[2m=[0m0
+leader0-0  | [2m2026-12-13T12:31:46.815195Z[0m [32m INFO[0m [2mleader0_node::store[0m[2m:[0m recovered [3mphase[0m[2m=[0m"compacted replay" [3msteps[0m[2m=[0m0 [3munit[0m[2m=[0m"batches" [3mms[0m[2m=[0m0
+leader0-1  | [2m2026-12-13T12:31:46.473061Z[0m [32m INFO[0m [2mleader0_node::node::start[0m[2m:[0m recovered log [3mnode[0m[2m=[0m1 [3mbatches[0m[2m=[0m0
+leader0-1  | [2m2026-12-13T12:31:46.475996Z[0m [32m INFO[0m [2mleader0_node::node::listen[0m[2m:[0m tcp listening on 0.0.0.0:7000 [3mnode[0m[2m=[0m1
+leader0-1  | [2m2026-12-13T12:32:01.563307Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+leader0-1  | [2m2026-12-13T12:32:02.572790Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+leader0-1  | [2m2026-12-13T12:32:05.597754Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+leader0-1  | [2m2026-12-13T12:32:10.638297Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+leader0-1  | [2m2026-12-13T12:32:12.655492Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+leader0-1  | [2m2026-12-13T12:32:19.715474Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m3
+leader0-1  | [2m2026-12-13T12:32:20.727089Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m3
+leader0-1  | [2m2026-12-13T12:32:21.738765Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+leader0-1  | [2m2026-12-13T12:32:25.776994Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+leader0-1  | [2m2026-12-13T12:32:32.850609Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+leader0-1  | [2m2026-12-13T12:32:33.861278Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+leader0-0  | [2m2026-12-13T12:31:46.815229Z[0m [32m INFO[0m [2mleader0_node::node::start[0m[2m:[0m recovered log [3mnode[0m[2m=[0m0 [3mbatches[0m[2m=[0m0
+leader0-1  | [2m2026-12-13T12:32:41.962594Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+leader0-1  | [2m2026-12-13T12:33:27.311771Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m2
+leader0-1  | [2m2026-12-13T12:33:28.327563Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m2
+leader0-1  | [2m2026-12-13T12:33:32.367560Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+leader0-1  | [2m2026-12-13T12:33:33.383700Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+leader0-1  | [2m2026-12-13T12:33:34.393071Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+leader0-1  | [2m2026-12-13T12:33:52.528461Z[0m [32m INFO[0m [2mleader0_cluster::node[0m[2m:[0m repair pulled missing batches [3mfetched[0m[2m=[0m1
+leader0-0  | [2m2026-12-13T12:31:46.817821Z[0m [32m INFO[0m [2mleader0_node::node::listen[0m[2m:[0m tcp listening on 0.0.0.0:7000 [3mnode[0m[2m=[0m0
+leader0-2  | [2m2026-12-13T12:31:46.653135Z[0m [32m INFO[0m [2mleader0_node::node::start[0m[2m:[0m recovered log [3mnode[0m[2m=[0m2 [3mbatches[0m[2m=[0m0
+leader0-2  | [2m2026-12-13T12:31:46.657226Z[0m [32m INFO[0m [2mleader0_node::node::listen[0m[2m:[0m tcp listening on 0.0.0.0:7000 [3mnode[0m[2m=[0m2
